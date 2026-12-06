@@ -2659,8 +2659,8 @@ re-applied by `applySavedFolderAlts` after every fold.
 
 **Nothing in the logs is dropped because the thing it describes is missing.**
 A folder deleted from inside the app, emptied out of the Trash, removed in
-Finder or eaten by a script keeps its score, tags, thumbnail pin, appearance
-preset, media filter, Tags, container sort, ALT choice and
+Finder or eaten by a script keeps its score, Tags, thumbnail pin, appearance
+preset, media filter, container sort, ALT choice and
 per-file thumbnail crops and video frames. Put the folder back at the same path
 and all of it is simply there again, with no restore step to run. This is a
 guarantee, not a best effort: any future code that deletes a metadata entry
@@ -2678,21 +2678,23 @@ Three things used to break it, and each has a counterpart now:
   second, wrong copy of the rule.)
 - **Fingerprints were computed for live folders only.** `dirFingerprints` is
   cleared and rebuilt from the tree, so an orphaned path would have been
-  written out with `fp: 0` - losing the one thing that can match a folder by
-  *content* when it comes back under a different name.
+  written out with `fp: 0`.
   `WS.meta.dirFingerprintMemory` keeps the last fingerprint ever seen for a
   path (recorded by `metaComputeFingerprints` and re-seeded from the log at
   load), and `metaFingerprintForPath` is what the writers read. Note the
   fingerprint fallback only restores **tags** for folders below the top level
   (`canRestoreTagsByFingerprintForPath` requires a `/` in the path); scores
-  have no such restriction.
+  have no such restriction. A fingerprint is built from file ids, which
+  contain their paths, so it recognises a folder only where its files kept
+  their paths; a renamed or moved folder is followed by
+  `metaFollowMovedThumbnailFiles` (below), not by its fingerprint.
 - **Two stores were actively pruned.** The aspect-ratio log dropped entries for
   files that were not present, and the Trash origin record was deleted when the
   Trash was emptied. Neither prunes now. The aspect-ratio entry carries the
   size and modification time it was measured from, so a *different* file
   arriving at the same path is re-measured rather than trusted.
 
-Two passes put remembered metadata back, both run at the end of
+Three passes put remembered metadata back, all run at the end of
 `metaInitForCurrentWorkspace` / `...Fs` - i.e. after every workspace build, so
 a refresh is enough and a relaunch is never needed:
 
@@ -2700,8 +2702,9 @@ a refresh is enough and a relaunch is never needed:
   the live folder the moment that path exists again. It is needed even though
   the getters fall back to the pending maps, because `metaGetFolderThumbnailMode`
   / `...PresetRelPath` do **not** fall back, and because the doc writers prefer
-  the live map. A remembered value only ever fills a blank - a folder that has
-  since picked up its own score or tags keeps them. It is also called from
+  the live map. Tags are merged: a folder that has picked up Tags of its own
+  keeps them and gets the remembered ones too. Everything else only fills a
+  blank - a folder that has picked up its own score keeps it. It is also called from
   `ensureDirectoryChildNodesFromCatalog`, so folders materialised late out of a
   deferred catalog take back their thumbnail pins too (they never did before).
 - `metaReclaimRestoredTrashOrigins()` covers the one case a path key cannot:
@@ -2730,8 +2733,6 @@ a refresh is enough and a relaunch is never needed:
   three pick stores** (live, pending and Tag picks) and marks every document
   it re-keys dirty itself; only the live one's values used to move, which left
   ~200 restored Models with a pick still naming a file inside the Trash.
-- `metaPromotePendingFolderMetadata()` **merges** Tags into a folder that has
-  some of its own (it used to drop the remembered ones).
 - `metaFollowMovedThumbnailFiles()` covers renames and moves made outside the
   app (Finder, clean.sh's renaming, a Set dragged out of the Trash into
   another Model). Every file a pick, crop or video frame names is remembered

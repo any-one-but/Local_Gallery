@@ -35,16 +35,17 @@ function metaComputeFingerprints() {
 // Every log is keyed by path, and the rule is that a path's metadata outlives
 // whatever used to be at it: a folder deleted from inside the app, emptied out
 // of the Trash, removed in Finder or eaten by a script keeps its score, tags,
-// thumbnail pin, appearance preset, media filter, album/gallery membership,
-// sort mode, ALT choice and per-file thumbnail settings in the logs. Put the
-// folder back at the same path and all of it is simply there again; put it
-// back somewhere else and the fingerprint match below still finds it.
+// thumbnail pin, appearance preset, media filter, Tags, sort mode, ALT choice
+// and per-file thumbnail settings in the logs. Put the folder back at the same
+// path and all of it is simply there again. (A folder put back under another
+// name is not recognised by its fingerprint: file ids contain their paths, so
+// the fingerprint changes with the name. metaFollowMovedThumbnailFiles is
+// what follows files that moved.)
 //
 // Four pieces cooperate, and none of them is optional:
 //   * dirFingerprintMemory keeps the last fingerprint ever computed for a
 //     path, because dirFingerprints is rebuilt from the live tree only and a
-//     folder that is gone would otherwise be written out with fp 0 — losing
-//     the one thing that can match it by content rather than by name.
+//     folder that is gone would otherwise be written out with fp 0.
 //   * the doc writers emit every path they hold, live or not.
 //   * metaPromotePendingFolderMetadata puts remembered metadata back onto a
 //     folder the moment it reappears in the tree.
@@ -186,8 +187,8 @@ function metaFolderMetadataStores() {
 // 520 of the 523 Set tags in the way matched a remembered fingerprint).
 // The record is deleted only once nothing is left filed under the item.
 //
-// A Trash item with no record (Put Back used to delete it) is matched by name to
-// a folder in the root.
+// A Trash item with no record (removed by an older version, or lost)
+// is matched by name to a folder in the root.
 function metaReclaimRestoredTrashOrigins() {
   const meta = WS.meta;
   if (!meta || !WS.dirByPath || !WS.dirByPath.size) return false;
