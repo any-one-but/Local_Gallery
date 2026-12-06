@@ -982,17 +982,6 @@ async function commitFileRenameEdit(fileId, inputEl) {
   return false;
 }
 
-function getDirectoriesWithTag(tag) {
-  if (!tag) return [];
-  if (!WS.nav.dirNode) return [];
-  const children = getChildDirsForNodeBase(WS.nav.dirNode);
-  if (!children.length) return [];
-  return children.filter((d) => {
-    const tags = metaGetUserTags(d.path || "");
-    return tags.includes(tag);
-  });
-}
-
 function gatherTagPathsForDirs(dirs) {
   const seen = new Set();
   const out = [];

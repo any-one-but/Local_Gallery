@@ -444,15 +444,6 @@ function findDirMenuButtonForAnchorKey(anchorKey) {
   return fallback;
 }
 
-function findDirRowForPath(path) {
-  if (!directoriesListEl) return null;
-  const rows = directoriesListEl.querySelectorAll(".dirRow");
-  for (const row of rows) {
-    if (String(row?.dataset?.dirPath || "") === String(path || "")) return row;
-  }
-  return null;
-}
-
 function setDirectoriesHeaderActive(active) {
   if (!directoriesHeader) return;
   directoriesHeader.classList.toggle("active", !!active);
@@ -556,18 +547,6 @@ function navigationThumbWorkerLimit(kind = "blocking") {
   if (kind === "background")
     return Math.max(2, Math.min(4, Math.floor(cores / 2)));
   return Math.max(3, Math.min(6, Math.floor((cores * 3) / 4)));
-}
-
-function videoThumbPoolLimits() {
-  const cores = currentThumbWorkerCpuBudget();
-  const active = Math.max(2, Math.min(3, Math.floor((cores + 1) / 3)));
-  const background = 0;
-  return { active, background };
-}
-
-function imageThumbPoolLimit() {
-  const cores = currentThumbWorkerCpuBudget();
-  return Math.max(2, Math.min(3, Math.floor((cores + 2) / 4)));
 }
 
 function shouldVirtualizeDirectoriesPane(gridModeActive) {
@@ -687,23 +666,6 @@ function scheduleDirectoriesVirtualViewportRefresh() {
       return;
     renderDirectoriesPane(true, { suppressSelectionReveal: true });
   });
-}
-
-function entryBulkSelected(entry) {
-  if (!entry || !WS.view || !WS.view.bulkSelectMode) return false;
-  if (entry.kind === "dir") {
-    const p = String(entry.node?.path || "");
-    return !!p && WS.view.bulkTagSelectedPaths.has(p);
-  }
-  if (entry.kind === "file") {
-    const id = String(entry.id || "");
-    return !!id && WS.view.bulkFileSelectedIds.has(id);
-  }
-  if (entry.kind === "tag") {
-    const key = tagEntrySelectionKey(entry);
-    return !!key && WS.view.bulkTagFolderSelectedKeys.has(key);
-  }
-  return false;
 }
 
 function forcePreviewPaneThumbTitleBar(meta) {

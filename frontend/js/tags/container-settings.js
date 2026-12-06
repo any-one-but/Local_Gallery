@@ -149,29 +149,6 @@ function computeCoverCropLayout(aspect, crop) {
   };
 }
 
-function computeEditorCropWindow(aspect, crop) {
-  const ar =
-    Number.isFinite(Number(aspect)) && Number(aspect) > 0 ? Number(aspect) : 1;
-  const c = normalizeThumbCropValue(crop);
-  const safeZoom = Math.max(1, c.zoom);
-  const widthFrac = ar >= 1 ? 1 / (ar * safeZoom) : 1 / safeZoom;
-  const heightFrac = ar >= 1 ? 1 / safeZoom : ar / safeZoom;
-  const clampedW = Math.max(0.0001, Math.min(1, widthFrac));
-  const clampedH = Math.max(0.0001, Math.min(1, heightFrac));
-  const rangeX = Math.max(0, 1 - clampedW);
-  const rangeY = Math.max(0, 1 - clampedH);
-  const left = rangeX * (c.x / 100);
-  const top = rangeY * (c.y / 100);
-  return {
-    leftPct: Math.round(left * 100000) / 1000,
-    topPct: Math.round(top * 100000) / 1000,
-    widthPct: Math.round(clampedW * 100000) / 1000,
-    heightPct: Math.round(clampedH * 100000) / 1000,
-    rangeXPct: Math.round(rangeX * 100000) / 1000,
-    rangeYPct: Math.round(rangeY * 100000) / 1000,
-  };
-}
-
 // Tag names are library-wide, so every tag-keyed setting (thumbnail, sort,
 // filters, media type, hidden) is keyed by the name alone. The scope argument is
 // accepted and ignored so old call sites keep working.
@@ -481,10 +458,6 @@ function tagMediaFilterValuesEqual(a, b) {
   return true;
 }
 
-function isTagMediaFilterValueEmpty(value) {
-  return normalizeTagMediaFilterValue(value).length === 0;
-}
-
 function toggleTagMediaFilterType(value, type) {
   const normalizedType = String(type || "")
     .trim()
@@ -702,10 +675,6 @@ function metaSetFolderMediaFilter(path, value) {
   metaTrackDirtyDocIds([META_DOC_IDS.tags]);
   invalidateDirMetricsCaches();
   return true;
-}
-
-function metaClearFolderMediaFilter(path) {
-  return metaSetFolderMediaFilter(path, []);
 }
 
 function metaHasFolderMediaFilter(path) {

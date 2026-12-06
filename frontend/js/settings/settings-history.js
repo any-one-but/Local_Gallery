@@ -7,13 +7,13 @@
        ========================================================= */
 
 function setKeybindsStatus(text) {
-  if (!keybindsStatusLabel) return;
-  keybindsStatusLabel.textContent = text || "—";
+  // Its element is no longer in the page, so this does nothing.
+  return;
 }
 
 function setCalendarStatus(text) {
-  if (!calendarStatusLabel) return;
-  calendarStatusLabel.textContent = text || "—";
+  // Its element is no longer in the page, so this does nothing.
+  return;
 }
 
 function scoreHistoryDateLabel(dateKey) {
@@ -30,11 +30,6 @@ function scoreHistoryDateLabel(dateKey) {
     month: "short",
     day: "numeric",
   });
-}
-
-function scoreHistoryChartColor(index) {
-  const hue = (((index * 53) % 360) + 360) % 360;
-  return `hsl(${hue} 70% 54%)`;
 }
 
 function createCalendarHiddenStatsContext() {
@@ -278,170 +273,6 @@ function getVisibleRootFolderScoreRows(
   return out;
 }
 
-function formatSizeOnDisk(bytes) {
-  const mb = Math.max(0, Number(bytes) || 0) / (1024 * 1024);
-  if (mb >= 1024) {
-    const gb = mb / 1024;
-    if (gb >= 100) return `${Math.round(gb)} GB`;
-    if (gb >= 10) return `${gb.toFixed(1)} GB`;
-    return `${gb.toFixed(2)} GB`;
-  }
-  if (mb >= 100) return `${Math.round(mb)} MB`;
-  if (mb >= 10) return `${mb.toFixed(1)} MB`;
-  return `${mb.toFixed(2)} MB`;
-}
-
-function formatScorePortion(value, hasTotalScore) {
-  if (!hasTotalScore) return "—";
-  return `${(Number(value) || 0).toFixed(1)}%`;
-}
-
-function compareCalendarStatsLedgerRows(a, b, sortKey) {
-  let diff = 0;
-  if (sortKey === "name") {
-    return String(a.name || "").localeCompare(String(b.name || ""));
-  } else if (sortKey === "sizeBytes") {
-    diff = (Number(b.sizeBytes) || 0) - (Number(a.sizeBytes) || 0);
-  } else if (sortKey === "itemCount") {
-    diff = (Number(b.itemCount) || 0) - (Number(a.itemCount) || 0);
-  } else if (sortKey === "efficiency") {
-    diff = (Number(b.efficiency) || 0) - (Number(a.efficiency) || 0);
-  } else if (sortKey === "scorePortion") {
-    diff = (Number(b.scorePortion) || 0) - (Number(a.scorePortion) || 0);
-  } else {
-    diff = (Number(b.score) || 0) - (Number(a.score) || 0);
-  }
-  if (diff) return diff;
-  const scoreDiff = (Number(b.score) || 0) - (Number(a.score) || 0);
-  if (scoreDiff && sortKey !== "score") return scoreDiff;
-  const sizeDiff = (Number(b.sizeBytes) || 0) - (Number(a.sizeBytes) || 0);
-  if (sizeDiff && sortKey !== "sizeBytes") return sizeDiff;
-  const itemCountDiff =
-    (Number(b.itemCount) || 0) - (Number(a.itemCount) || 0);
-  if (itemCountDiff && sortKey !== "itemCount") return itemCountDiff;
-  const efficiencyDiff =
-    (Number(b.efficiency) || 0) - (Number(a.efficiency) || 0);
-  if (efficiencyDiff && sortKey !== "efficiency") return efficiencyDiff;
-  return String(a.name || "").localeCompare(String(b.name || ""));
-}
-
-function calendarStatsSortKeyFromDirSortMode(mode) {
-  const normalized = normalizeDirSortMode(mode);
-  if (normalized === "size-desc") return "sizeBytes";
-  if (normalized === "count-recursive") return "itemCount";
-  if (normalized === "efficiency") return "efficiency";
-  if (normalized === "score") return "score";
-  return "name";
-}
-
-function calendarStatsSortSpec(sortKey) {
-  const key = CALENDAR_STATS_SORT_KEYS.includes(sortKey) ? sortKey : "score";
-  if (key === "name")
-    return { key, label: "Name", detail: "Folder sort: Name" };
-  if (key === "sizeBytes")
-    return { key, label: "Size", detail: "On disk" };
-  if (key === "itemCount")
-    return { key, label: "Items", detail: "Recursive count" };
-  if (key === "efficiency")
-    return { key, label: "Efficiency", detail: "Score per item" };
-  if (key === "scorePortion")
-    return { key, label: "Share", detail: "% of score" };
-  return { key: "score", label: "Score", detail: "Net score" };
-}
-
-function formatStatsLedgerMetric(row, sortKey, hasTotalScore) {
-  const key = CALENDAR_STATS_SORT_KEYS.includes(sortKey) ? sortKey : "score";
-  if (key === "name") {
-    const score = Number(row.score) || 0;
-    return score > 0 ? `+${score}` : String(score);
-  }
-  if (key === "sizeBytes") return formatSizeOnDisk(row.sizeBytes);
-  if (key === "itemCount") {
-    const count = Math.max(0, Number(row.itemCount) || 0);
-    return `${count} item${count === 1 ? "" : "s"}`;
-  }
-  if (key === "efficiency")
-    return `${(Number(row.efficiency) || 0).toFixed(3)}`;
-  if (key === "scorePortion")
-    return formatScorePortion(row.scorePortion, hasTotalScore);
-  const score = Number(row.score) || 0;
-  return score > 0 ? `+${score}` : String(score);
-}
-
-function buildRootFolderLedgerHtml(rootRows, totalScore, activeSortKey) {
-  if (!rootRows.length) {
-    return `
-          <div class="calendarRankingsEmpty">No root folders available.</div>
-        `;
-  }
-
-  const hasTotalScore = Math.abs(Number(totalScore) || 0) > 0;
-  const sortKey = CALENDAR_STATS_SORT_KEYS.includes(activeSortKey)
-    ? activeSortKey
-    : "score";
-  const ledgerRows = rootRows
-    .map((row) => {
-      const score = Number(row.score) || 0;
-      return {
-        ...row,
-        scorePortion: hasTotalScore ? (score / totalScore) * 100 : 0,
-      };
-    })
-    .sort((a, b) => compareCalendarStatsLedgerRows(a, b, sortKey));
-  const maxAbsScore = Math.max(
-    1,
-    ...ledgerRows.map((row) => Math.abs(Number(row.score) || 0)),
-  );
-  const activeSpec = calendarStatsSortSpec(sortKey);
-  const rowsHtml = ledgerRows
-    .map((row) => {
-      const score = Number(row.score) || 0;
-      const scoreWidthPct = Math.max(
-        0,
-        Math.min(50, (Math.abs(score) / maxAbsScore) * 50),
-      );
-      const scoreLeftPct = score >= 0 ? 50 : Math.max(0, 50 - scoreWidthPct);
-      const scoreSignClass = score >= 0 ? "positive" : "negative";
-      const metricText = formatStatsLedgerMetric(row, sortKey, hasTotalScore);
-      const metricHtml =
-        sortKey === "score" || sortKey === "name"
-          ? `
-              <div class="statsLedgerScoreMetric">
-                <span class="statsLedgerNumber">${escapeHtml(metricText)}</span>
-                <div class="statsLedgerScoreBar" aria-hidden="true">
-                  <div class="statsLedgerScoreFill ${scoreSignClass}" style="left:${scoreLeftPct.toFixed(3)}%;width:${scoreWidthPct.toFixed(3)}%;"></div>
-                </div>
-              </div>
-            `
-          : escapeHtml(metricText);
-      return `
-          <tr class="statsLedgerRow">
-            <th scope="row" class="statsLedgerFolderCell" title="${escapeHtml(row.path || "(root)")}" >${escapeHtml(row.name || "(root)")}</th>
-            <td class="statsLedgerValueCell${sortKey === "score" ? " statsLedgerScoreCell" : ""}">${metricHtml}</td>
-          </tr>
-        `;
-    })
-    .join("");
-
-  return `
-        <section class="statsLedgerCard">
-          <div class="statsLedgerTableWrap">
-            <table class="statsLedgerTable">
-              <thead>
-                <tr>
-                  <th scope="col" class="statsLedgerNameHeader">Folder</th>
-                  <th scope="col" class="statsLedgerMetricHeader" aria-sort="descending">${escapeHtml(activeSpec.label)}</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${rowsHtml}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      `;
-}
-
 function scoreHistoryRootPathFromChangedPath(path) {
   const normalized = normalizeDirPathValue(path);
   if (!normalized) return "";
@@ -664,65 +495,6 @@ function buildScoreHistoryMonthPageHtml(monthKey, dayMap) {
 }
 
 function renderCalendarUi() {
-  if (!calendarBodyEl) return;
-  const history = normalizeScoreHistoryList(
-    WS.meta && Array.isArray(WS.meta.scoreHistory) ? WS.meta.scoreHistory : [],
-  );
-  WS.meta.scoreHistory = history;
-  const includeHidden = includeHiddenItemsInStatsEnabled();
-  const hiddenContext = includeHidden ? null : createCalendarHiddenStatsContext();
-  const rootRows = getVisibleRootFolderScoreRows(includeHidden, hiddenContext);
-  const totalScore = rootRows.reduce(
-    (sum, row) => sum + (Number(row.score) || 0),
-    0,
-  );
-  const activeSortKey = calendarStatsSortKeyFromDirSortMode(
-    WS.meta && WS.meta.dirSortMode,
-  );
-  const grouped = new Map();
-  for (let i = 0; i < history.length; i++) {
-    const entry = history[i];
-    const rows = getRootScoreHistoryLinesForEntry(entry, includeHidden, hiddenContext);
-    for (let j = 0; j < rows.length; j++) {
-      const row = rows[j];
-      const dayKey = scoreHistoryDateKey(row.at);
-      const monthKey = scoreHistoryMonthKeyFromDateKey(dayKey);
-      if (!monthKey) continue;
-      if (!grouped.has(monthKey)) grouped.set(monthKey, new Map());
-      const monthDays = grouped.get(monthKey);
-      const current = monthDays.get(dayKey) || { delta: 0, count: 0 };
-      current.delta += Number(row.delta) || 0;
-      current.count += 1;
-      monthDays.set(dayKey, current);
-    }
-  }
-  const journalDateKeys = metaGetDailyJournalDateKeys();
-  for (let i = 0; i < journalDateKeys.length; i++) {
-    const dayKey = journalDateKeys[i];
-    const monthKey = scoreHistoryMonthKeyFromDateKey(dayKey);
-    if (!monthKey) continue;
-    if (!grouped.has(monthKey)) grouped.set(monthKey, new Map());
-    const monthDays = grouped.get(monthKey);
-    if (!monthDays.has(dayKey)) monthDays.set(dayKey, { delta: 0, count: 0 });
-  }
-  const monthKeys = Array.from(grouped.keys()).sort((a, b) =>
-    String(a).localeCompare(String(b)),
-  );
-  const historyHtml = monthKeys.length
-    ? monthKeys
-        .map((monthKey) =>
-          buildScoreHistoryMonthPageHtml(monthKey, grouped.get(monthKey)),
-        )
-        .join("")
-    : `<div class="scoreHistoryEmpty">No score changes logged yet.</div>`;
-  calendarBodyEl.innerHTML = `
-        <div class="statsSinglePage">
-          <section class="statsHistoryCard">
-            ${historyHtml}
-          </section>
-          ${buildRootFolderLedgerHtml(rootRows, totalScore, activeSortKey)}
-        </div>
-      `;
-  if (calendarDeleteAllBtn) calendarDeleteAllBtn.disabled = !history.length;
-  applyMenuTransientFocusBehavior(calendarBodyEl);
+  // Its element is no longer in the page, so this does nothing.
+  return;
 }

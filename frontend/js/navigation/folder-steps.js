@@ -82,32 +82,6 @@ function slideStepFileInternal(step) {
   }
 }
 
-function slideMoveFiles(delta) {
-  const step = delta > 0 ? 1 : -1;
-  let remaining = Math.abs(delta);
-  let moved = false;
-  let dirChanged = false;
-
-  while (remaining > 0) {
-    const r = slideStepFileInternal(step);
-    if (!r.moved) break;
-    moved = true;
-    if (r.dirChanged) dirChanged = true;
-    remaining--;
-  }
-
-  if (!moved) {
-    WS.view.pendingDirScroll = "";
-    return;
-  }
-
-  renderDirectoriesPane();
-  renderPreviewPane(dirChanged);
-  syncButtons();
-  kickVideoThumbsForPreview();
-  kickImageThumbsForPreview();
-}
-
 function canUseFolderJumpActions() {
   if (!WS.root || !WS.nav.dirNode) return false;
   if (searchResultsVisibleInDirectoriesPane()) return false;

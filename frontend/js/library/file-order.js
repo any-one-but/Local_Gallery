@@ -55,10 +55,6 @@ function getSessionFileOrderForDir(dirNode) {
   return null;
 }
 
-function sessionFileOrderExistsForDir(dirNode) {
-  return !!getSessionFileOrderForDir(dirNode);
-}
-
 function saveSessionFileOrderForDir(dirNode, ids = null) {
   const canonical = canonicalDirNodeForActiveState(dirNode) || dirNode;
   if (!canonical || !Array.isArray(canonical.childrenFiles)) return false;

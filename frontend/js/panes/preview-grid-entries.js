@@ -8,14 +8,6 @@ function makeSpacer(extraClass = "") {
   return sp;
 }
 
-function makeSearchResultsPreviewSpacer() {
-  const sp = document.createElement("div");
-  sp.className = "tagSpacerVisualRow previewSearchSpacerRow";
-  sp.setAttribute("aria-hidden", "true");
-  sp.innerHTML = `<div class="tagSpacerCell" aria-hidden="true"></div>`;
-  return sp;
-}
-
 function previewUsesCurrentViewEntries(dirNode, opts = null) {
   if (!(opts && opts.useCurrentViewEntries)) return false;
   if (!dirNode || !WS.nav.dirNode) return false;
@@ -148,25 +140,6 @@ function getPreviewFolderAndFileEntriesCore(dirNode, opts = null) {
     folderEntries,
     fileIds: includeFiles ? getOrderedFileIdsForDir(dirNode) : [],
   };
-}
-
-function getPreviewMediaFileIdsForDir(dirNode) {
-  if (!dirNode) return [];
-  const previewEntries = getPreviewFolderAndFileEntries(dirNode, {
-    includeFiles: true,
-    useCurrentViewEntries: true,
-  });
-  const ids = Array.isArray(previewEntries.fileIds)
-    ? previewEntries.fileIds
-    : [];
-  return ids.filter((id) => {
-    const rec = WS.fileById.get(String(id || ""));
-    return (
-      !!rec &&
-      !rec.isMissingPlaceholder &&
-      (rec.type === "image" || rec.type === "video")
-    );
-  });
 }
 
 function makePreviewGridRenderStage() {

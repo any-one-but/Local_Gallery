@@ -24,17 +24,6 @@ async function writeJsonFileHandle(fileHandle, obj) {
   }
 }
 
-async function readJsonFileHandle(fileHandle) {
-  if (!fileHandle) return null;
-  try {
-    const file = await fileHandle.getFile();
-    const text = await file.text();
-    return JSON.parse(text || "null");
-  } catch {
-    return null;
-  }
-}
-
 async function ensureCatalogHandles(rootHandle) {
   if (!rootHandle) return null;
   let sys;
@@ -54,29 +43,6 @@ async function ensureCatalogHandles(rootHandle) {
     create: true,
   });
   return { catalog, folders, indexFile };
-}
-
-async function readExistingCatalogForRootHandle(rootHandle) {
-  if (!rootHandle) return null;
-  try {
-    let sys;
-    if (window.__lg && typeof window.__lg.getAppMetaDirectoryHandle === "function") {
-      try { sys = await window.__lg.getAppMetaDirectoryHandle(); } catch {}
-    }
-    if (!sys) {
-      sys = await rootHandle.getDirectoryHandle(".local-gallery");
-    }
-    const catalog = await sys.getDirectoryHandle(CATALOG_DIR_NAME);
-    const folders = await catalog.getDirectoryHandle(CATALOG_FOLDERS_DIR_NAME);
-    const indexFile = await catalog.getFileHandle(CATALOG_INDEX_FILE_NAME);
-    const index = await readJsonFileHandle(indexFile);
-    if (!index || index.schema !== CATALOG_SCHEMA_VERSION || !index.complete)
-      return null;
-    if (!index.folders || typeof index.folders !== "object") return null;
-    return { index, handles: { catalog, folders, indexFile } };
-  } catch {
-    return null;
-  }
 }
 
 function showBlockingLoaderOverlay(_label, _detail = "") {
@@ -122,30 +88,11 @@ function catalogEmptyAspectCounts() {
   return { portrait: 0, square: 0, landscape: 0, unknown: 0 };
 }
 
-function catalogCloneAspectCounts(counts) {
-  const src = counts && typeof counts === "object" ? counts : {};
-  return {
-    portrait: Math.max(0, Number(src.portrait) || 0),
-    square: Math.max(0, Number(src.square) || 0),
-    landscape: Math.max(0, Number(src.landscape) || 0),
-    unknown: Math.max(0, Number(src.unknown) || 0),
-  };
-}
-
 function catalogEmptyMediaAspectCounts() {
   return {
     images: catalogEmptyAspectCounts(),
     videos: catalogEmptyAspectCounts(),
     text: catalogEmptyAspectCounts(),
-  };
-}
-
-function catalogCloneMediaAspectCounts(counts) {
-  const src = counts && typeof counts === "object" ? counts : {};
-  return {
-    images: catalogCloneAspectCounts(src.images),
-    videos: catalogCloneAspectCounts(src.videos),
-    text: catalogCloneAspectCounts(src.text),
   };
 }
 
@@ -220,38 +167,6 @@ function catalogApplyAspectEntryToDescriptor(desc, entry) {
   return desc;
 }
 
-function catalogAspectEntriesFromLog(log) {
-  const out = new Map();
-  if (!log || typeof log !== "object") return out;
-  const filesByPath =
-    log.filesByPath && typeof log.filesByPath === "object"
-      ? log.filesByPath
-      : log.aspectRatioByPath && typeof log.aspectRatioByPath === "object"
-        ? log.aspectRatioByPath
-        : log.aspectRatiosByPath && typeof log.aspectRatiosByPath === "object"
-          ? log.aspectRatiosByPath
-          : {};
-  for (const rawPath of Object.keys(filesByPath)) {
-    const relPath = normalizeWorkspaceRelPath(rawPath);
-    const entry = normalizeAspectRatioLogEntry(relPath, filesByPath[rawPath]);
-    if (!relPath || !entry) continue;
-    out.set(relPath, entry);
-  }
-  return out;
-}
-
-async function readCatalogAspectEntriesByPath(rootHandle) {
-  let log = await metaLoadFsDoc(metaFsHandleForDocId(META_DOC_IDS.aspectRatios));
-  if (!log && rootHandle) {
-    try {
-      const sys = await rootHandle.getDirectoryHandle(".local-gallery");
-      const fh = await sys.getFileHandle(META_DOC_FILE_NAMES[META_DOC_IDS.aspectRatios]);
-      log = await metaLoadFsDoc(fh);
-    } catch {}
-  }
-  return catalogAspectEntriesFromLog(log);
-}
-
 function catalogLightIndexEntryFromDescriptor(desc) {
   if (!desc) return null;
   return {
@@ -266,20 +181,6 @@ function catalogLightIndexEntryFromDescriptor(desc) {
     aspectRatio: Number(desc.aspectRatio) > 0 ? Number(desc.aspectRatio) : null,
     aspectRatioBucket: String(desc.aspectRatioBucket || ""),
   };
-}
-
-function registerCatalogLightIndexEntry(entry) {
-  const d = normalizeCatalogFileDescriptor(entry);
-  if (!d || !WS.catalog) return null;
-  WS.catalog.fileLightIndexById.set(d.id, d);
-  WS.catalog.fileLightIndexByRelPath.set(d.relPath, d);
-  registerCatalogFileDescriptor(d, {
-    id: d.id,
-    relPath: d.relPath,
-    dirPath: d.dirPath,
-    shardName: entry && entry.shardName,
-  });
-  return d;
 }
 
 function fileDescriptorFromFile(file, relPath, aspectEntriesByPath = null) {
@@ -371,11 +272,6 @@ function registerCatalogFileDescriptor(desc, location = null) {
   WS.catalog.fileLocationsById.set(d.id, loc);
   WS.catalog.fileLocationsByRelPath.set(d.relPath, loc);
   return d;
-}
-
-function getFileDescriptor(id) {
-  const key = String(id || "");
-  return key && WS.catalog ? WS.catalog.fileDescriptorsById.get(key) || null : null;
 }
 
 function getFileDescriptorByRelPath(relPath) {
@@ -496,55 +392,6 @@ function ensureDirectoryChildNodesFromCatalog(dirNode) {
   return dirNode.childrenDirs;
 }
 
-function installCatalogIndex(index, rootHandle, folderShardDirHandle) {
-  WS.catalog.enabled = false;
-  WS.catalog.index = null;
-  WS.catalog.rootHandle = null;
-  WS.catalog.folderShardDirHandle = null;
-  WS.catalog.folderSummaries.clear();
-  WS.catalog.fileLocationsById.clear();
-  WS.catalog.fileLocationsByRelPath.clear();
-  WS.catalog.fileDescriptorsById.clear();
-  WS.catalog.fileDescriptorsByRelPath.clear();
-  WS.catalog.fileLightIndexById.clear();
-  WS.catalog.fileLightIndexByRelPath.clear();
-  WS.catalog.folderShardCache.clear();
-  const summaries = index && index.folders && typeof index.folders === "object"
-    ? index.folders
-    : {};
-  for (const rawPath of Object.keys(summaries)) {
-    const path = normalizeDirPathValue(rawPath);
-    const summary = Object.assign({}, summaries[rawPath] || {}, { path });
-    summary.directAspectCounts = catalogCloneAspectCounts(summary.directAspectCounts);
-    summary.recursiveAspectCounts = catalogCloneAspectCounts(summary.recursiveAspectCounts);
-    summary.directMediaAspectCounts = catalogCloneMediaAspectCounts(summary.directMediaAspectCounts);
-    summary.recursiveMediaAspectCounts = catalogCloneMediaAspectCounts(summary.recursiveMediaAspectCounts);
-    WS.catalog.folderSummaries.set(path, summary);
-    if (summary.leadFile) registerCatalogFileDescriptor(summary.leadFile, {
-      shardName: summary.shardName,
-      dirPath: normalizeDirPathValue(summary.leadFile.dirPath),
-    });
-    if (summary.directLeadFile) registerCatalogFileDescriptor(summary.directLeadFile, {
-      shardName: summary.shardName,
-      dirPath: normalizeDirPathValue(summary.directLeadFile.dirPath),
-    });
-  }
-  const byId = index && index.fileLocationsById && typeof index.fileLocationsById === "object"
-    ? index.fileLocationsById
-    : {};
-  for (const id of Object.keys(byId)) {
-    const loc = Object.assign({}, byId[id] || {}, { id });
-    if (loc.id) WS.catalog.fileLocationsById.set(String(loc.id), loc);
-    if (loc.relPath) WS.catalog.fileLocationsByRelPath.set(normalizeWorkspaceRelPath(loc.relPath), loc);
-  }
-  const lightById = index && index.fileLightIndexById && typeof index.fileLightIndexById === "object"
-    ? index.fileLightIndexById
-    : {};
-  for (const id of Object.keys(lightById)) {
-    registerCatalogLightIndexEntry(Object.assign({}, lightById[id] || {}, { id }));
-  }
-}
-
 function ensureCatalogIndexObjects() {
   if (!WS.catalog) return null;
   if (!WS.catalog.index || typeof WS.catalog.index !== "object") {
@@ -597,36 +444,6 @@ function emptyCatalogFolderSummary(path, rootName = "") {
   };
 }
 
-async function createEmptyCatalogForRootHandle(rootHandle) {
-  const handles = await ensureCatalogHandles(rootHandle);
-  const rootName = String(rootHandle?.name || "root");
-  const rootSummary = emptyCatalogFolderSummary("", rootName);
-  const rootShard = {
-    schema: CATALOG_SCHEMA_VERSION,
-    path: "",
-    childDirPaths: [],
-    files: [],
-  };
-  const rootShardHandle = await handles.folders.getFileHandle(
-    rootSummary.shardName,
-    { create: true },
-  );
-  await writeJsonFileHandle(rootShardHandle, rootShard);
-  const index = {
-    schema: CATALOG_SCHEMA_VERSION,
-    complete: true,
-    updatedAt: Date.now(),
-    rootName,
-    rootSummary,
-    folders: { "": rootSummary },
-    fileLocationsById: {},
-    fileLightIndexById: {},
-    stats: { dirs: 1, files: 0, bytes: 0, entries: 0, allFiles: 0 },
-  };
-  await writeJsonFileHandle(handles.indexFile, index);
-  return { index, handles };
-}
-
 async function writeCatalogIndexNow() {
   const index = ensureCatalogIndexObjects();
   if (!index) return false;
@@ -641,29 +458,6 @@ async function writeCatalogIndexNow() {
   } catch {
     return false;
   }
-}
-
-function catalogDescriptorWithRelPath(desc, relPath) {
-  const source = normalizeCatalogFileDescriptor(desc);
-  const normalizedRelPath = normalizeWorkspaceRelPath(relPath);
-  if (!source || !normalizedRelPath) return null;
-  const name = normalizedRelPath.split("/").filter(Boolean).pop() || source.name;
-  const extDot = name.lastIndexOf(".");
-  const next = Object.assign({}, source, {
-    name,
-    relPath: normalizedRelPath,
-    dirPath: normalizedRelPath.split("/").slice(0, -1).join("/"),
-    ext: extDot >= 0 ? name.slice(extDot).toLowerCase() : "",
-  });
-  next.id = fileKeyForRecord(next, normalizedRelPath);
-  return normalizeCatalogFileDescriptor(next);
-}
-
-function catalogRemapDescriptorPath(desc, oldPrefix, newPrefix) {
-  const source = normalizeCatalogFileDescriptor(desc);
-  if (!source) return null;
-  const nextRelPath = remapPathPrefix(oldPrefix, newPrefix, source.relPath);
-  return catalogDescriptorWithRelPath(source, nextRelPath);
 }
 
 function catalogRegisterFileLocation(desc, shardName) {
@@ -918,186 +712,6 @@ async function recomputeCatalogAncestorSummaries(path) {
     parentPath = parentPath.split("/").slice(0, -1).join("/");
   }
   return changed;
-}
-
-async function reconcileCatalogFolderWithDisk(path, opts = null) {
-  if (!WS.catalog || !WS.catalog.enabled || !WS.meta.fsRootHandle) return false;
-  const options = opts && typeof opts === "object" ? opts : {};
-  const p = normalizeDirPathValue(path);
-  const showOverlay = !!options.showOverlay;
-  if (showOverlay) showBusyOverlay("Updating media index...", displayPath(p));
-  try {
-    let dirHandle = null;
-    try {
-      dirHandle = await getDirectoryHandleForPath(WS.meta.fsRootHandle, p);
-    } catch {
-      return false;
-    }
-    const storedPaths = await preloadStoragePathsForRootHandle(WS.meta.fsRootHandle);
-    let aspectEntries = new Map();
-    try {
-      aspectEntries = await readCatalogAspectEntriesByPath(WS.meta.fsRootHandle);
-    } catch {}
-    const childPaths = [];
-    const files = [];
-    for await (const [name, handle] of dirHandle.entries()) {
-      const relPath = p ? `${p}/${name}` : name;
-      if (pathIsWithinStoredFolder(relPath, storedPaths)) continue;
-      if (handle.kind === "directory") {
-        if (name === ".local-gallery") continue; // in-library metadata/cache dir
-        if (!p && name === INTERNAL_MUSIC_DIR_NAME) continue; // music player folder
-        const childPath = normalizeDirPathValue(relPath);
-        if (childPath) childPaths.push(childPath);
-        continue;
-      }
-      if (handle.kind !== "file") continue;
-      if (String(name || "")[0] === ".") continue;
-      if (!isImageName(name) && !isVideoName(name) && !isMarkdownName(name)) continue;
-      try {
-        const file = await handle.getFile();
-        const desc = fileDescriptorFromFile(file, relPath, aspectEntries);
-        if (desc) files.push(desc);
-      } catch {}
-    }
-    childPaths.sort((a, b) => String(a).localeCompare(String(b)));
-    files.sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
-    const ok = await commitCatalogFolderDirectEntries(p, childPaths, files);
-    const node = WS.dirByPath && WS.dirByPath.get(p);
-    if (node) {
-      node.loadState = "summary";
-      node.subtreeLoadState = "summary";
-      node.catalogReconciledThisSession = true;
-    }
-    return ok;
-  } finally {
-    if (showOverlay) hideBusyOverlay();
-  }
-}
-
-async function remapCatalogPathPrefix(oldPrefix, newPrefix) {
-  if (!WS.catalog || !WS.catalog.enabled) return false;
-  const oldPath = normalizeDirPathValue(oldPrefix);
-  const newPath = normalizeDirPathValue(newPrefix);
-  if (!oldPath || !newPath || oldPath === newPath) return false;
-  const index = ensureCatalogIndexObjects();
-  const oldPaths = Array.from(WS.catalog.folderSummaries.keys())
-    .map(normalizeDirPathValue)
-    .filter((path) => path === oldPath || path.startsWith(oldPath + "/"))
-    .sort((a, b) => a.split("/").length - b.split("/").length);
-  const remappedShards = [];
-  for (const path of oldPaths) {
-    const shard = (await readCatalogFolderShard(path)) || {
-      schema: CATALOG_SCHEMA_VERSION,
-      path,
-      childDirPaths: [],
-      files: catalogFilesFromShardOrIndex(path),
-    };
-    const nextPath = remapPathPrefix(oldPath, newPath, path);
-    const nextChildPaths = (shard.childDirPaths || [])
-      .map((childPath) => remapPathPrefix(oldPath, newPath, childPath))
-      .map(normalizeDirPathValue)
-      .filter(Boolean);
-    const nextFiles = (shard.files || [])
-      .map((file) => catalogRemapDescriptorPath(file, oldPath, newPath))
-      .filter(Boolean);
-    remappedShards.push({ oldPath: path, path: nextPath, childDirPaths: nextChildPaths, files: nextFiles });
-  }
-
-  for (const path of oldPaths) {
-    delete index.folders[path];
-    WS.catalog.folderSummaries.delete(path);
-    WS.catalog.folderShardCache.delete(path);
-    catalogRemoveFileLocationsForDirPath(path);
-  }
-  for (const item of remappedShards) {
-    await commitCatalogFolderDirectEntries(item.path, item.childDirPaths, item.files, {
-      propagate: false,
-    });
-  }
-  if (remappedShards.length) {
-    await recomputeCatalogAncestorSummaries(newPath);
-    await writeCatalogIndexNow();
-  }
-  return remappedShards.length > 0;
-}
-
-async function removeCatalogPathPrefix(pathPrefix) {
-  if (!WS.catalog || !WS.catalog.enabled) return false;
-  const prefix = normalizeDirPathValue(pathPrefix);
-  if (!prefix) return false;
-  const index = ensureCatalogIndexObjects();
-  const paths = Array.from(WS.catalog.folderSummaries.keys())
-    .map(normalizeDirPathValue)
-    .filter((path) => path === prefix || path.startsWith(prefix + "/"));
-  for (const path of paths) {
-    delete index.folders[path];
-    WS.catalog.folderSummaries.delete(path);
-    WS.catalog.folderShardCache.delete(path);
-    catalogRemoveFileLocationsForDirPath(path);
-    if (WS.dirByPath) WS.dirByPath.delete(path);
-  }
-  await recomputeCatalogAncestorSummaries(prefix);
-  await writeCatalogIndexNow();
-  invalidateDirectoryDerivedIndex();
-  invalidateDirMetricsCaches();
-  return paths.length > 0;
-}
-
-async function readCatalogFolderShard(path) {
-  const normalized = normalizeDirPathValue(path);
-  if (!WS.catalog || !WS.catalog.folderShardDirHandle) return null;
-  if (WS.catalog.folderShardCache.has(normalized))
-    return WS.catalog.folderShardCache.get(normalized);
-  const summary = getCatalogFolderSummary(normalized);
-  const shardName = String(summary?.shardName || catalogShardNameForPath(normalized));
-  let handle = null;
-  try {
-    handle = await WS.catalog.folderShardDirHandle.getFileHandle(shardName);
-  } catch {
-    return null;
-  }
-  const shard = await readJsonFileHandle(handle);
-  if (!shard || shard.schema !== CATALOG_SCHEMA_VERSION) return null;
-  const files = Array.isArray(shard.files) ? shard.files : [];
-  for (let i = 0; i < files.length; i++) {
-    registerCatalogFileDescriptor(files[i], {
-      shardName,
-      dirPath: normalized,
-    });
-  }
-  WS.catalog.folderShardCache.set(normalized, shard);
-  return shard;
-}
-
-async function getFileDescriptorByRelPathAsync(relPath) {
-  const normalized = normalizeWorkspaceRelPath(relPath);
-  if (!normalized) return null;
-  const existing = getFileDescriptorByRelPath(normalized);
-  if (existing) return existing;
-  const loc = WS.catalog.fileLocationsByRelPath.get(normalized);
-  if (!loc) return null;
-  await readCatalogFolderShard(loc.dirPath || "");
-  return getFileDescriptorByRelPath(normalized);
-}
-
-async function getFileDescriptorAsync(id) {
-  const key = String(id || "");
-  if (!key) return null;
-  const existing = getFileDescriptor(key);
-  if (existing) return existing;
-  const loc = WS.catalog.fileLocationsById.get(key);
-  if (!loc) return null;
-  await readCatalogFolderShard(loc.dirPath || "");
-  return getFileDescriptor(key);
-}
-
-async function ensureFileRecordLoaded(idOrDescriptor) {
-  const desc =
-    idOrDescriptor && typeof idOrDescriptor === "object"
-      ? normalizeCatalogFileDescriptor(idOrDescriptor)
-      : await getFileDescriptorAsync(idOrDescriptor);
-  if (!desc) return null;
-  return ensureFileRecordFromDescriptor(desc);
 }
 
 async function ensureFileObjectForRecord(rec) {
@@ -1374,27 +988,6 @@ async function ensureDirectoryLoaded(dirNode, opts = null) {
   if (dirNode) {
     dirNode.loadState = "loaded";
     dirNode.loadPromise = null;
-  }
-  return true;
-}
-
-function getRootCatalogBucketForNode(node) {
-  if (!node || !WS.root || node === WS.root) return null;
-  let cur = node;
-  while (cur && cur.parent && cur.parent !== WS.root) cur = cur.parent;
-  return cur && cur.parent === WS.root ? cur : null;
-}
-
-function formatSubtreeHydrationDetail(stats, path = "") {
-  const folderCount = Math.max(0, Number(stats && stats.folders) || 0);
-  const fileCount = Math.max(0, Number(stats && stats.files) || 0);
-  return `Loaded ${folderCount} folders, ${fileCount} media files${path ? `\n${displayPath(path)}` : ""}`;
-}
-
-async function ensureDirectorySubtreeLoaded(dirNode, opts = null) {
-  if (dirNode) {
-    dirNode.subtreeLoadState = "loaded";
-    dirNode.subtreeLoadPromise = null;
   }
   return true;
 }

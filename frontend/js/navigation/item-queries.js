@@ -202,30 +202,6 @@ function getSelectedFileRecordsInCurrentView() {
   return recs;
 }
 
-function getLocalMediaRecordsForDirPath(dirPath) {
-  const target = String(dirPath || "").replace(/^\/+|\/+$/g, "");
-  const prefix = target ? target + "/" : "";
-  const out = [];
-  for (const rec of WS.fileById.values()) {
-    if (!rec || !rec.file) continue;
-    const rel = String(rec.relPath || "").replace(/\\/g, "/");
-    if (target && !rel.startsWith(prefix)) continue;
-    out.push(rec);
-  }
-  return out;
-}
-
-function joinNativePath(basePath, relPath) {
-  const base = String(basePath || "");
-  const rel = String(relPath || "").replace(/^\/+|\/+$/g, "");
-  if (!rel) return base.replace(/[\/\\]+$/g, "");
-  const sep = base.includes("\\") ? "\\" : "/";
-  const cleanBase = base.replace(/[\/\\]+$/g, "");
-  return cleanBase
-    ? cleanBase + sep + rel.split("/").filter(Boolean).join(sep)
-    : rel;
-}
-
 function getElectronApi() {
   if (typeof window === "undefined") return null;
   if (!window.electronAPI || typeof window.electronAPI !== "object")
@@ -264,54 +240,6 @@ function nativePathForRecord(rec) {
   const resolved = getNativePathForFile(rec.file);
   if (resolved) rec.nativePath = resolved;
   return resolved;
-}
-
-function resolveAbsoluteDirectoryPath(dirPath) {
-  const electronApi = getElectronApi();
-  if (!electronApi) return "";
-
-  const target = String(dirPath || "").replace(/^\/+|\/+$/g, "");
-  const preferred = getLocalMediaRecordsForDirPath(target).sort(
-    (a, b) => String(a?.relPath || "").length - String(b?.relPath || "").length,
-  );
-  const fallback = Array.from(WS.fileById.values())
-    .filter((rec) => !!(rec && rec.file && rec.relPath))
-    .sort(
-      (a, b) =>
-        String(a?.relPath || "").length - String(b?.relPath || "").length,
-    );
-  const records = [];
-  const seen = new Set();
-  for (const rec of preferred.concat(fallback)) {
-    const key = `${String(rec?.id || "")}::${String(rec?.relPath || "")}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    records.push(rec);
-  }
-  if (!records.length) return "";
-
-  for (let i = 0; i < records.length; i++) {
-    const rec = records[i];
-    const absFile = String(
-      rec.nativePath || getNativePathForFile(rec.file) || "",
-    );
-    const relPath = String(rec.relPath || "").replace(/\\/g, "/");
-    if (!absFile || !relPath) continue;
-
-    const absNorm = absFile.replace(/\\/g, "/");
-    if (!absNorm.toLowerCase().endsWith(relPath.toLowerCase())) continue;
-
-    const relNative = relPath
-      .split("/")
-      .join(absFile.includes("\\") ? "\\" : "/");
-    if (!relNative || absFile.length < relNative.length) continue;
-    const rootAbs = absFile
-      .slice(0, absFile.length - relNative.length)
-      .replace(/[\/\\]+$/g, "");
-    const targetAbs = target ? joinNativePath(rootAbs, target) : rootAbs;
-    if (targetAbs) return targetAbs;
-  }
-  return "";
 }
 
 function previewStateForEntry(entry) {
@@ -476,35 +404,6 @@ function folderDepthRelativeToWorkspaceRoot(dirNode) {
   const rootDepth = rootPath ? rootPath.split("/").filter(Boolean).length : 0;
   const dirDepth = dirPath ? dirPath.split("/").filter(Boolean).length : 0;
   return Math.max(0, dirDepth - rootDepth);
-}
-
-function previewFolderMenuButtonHiddenForNode(dirNode, opt = null) {
-  return !previewThumbnailVisibilityForDirNode(dirNode, opt).showMenuButton;
-}
-
-function previewTagAndRootMenuButtonHidden(opt = null) {
-  return !previewThumbnailVisibilityForKind("tag", opt).showMenuButton;
-}
-
-function previewFileMenuButtonHidden(opt = null) {
-  return !previewThumbnailVisibilityForKind("file", opt).showMenuButton;
-}
-
-function currentItemMetadataVisibilityOptions() {
-  return {
-    preview: {
-      file: previewThumbnailVisibilityForKind("file"),
-      rootFolder: previewThumbnailVisibilityForKind("rootFolder"),
-      subfolder: previewThumbnailVisibilityForKind("subfolder"),
-      tag: previewThumbnailVisibilityForKind("tag"),
-    },
-    directories: {
-      file: directoriesThumbnailVisibilityForKind("file"),
-      rootFolder: directoriesThumbnailVisibilityForKind("rootFolder"),
-      subfolder: directoriesThumbnailVisibilityForKind("subfolder"),
-      tag: directoriesThumbnailVisibilityForKind("tag"),
-    },
-  };
 }
 
 function folderThumbnailKindForNode(dirNode) {

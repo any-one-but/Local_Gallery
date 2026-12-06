@@ -10,7 +10,6 @@ const SETTINGS_WINDOW_MIN_W = 360;
 const SETTINGS_WINDOW_MIN_H = 320;
 const SETTINGS_WINDOW_GEOMETRY_KEY = "lg.settingsWindowGeometry";
 const settingsWindowGeometry = { left: 0, top: 0, width: 720, height: 640 };
-let settingsWindowGeometryLoaded = false;
 
 function settingsFloatingEnabled() {
   return !IS_SETTINGS_WINDOW;
@@ -21,27 +20,6 @@ function settingsWindowViewportBounds() {
     w: Math.max(SETTINGS_WINDOW_MIN_W, window.innerWidth || 0),
     h: Math.max(SETTINGS_WINDOW_MIN_H, window.innerHeight || 0),
   };
-}
-
-function loadSettingsWindowGeometry() {
-  if (settingsWindowGeometryLoaded) return;
-  settingsWindowGeometryLoaded = true;
-  try {
-    const raw = window.localStorage?.getItem(SETTINGS_WINDOW_GEOMETRY_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === "object") {
-        if (Number.isFinite(parsed.width))
-          settingsWindowGeometry.width = parsed.width;
-        if (Number.isFinite(parsed.height))
-          settingsWindowGeometry.height = parsed.height;
-        if (Number.isFinite(parsed.left))
-          settingsWindowGeometry.left = parsed.left;
-        if (Number.isFinite(parsed.top)) settingsWindowGeometry.top = parsed.top;
-        settingsWindowGeometry.placed = true;
-      }
-    }
-  } catch {}
 }
 
 function saveSettingsWindowGeometry() {
@@ -58,49 +36,9 @@ function saveSettingsWindowGeometry() {
   } catch {}
 }
 
-// Keep the window fully inside the app viewport. Called on open, drag, resize,
-// and window resize so it can never end up off-screen or larger than the app.
-function clampSettingsWindowGeometry() {
-  const bounds = settingsWindowViewportBounds();
-  const g = settingsWindowGeometry;
-  g.width = Math.max(SETTINGS_WINDOW_MIN_W, Math.min(g.width, bounds.w));
-  g.height = Math.max(SETTINGS_WINDOW_MIN_H, Math.min(g.height, bounds.h));
-  g.left = Math.max(0, Math.min(g.left, bounds.w - g.width));
-  g.top = Math.max(0, Math.min(g.top, bounds.h - g.height));
-}
-
 function applySettingsWindowGeometry() {
-  if (!menuOverlay) return;
-  clampSettingsWindowGeometry();
-  const g = settingsWindowGeometry;
-  menuOverlay.style.left = `${Math.round(g.left)}px`;
-  menuOverlay.style.top = `${Math.round(g.top)}px`;
-  menuOverlay.style.width = `${Math.round(g.width)}px`;
-  menuOverlay.style.height = `${Math.round(g.height)}px`;
-}
-
-// On first open (or if never placed) centre the window in the app.
-function ensureSettingsWindowGeometry() {
-  loadSettingsWindowGeometry();
-  if (!settingsWindowGeometry.placed) {
-    const bounds = settingsWindowViewportBounds();
-    settingsWindowGeometry.width = Math.min(
-      settingsWindowGeometry.width,
-      bounds.w - 40,
-    );
-    settingsWindowGeometry.height = Math.min(
-      settingsWindowGeometry.height,
-      bounds.h - 40,
-    );
-    settingsWindowGeometry.left = Math.round(
-      (bounds.w - settingsWindowGeometry.width) / 2,
-    );
-    settingsWindowGeometry.top = Math.round(
-      (bounds.h - settingsWindowGeometry.height) / 2,
-    );
-    settingsWindowGeometry.placed = true;
-  }
-  applySettingsWindowGeometry();
+  // Its element is no longer in the page, so this does nothing.
+  return;
 }
 
 function initSettingsFloatingWindow() {

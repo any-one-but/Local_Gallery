@@ -19,8 +19,6 @@ const titleInfo = $("titleInfo");
 
 // Menu Overlay
 const menuOverlay = $("menuOverlay");
-const menuCard = $("menuCard");
-const menuHeader = $("menuHeader");
 const menuTabs = $("menuTabs");
 const menuDivider = $("menuDivider");
 const menuTabKeybinds = $("menuTabKeybinds");
@@ -28,20 +26,16 @@ const menuTabCalendar = $("menuTabCalendar");
 
 const optionsBodyEl = $("optionsBody");
 const optionsDoneBtn = $("optionsDoneBtn");
-const optionsStatusLabel = $("optionsStatusLabel");
 
 // Keybinds Panel
 const keybindsBodyEl = $("keybindsBody");
 const keybindsResetBtn = $("keybindsResetBtn");
 const keybindsOpenWritableBtn = $("keybindsOpenWritableBtn");
-const keybindsStatusLabel = $("keybindsStatusLabel");
 const keybindHelpOverlayEl = $("keybindHelpOverlay");
-const keybindHelpBodyEl = $("keybindHelpBody");
 const keybindHelpCloseBtn = $("keybindHelpCloseBtn");
 const calendarBodyEl = $("calendarBody");
 const calendarOpenWritableBtn = $("calendarOpenWritableBtn");
 const calendarDeleteAllBtn = $("calendarDeleteAllBtn");
-const calendarStatusLabel = $("calendarStatusLabel");
 
 let keybindHelpPreviousFocusEl = null;
 
@@ -49,71 +43,6 @@ function keybindHelpIsOpen() {
   return !!(
     keybindHelpOverlayEl && keybindHelpOverlayEl.classList.contains("active")
   );
-}
-
-function currentKeybindHelpBindings() {
-  const paneBindings =
-    WS.meta && Array.isArray(WS.meta.keybinds)
-      ? syncPaneKeybindBindingsWithCurrentActions(false)
-      : defaultKeybinds(WS.meta && WS.meta.appearancePresets);
-  const gridBindings =
-    WS.meta && Array.isArray(WS.meta.gridKeybinds)
-      ? WS.meta.gridKeybinds
-      : defaultGridKeybinds();
-  const gridById = new Map(
-    gridBindings.map((binding) => [String(binding?.id || ""), binding]),
-  );
-  const normalizedGridBindings = GRID_KEYBIND_ACTIONS.map((action) =>
-    Object.assign({}, action, gridById.get(action.id) || {}),
-  );
-  return {
-    pane: paneBindings.filter(
-      (binding) =>
-        binding &&
-        !binding.hiddenInUi &&
-        !appItemMenuActionKeybindIsDisabled(binding.id) &&
-        !isLockedKeybindAction(binding.id),
-    ),
-    grid: normalizedGridBindings.filter((binding) => binding && binding.id),
-  };
-}
-
-function renderKeybindHelpOverlay() {
-  if (!keybindHelpBodyEl) return;
-  const bindings = currentKeybindHelpBindings();
-  const bySection = new Map();
-  for (const binding of bindings.pane.concat(bindings.grid)) {
-    const sectionId = String(binding.section || "");
-    if (!bySection.has(sectionId)) bySection.set(sectionId, []);
-    bySection.get(sectionId).push(binding);
-  }
-  const sectionSpecs = KEYBIND_SECTIONS.concat(GRID_KEYBIND_SECTIONS);
-  keybindHelpBodyEl.innerHTML = sectionSpecs
-    .map((section) => {
-      const sectionBindings = bySection.get(section.id) || [];
-      if (!sectionBindings.length) return "";
-      const rows = sectionBindings
-        .map((binding) => {
-          const normalizedKey = normalizeKeyValue(binding.key || "");
-          const label = normalizedKey ? keyLabel(normalizedKey) : "Unassigned";
-          return `<div class="keybindHelpRow"><span class="keybindHelpAction">${escapeHtml(binding.label || binding.id)}</span><span class="keybindHelpKey${normalizedKey ? "" : " unassigned"}" title="${escapeHtml(label)}">${escapeHtml(label)}</span></div>`;
-        })
-        .join("");
-      return `<section class="keybindHelpSection"><h3 class="keybindHelpSectionTitle">${escapeHtml(section.label)}</h3>${rows}</section>`;
-    })
-    .join("");
-}
-
-function showKeybindHelpOverlay() {
-  if (!keybindHelpOverlayEl) return false;
-  renderKeybindHelpOverlay();
-  keybindHelpPreviousFocusEl = document.activeElement;
-  keybindHelpOverlayEl.classList.add("active");
-  keybindHelpOverlayEl.setAttribute("aria-hidden", "false");
-  try {
-    keybindHelpCloseBtn?.focus();
-  } catch {}
-  return true;
 }
 
 function hideKeybindHelpOverlay() {
@@ -128,12 +57,6 @@ function hideKeybindHelpOverlay() {
   }
   keybindHelpPreviousFocusEl = null;
   return wasOpen;
-}
-
-function toggleKeybindHelpOverlay() {
-  return keybindHelpIsOpen()
-    ? hideKeybindHelpOverlay()
-    : showKeybindHelpOverlay();
 }
 
 if (keybindHelpCloseBtn) {
@@ -152,54 +75,13 @@ function defaultMenuPaneWidth() {
 }
 
 function applyMenuPaneWidthFromOptions() {
-  if (!menuOverlay) return;
-  // The floating in-app window sizes itself; the pane width only applies to the
-  // legacy Settings-only window.
-  if (!IS_SETTINGS_WINDOW) return;
-  const opt = WS.meta && WS.meta.options ? WS.meta.options : null;
-  const raw = Number(opt && opt.menuPaneWidthPx);
-  const contentWidth = Math.max(
-    0,
-    Number(
-      previewContentEl?.clientWidth ||
-        previewPane?.clientWidth ||
-        window.innerWidth,
-    ) || 0,
-  );
-  const maxWidth = Math.max(320, Math.min(760, contentWidth - 220));
-  const width = Number.isFinite(raw)
-    ? Math.max(320, Math.min(maxWidth, raw))
-    : defaultMenuPaneWidth();
-  menuOverlay.style.width = `${Math.round(width)}px`;
+  // Its element is no longer in the page, so this does nothing.
+  return;
 }
 
 function setMenuPaneWidthPx(widthPx, save = true) {
-  if (!menuOverlay || !WS.meta) return 0;
-  // No-op for the floating in-app window (it manages its own geometry).
-  if (!IS_SETTINGS_WINDOW) return 0;
-  const contentWidth = Math.max(
-    0,
-    Number(
-      previewContentEl?.clientWidth ||
-        previewPane?.clientWidth ||
-        window.innerWidth,
-    ) || 0,
-  );
-  const maxWidth = Math.max(320, Math.min(760, contentWidth - 220));
-  const nextWidth = Math.max(
-    320,
-    Math.min(maxWidth, Math.round(Number(widthPx) || defaultMenuPaneWidth())),
-  );
-  menuOverlay.style.width = `${nextWidth}px`;
-  if (!save) return nextWidth;
-  if (Math.abs(nextWidth - Number(WS.meta.options?.menuPaneWidthPx || 0)) >= 1) {
-    WS.meta.options = normalizeOptions(
-      Object.assign({}, WS.meta.options || {}, { menuPaneWidthPx: nextWidth }),
-    );
-    metaMarkDirty(META_DOC_IDS.prefGeneral);
-    metaScheduleSave();
-  }
-  return nextWidth;
+  // Its element is no longer in the page, so this does nothing.
+  return 0;
 }
 
 function getDirectoriesPaneWidthPxFromOptions() {
@@ -217,27 +99,6 @@ function getDirectoriesPaneWidthPxFromOptions() {
   const min = Math.max(220, Math.round(appWidth * 0.14));
   const max = Math.max(min + 50, appWidth - 200);
   return Math.max(min, Math.min(max, Math.round(appWidth * pct)));
-}
-
-function currentFilePaneWidthSnapshotPx() {
-  const rectWidth = Math.round(
-    Number(
-      directoriesPane?.getBoundingClientRect
-        ? directoriesPane.getBoundingClientRect().width
-        : directoriesPane?.offsetWidth || 0,
-    ) || 0,
-  );
-  if (rectWidth > 0) return rectWidth;
-  return getDirectoriesPaneWidthPxFromOptions();
-}
-
-function rememberClosedFilePaneWidthSnapshot() {
-  if (!WS.view) return 0;
-  const width = currentFilePaneWidthSnapshotPx();
-  if (Number.isFinite(width) && width > 0) {
-    WS.view.closedFilePaneWidthPx = Math.round(width);
-  }
-  return Math.max(0, Number(WS.view.closedFilePaneWidthPx) || 0);
 }
 
 function setDirectoriesPaneWidthPx(widthPx, save = true) {
@@ -306,118 +167,6 @@ function syncSidePaneWidthsToSmallerSide() {
   syncPreviewContentLayoutAfterMenuToggle();
 }
 
-
-function rootLandingClampNumber(value, min, max, fallback) {
-  const n = Number(value);
-  const base = Number.isFinite(n) ? n : fallback;
-  return Math.max(min, Math.min(max, base));
-}
-
-function measureNoWrapElementWidthPx(el) {
-  if (!el || !document || !document.body) return 0;
-  const clone = el.cloneNode(true);
-  if (!clone) return 0;
-  clone.removeAttribute("id");
-  clone.style.position = "fixed";
-  clone.style.left = "-10000px";
-  clone.style.top = "-10000px";
-  clone.style.width = "auto";
-  clone.style.maxWidth = "none";
-  clone.style.minWidth = "0";
-  clone.style.whiteSpace = "nowrap";
-  clone.style.overflow = "visible";
-  clone.style.textOverflow = "clip";
-  clone.style.visibility = "hidden";
-  clone.style.pointerEvents = "none";
-  clone.style.contain = "layout style";
-  document.body.appendChild(clone);
-  let width = 0;
-  try {
-    width = Math.ceil(clone.getBoundingClientRect().width || clone.scrollWidth || 0);
-  } catch (e) {
-    width = 0;
-  }
-  try { clone.remove(); } catch (e) {}
-  return Math.max(0, width);
-}
-
-function measuredElementOuterWidthPx(el) {
-  if (!el) return 0;
-  const rectWidth = Math.ceil(Number(el.getBoundingClientRect?.().width) || 0);
-  const scrollWidth = Math.ceil(Number(el.scrollWidth) || 0);
-  return Math.max(rectWidth, scrollWidth, 0);
-}
-
-function preferredMenuPaneWidthForCurrentTabPx() {
-  if (!menuOverlay || !MENU_OPEN) return defaultMenuPaneWidth();
-  const activePanelId =
-    MENU_PANEL_BY_TAB[MENU_ACTIVE_TAB || "controls"] || "controls";
-  const panel = menuTabPanels[activePanelId] || menuTabKeybinds || menuOverlay;
-  if (!panel) return defaultMenuPaneWidth();
-  const body =
-    activePanelId === "controls"
-      ? keybindsBodyEl
-      : calendarBodyEl;
-  const bodyStyle = body ? getComputedStyle(body) : null;
-  const bodyPad = bodyStyle
-    ? (parseFloat(bodyStyle.paddingLeft) || 0) + (parseFloat(bodyStyle.paddingRight) || 0)
-    : 24;
-  let needed = 280;
-
-  const addTextNeed = (el, extra = 0) => {
-    if (!el) return;
-    const textNeed = Math.max(
-      measuredElementOuterWidthPx(el),
-      measureNoWrapElementWidthPx(el),
-    );
-    needed = Math.max(needed, textNeed + bodyPad + extra);
-  };
-
-  panel.querySelectorAll(".settingsSubsectionTitle, .keybindSubtabBtn, .optTitle, .optSelectBtnLabel, .miniBtn, button").forEach((el) => {
-    addTextNeed(el, 44);
-  });
-
-  panel.querySelectorAll(".optRow").forEach((row) => {
-    const style = getComputedStyle(row);
-    const rowPad = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
-    const gap = parseFloat(style.columnGap || style.gap) || 10;
-    const left = row.querySelector(":scope > .optLeft") || row.querySelector(".optLeft");
-    const title = left ? left.querySelector(".optTitle") : null;
-    const leftNeed = title
-      ? Math.max(measuredElementOuterWidthPx(title), measureNoWrapElementWidthPx(title))
-      : measuredElementOuterWidthPx(left);
-    let rightNeed = 0;
-    Array.from(row.children || []).forEach((child) => {
-      if (child === left) return;
-      rightNeed += measuredElementOuterWidthPx(child);
-    });
-    const childCount = Math.max(1, (row.children ? row.children.length : 2) - 1);
-    needed = Math.max(needed, leftNeed + rightNeed + gap * childCount + rowPad + bodyPad + 30);
-  });
-
-  const footer =
-    activePanelId === "controls"
-      ? document.getElementById("keybindsFooter")
-      : document.getElementById("calendarFooter");
-  if (footer) {
-    needed = Math.max(needed, measuredElementOuterWidthPx(footer) + 10);
-  }
-  return Math.ceil(needed);
-}
-
-function preferredDirectoriesPaneWidthForRootInfoPx() {
-  const appEl = document.getElementById("app");
-  const appWidth = Math.max(1, Number(appEl?.clientWidth || window.innerWidth) || 1);
-  const min = Math.max(180, Math.round(appWidth * 0.12));
-  if (typeof updateTitleLabel === "function") updateTitleLabel();
-  let preferred = min;
-  if (titleInfo) {
-    preferred = Math.max(preferred, measureNoWrapElementWidthPx(titleInfo) + 28);
-  }
-  if (titleMain) preferred = Math.max(preferred, measuredElementOuterWidthPx(titleMain) + 20);
-  if (directoriesSearchRow) preferred = Math.max(preferred, measuredElementOuterWidthPx(directoriesSearchRow) + 20);
-  return Math.ceil(preferred);
-}
 
 function fitRootLandingSidePaneWidths() {
   if (!WS.root || !WS.meta) return;
@@ -506,8 +255,6 @@ const busyOverlay = $("busyOverlay");
 const busyLabel = $("busyLabel");
 const busyDetail = $("busyDetail");
 
-// Preview Pane
-const modePill = $("modePill");
 const itemsPill = $("itemsPill");
 const previewPane = $("previewPane");
 const previewContentEl = $("previewContent");
@@ -806,7 +553,6 @@ let TAG_ENTRY_RENAME_STATE = null;
 let BULK_TAG_PLACEHOLDER = null;
 let PREVIEW_BULK_TAG_EDIT = null;
 let THUMB_CROP_EDITOR = null;
-const THUMB_ASPECT_RESOLVE_PENDING = new Set();
 let RENAME_EDIT_PATH = null;
 let RENAME_EDIT_FILE_ID = null;
 let RENAME_BUSY = false;
@@ -814,23 +560,13 @@ let RENAME_BUSY = false;
 let MENU_OPEN = false;
 let MENU_ACTIVE_TAB = "controls";
 let MENU_LAST_TAB = "controls";
-let MENU_HAS_OPENED = false;
 let PREVIEW_MEDIA_LAYOUT_RAF = 0;
 const MENU_TAB_SCROLL = {
   controls: 0,
   calendar: 0,
 };
-const CALENDAR_STATS_SORT_KEYS = [
-  "name",
-  "score",
-  "sizeBytes",
-  "itemCount",
-  "efficiency",
-  "scorePortion",
-];
 let KEYBIND_CAPTURE_ACTION_ID = "";
 let KEYBIND_MODIFIER_TAB_ID = "all";
-let PROPERTIES_OPEN = false;
 
 let BANIC_ACTIVE = false;
 let BANIC_STATE = {

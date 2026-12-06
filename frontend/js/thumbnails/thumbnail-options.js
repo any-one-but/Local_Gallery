@@ -9,18 +9,13 @@
 
 function shouldAutoLoadFileThumbnails() { return false; }
 function thumbnailPushQueueEnabled() { return false; }
-function thumbFiltersEnabled() { return false; }
-function thumbFiltersActive() { return false; }
 function buildThumbFilterKey() { return "thumbs-disabled-v3"; }
 function currentImageThumbMode() { return "placeholder"; }
 function currentVideoThumbMode() { return "placeholder"; }
 function imageThumbModeSkipsLoading() { return true; }
 function videoThumbModeSkipsLoading() { return true; }
-function imageThumbWidthForOption() { return 0; }
-function videoThumbWidthForOption() { return 0; }
 function naturalAspectThumbnailCardsEnabled() { return false; }
 function previewSquareMediaThumbsEnabled() { return true; }
-function getThumbnailStyleFromOptions() { return "cropped"; }
 function getActiveThumbnailScaleMultiplier(opt = null) {
   const options =
     opt || (WS.meta && WS.meta.options ? WS.meta.options : null);
@@ -29,7 +24,6 @@ function getActiveThumbnailScaleMultiplier(opt = null) {
   if (size === "large") return 1.3;
   return 1;
 }
-function getThumbnailScaleForStyle() { return "row7"; }
 function getActiveThumbnailScale() { return "row7"; }
 function applyThumbFitFromOptions() {
   const root = document.documentElement;

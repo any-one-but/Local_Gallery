@@ -18,11 +18,7 @@ const PINNED_HOT_NAV_DIR_PATHS = new Set();
 const PINNED_HOT_NAV_DECODE_CACHE = new Map();
 let HOT_NAV_CACHE_TOKEN = 0;
 let HOT_NAV_CACHE_TIMER = 0;
-const HOT_NAV_MAX_DIRS = 24;
-const HOT_NAV_NEARBY_SIBLING_RADIUS = 3;
-const HOT_NAV_CHILD_LIMIT = 8;
 const HOT_NAV_LARGE_DIR_LIMIT = 16;
-const PINNED_HOT_NAV_DECODE_LIMIT = 2400;
 const NAVIGATION_PREP_ENTRY_WINDOW = 72;
 const NAVIGATION_PREP_DIR_FILE_LIMIT = 18;
 const NAVIGATION_PREP_CHILD_LEAD_LIMIT = 24;
@@ -34,31 +30,10 @@ let DIRECTORIES_VIRTUAL_SCROLL_RAF = 0;
 let PREVIEW_VIRTUAL_SCROLL_RAF = 0;
 let THUMBNAIL_DEMAND_RAF = 0;
 let THUMBNAIL_DEMAND_DEFER_TIMER = 0;
-let THUMBNAIL_DEMAND_DEFER_UNTIL = 0;
 let THUMBNAIL_INVALIDATION_RAF = 0;
 let ACTIVE_PREVIEW_FILE_VIRTUALIZERS = [];
 const THUMBNAIL_URL_RECORD_IDS = new Set();
-const THUMBNAIL_VIEWPORT_OVERSCAN_MULTIPLIER = 0.85;
-const THUMBNAIL_DIRECTORY_WINDOW_LIMIT = 36;
-const THUMBNAIL_PREVIEW_WINDOW_LIMIT = 72;
-const THUMBNAIL_BACKGROUND_BATCH_LIMIT = 720;
-const THUMBNAIL_BACKGROUND_TAG_BATCH_LIMIT = 240;
-const THUMBNAIL_BACKGROUND_IDLE_DELAY_MS = 80;
 let THUMBNAIL_BACKGROUND_TIMER = 0;
-
-// v9: A small service heartbeat keeps thumbnail work moving even when a
-// particular view transition forgets to poke the legacy demand queue. It is
-// intentionally conservative: it repairs mounted cards and root pins in
-// bounded batches, then lets the existing image/video workers do the heavy
-// lifting.
-const THUMBNAIL_SERVICE_HEARTBEAT_MS = 350;
-const THUMBNAIL_SERVICE_REPAIR_BATCH_LIMIT = 96;
-const THUMBNAIL_SERVICE_ROOT_PIN_BATCH_LIMIT = 72;
-let THUMBNAIL_SERVICE_HEARTBEAT_TIMER = 0;
-let THUMBNAIL_SERVICE_REPAIR_ACTIVE = false;
-let THUMBNAIL_SERVICE_LAST_ROOT_PIN_MS = 0;
-let THUMBNAIL_SERVICE_LAST_DEMAND_MS = 0;
-let THUMBNAIL_SERVICE_ROOT_PIN_CURSOR = 0;
 
 // v10: central responsiveness guard. Selection/open/close in media folders and
 // tag/album views should feel immediate, so background thumbnail repair, root
@@ -93,10 +68,6 @@ const PREVIEW_VIDEO_FOLDER_UPGRADE_LIMIT = Math.max(
   Math.min(14, currentThumbWorkerCpuBudget() + 2),
 );
 let PREVIEW_SELECTION_RENDER_TIMER = 0;
-let ROOT_PINNED_THUMBNAIL_PRELOAD_TIMER = 0;
-let ROOT_PINNED_THUMBNAIL_PRELOAD_ACTIVE = false;
-
-const TAG_ALBUM_DIRECTORY_VIRTUALIZE_THRESHOLD = 160;
 
 const MEDIA_FILTER_CONFIGS = {};
 

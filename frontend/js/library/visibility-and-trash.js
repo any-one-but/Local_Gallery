@@ -106,24 +106,6 @@ function anyMediaTypeStorageEnabled(options = null) {
   return false;
 }
 
-function mediaTypeStorageLabel(type) {
-  const normalized = normalizeMediaTypeStorageType(type);
-  if (normalized === "images") return "Image";
-  if (normalized === "videos") return "Video";
-  if (normalized === "text") return "Text";
-  return "Media";
-}
-
-function aspectRatioStorageLabel(bucket, enabled = null) {
-  const normalized = aspectRatioBucketForValue(
-    bucket === "portrait" ? 0.75 : bucket === "square" ? 1 : 1.5,
-  );
-  const label = labelForAspectRatioFilterMode(normalized).toLowerCase();
-  const active =
-    enabled == null ? aspectRatioStorageEnabledForBucket(normalized) : !!enabled;
-  return `${active ? "Remove" : "Send"} all ${label} files ${active ? "from" : "to"} storage`;
-}
-
 function tortoiseNavigationEnabled() {
   return false;
 }

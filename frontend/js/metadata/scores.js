@@ -236,16 +236,6 @@ function metaGetScore(path) {
   return Number.isFinite(pending) ? pending : 0;
 }
 
-function metaSetScore(path, score) {
-  const p = String(path || "");
-  const v = Number(score || 0) | 0;
-  WS.meta.dirScores.set(p, v);
-  metaMarkDirty(META_DOC_IDS.scores);
-  bumpScoreFilterRevision();
-  if (scoreFilterMayApply()) invalidateDirMetricsCaches();
-  applyScoreMutationRender(p);
-}
-
 function metaBumpScore(path, delta) {
   const p = String(path || "");
   metaBumpScoreBulk([p], delta);

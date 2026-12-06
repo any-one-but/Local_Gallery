@@ -192,17 +192,9 @@ function isGridInteractionMode() {
   return false;
 }
 
-function sharedThumbWidthForMode(modeRaw) {
-  const mode = normalizeThumbRenderModeValue(modeRaw, "medium");
-  if (mode === "small") return 224;
-  if (mode === "high") return 640;
-  if (mode === "native") return 640;
-  return 384;
-}
-
 function setOptionsStatus(text) {
-  if (!optionsStatusLabel) return;
-  optionsStatusLabel.textContent = text || "—";
+  // Its element is no longer in the page, so this does nothing.
+  return;
 }
 
 function applyDefaultViewFromOptions() {

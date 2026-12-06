@@ -2,12 +2,6 @@
    Setting a container's thumbnail, the Thumbnail menus, Random and bulk
    thumbnails. */
 
-function folderEligibleForParentThumbnailPreset(dirNode) {
-  if (!dirNode || isStorageStubDirNode(dirNode)) return false;
-  const dirPath = String(dirNode.path || "");
-  return !!dirPath || dirNode === WS.root;
-}
-
 function getDisplayLeadPreviewForDir(dirNode, rotateKeyPrefix = "dir") {
   if (!dirNode) return { record: null, rotateKey: "" };
   if (dirNode.isMissingPlaceholder) return { record: null, rotateKey: "" };
@@ -56,17 +50,6 @@ function getDisplayLeadPreviewForDir(dirNode, rotateKeyPrefix = "dir") {
   return { record: rec, rotateKey: "" };
 }
 
-function findNearestPresettableParentForRecord(rec) {
-  if (!rec) return null;
-  const startNode = WS.dirByPath.get(String(rec.dirPath || ""));
-  let cur = startNode && startNode.parent ? startNode.parent : null;
-  while (cur) {
-    if (folderEligibleForParentThumbnailPreset(cur)) return cur;
-    cur = cur.parent || null;
-  }
-  return null;
-}
-
 function setFolderThumbnailTargetFromRecord(rec, targetPath) {
   const normalizedPath = normalizeDirPathValue(targetPath);
   if (!normalizedPath) return setRootThumbnailFromRecord(rec);
@@ -90,24 +73,6 @@ function setFolderThumbnailTargetFromRecord(rec, targetPath) {
   refreshThumbnailUiAfterMetadataChange();
   showStatusMessage(`Set thumbnail for ${dirDisplayName(folderNode)}.`);
   return true;
-}
-
-function setParentThumbnailFromRecord(rec) {
-  const targetNode = findNearestPresettableParentForRecord(rec);
-  if (!targetNode) {
-    showStatusMessage("There's no folder above this one to use.");
-    return false;
-  }
-  return setFolderThumbnailTargetFromRecord(rec, String(targetNode.path || ""));
-}
-
-function setFolderThumbnailFromRecord(rec) {
-  const folderPath = String(rec && rec.dirPath || "");
-  if (!folderPath || !WS.dirByPath.has(folderPath)) {
-    showStatusMessage("Couldn't tell which folder that file belongs to.");
-    return false;
-  }
-  return setFolderThumbnailTargetFromRecord(rec, folderPath);
 }
 
 function setRootThumbnailFromRecord(rec) {
@@ -146,73 +111,8 @@ function setRootThumbnailMode(mode) {
   return metaSetTagThumbnailModeByKey(rootThumbnailKey(), mode);
 }
 
-function clearRootThumbnailPreset() {
-  return metaClearTagThumbnailPresetByKey(rootThumbnailKey());
-}
-
 function resetRootThumbnailToDefault() {
   return resetTagThumbnailToDefaultByKey(rootThumbnailKey());
-}
-
-function clearEditedThumbnailCrops() {
-  if (!WS.meta) return 0;
-  const cropCount = WS.meta.fileThumbCrop ? WS.meta.fileThumbCrop.size : 0;
-  const frameCount = WS.meta.videoThumbTime ? WS.meta.videoThumbTime.size : 0;
-  const count = cropCount + frameCount;
-  if (!count) return 0;
-  if (WS.meta.fileThumbCrop) WS.meta.fileThumbCrop.clear();
-  if (WS.meta.videoThumbTime) WS.meta.videoThumbTime.clear();
-  metaMarkDirty(META_DOC_IDS.thumbnails);
-  return count;
-}
-
-function clearThumbnailAssignmentsToDefaults() {
-  if (!WS.meta) return 0;
-  let count = 0;
-  if (WS.meta.dirThumbPresets && WS.meta.dirThumbPresets.size) {
-    count += WS.meta.dirThumbPresets.size;
-    WS.meta.dirThumbPresets.clear();
-  }
-  if (WS.meta.tagThumbPresets && WS.meta.tagThumbPresets.size) {
-    count += WS.meta.tagThumbPresets.size;
-    WS.meta.tagThumbPresets.clear();
-  }
-  if (WS.meta.tagThumbModes && WS.meta.tagThumbModes.size) {
-    count += WS.meta.tagThumbModes.size;
-    WS.meta.tagThumbModes.clear();
-  }
-  if (count) metaMarkDirty(META_DOC_IDS.thumbnails);
-  return count;
-}
-
-function clearAllThumbnailCustomizations() {
-  const cropCount = clearEditedThumbnailCrops();
-  const assignmentCount = clearThumbnailAssignmentsToDefaults();
-  return {
-    cropCount,
-    assignmentCount,
-    total: cropCount + assignmentCount,
-  };
-}
-
-async function hydrateEditedThumbnailAspects() {
-  if (!WS.meta || !WS.meta.fileThumbCrop || !WS.meta.fileThumbCrop.size)
-    return false;
-  const records = [];
-  const seen = new Set();
-  for (const relPath of WS.meta.fileThumbCrop.keys()) {
-    const rec = findFileRecordByRelPath(relPath);
-    const id = String(rec && rec.id || "");
-    if (!rec || !id || seen.has(id)) continue;
-    seen.add(id);
-    records.push(rec);
-  }
-  let changed = false;
-  for (let i = 0; i < records.length; i++) {
-    const aspect = await detectRecordPreviewAspect(records[i]);
-    if (aspect && setRecordAspectRatio(records[i], aspect)) changed = true;
-  }
-  return changed;
 }
 
 function getThumbnailMenuTargetsForRecord(rec) {

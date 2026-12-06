@@ -27,8 +27,6 @@ const STORAGE_UI_LABEL = "Storage";
 // Legacy thumbnail style switch. "aspect" mode remains in code for future reactivation,
 // but the app currently runs cropped thumbnails only.
 const ENABLE_ASPECT_RATIO_THUMBNAIL_STYLE = false;
-// Keep quad thumbnail logic in code, but force it off in the shipped UI/runtime path.
-const ENABLE_QUAD_THUMBNAILS = false;
 const GRID_CROPPED_COLS_BY_SCALE = Object.freeze({
   row10: 10,
   row9: 9,
@@ -257,12 +255,6 @@ function remapPathPrefix(oldPrefix, newPrefix, path) {
   if (p.startsWith(oldPrefix + "/"))
     return newPrefix + p.slice(oldPrefix.length);
   return p;
-}
-
-function remapPathSet(src, oldPrefix, newPrefix) {
-  const next = new Set();
-  for (const p of src || []) next.add(remapPathPrefix(oldPrefix, newPrefix, p));
-  return next;
 }
 
 // Remap without replacing the Set object. The live bulk-selection sets are

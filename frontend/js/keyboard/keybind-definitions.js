@@ -295,19 +295,6 @@ function keyLabel(key) {
   return modText ? `${modText}+${base}` : base;
 }
 
-const KEYBIND_SECTIONS = [
-  { id: "navigation", label: "Navigation" },
-  { id: "panes", label: "Panels & Workspace" },
-  { id: "random", label: "Random" },
-  { id: "filters", label: "Filters & Sorting" },
-  { id: "visibility", label: "Folder Visibility" },
-  { id: "folderActions", label: "Folder Actions" },
-  { id: "playback", label: "Playback" },
-  { id: "appearance", label: "Appearance & Presets" },
-  { id: "thumbnails", label: "Thumbnail Cards" },
-  { id: "filenames", label: "Filenames" },
-];
-
 // Set this to false to restore the duplicate Settings/Controls surfaces.
 // When true, actions already available in the app menu are menu-only: their
 // Settings rows are hidden and their keybinds are ignored at runtime. Stored
@@ -354,23 +341,6 @@ const APP_ITEM_MENU_ACTION_KEYBIND_IDS = new Set([
   "cycleAppTheme",
 ]);
 
-const APP_ITEM_MENU_SETTING_CONTROL_IDS = Object.freeze([
-  "opt_quickNavigation",
-  "opt_showHiddenFolder",
-  "opt_showTrashFolder",
-  "opt_showStorageFolder",
-  "opt_showUntaggedFolder",
-  "opt_filterMode",
-  "opt_dirSortMode",
-  "opt_generalAppearancePreset",
-  "opt_muteMessages",
-  "opt_showTagFolderSpacerRow",
-  "opt_thumbnailSize",
-  "opt_videoSkipStep",
-  "opt_videoEndBehavior",
-  "opt_animatedMediaFilters",
-]);
-
 function appItemMenuActionKeybindIsDisabled(actionId) {
   if (!APP_ITEM_MENU_ACTIONS_ONLY) return false;
   const id = String(actionId || "");
@@ -378,32 +348,6 @@ function appItemMenuActionKeybindIsDisabled(actionId) {
     APP_ITEM_MENU_ACTION_KEYBIND_IDS.has(id) ||
     id.startsWith("toggleAppearancePreset:")
   );
-}
-
-function applyAppItemMenuOnlySettingsVisibility(panel) {
-  if (!APP_ITEM_MENU_ACTIONS_ONLY || !panel) return;
-  const hideRegion = (region) => {
-    if (!region) return;
-    region.hidden = true;
-    region.style.display = "none";
-    region.setAttribute("aria-hidden", "true");
-  };
-  APP_ITEM_MENU_SETTING_CONTROL_IDS.forEach((id) => {
-    const control = panel.querySelector(`#${id}`);
-    if (!control) return;
-    const region = control.closest(".optRow") || control.parentElement;
-    hideRegion(region);
-  });
-  hideRegion(panel.querySelector('[data-settings-section="reveal"]'));
-  panel.querySelectorAll(".settingsSection").forEach((section) => {
-    const hasVisibleContent = Array.from(section.children || []).some(
-      (child) =>
-        !child.matches?.("h2") &&
-        !child.hidden &&
-        child.style?.display !== "none",
-    );
-    if (!hasVisibleContent) hideRegion(section);
-  });
 }
 
 const KEYBIND_ACTIONS = [
@@ -829,10 +773,6 @@ const KEYBIND_ACTIONS = [
   },
 ];
 
-const GRID_KEYBIND_SECTIONS = [
-  { id: "gridnav", label: "Grid Navigation" },
-];
-
 const GRID_KEYBIND_ACTIONS = [
   {
     id: "gridMoveUp",
@@ -901,51 +841,6 @@ function getAppearancePresetKeybindActions(presets = null) {
 
 function paneKeybindActions(presets = null) {
   return KEYBIND_ACTIONS.concat(getAppearancePresetKeybindActions(presets));
-}
-
-const GENERAL_KEYBIND_ACTION_IDS = Object.freeze([
-  "toggleQuickNavigation",
-  "refreshWorkspace",
-  "toggleGrokWindow",
-  "toggleClaudeWindow",
-  "toggleVariationsWindow",
-  "cycleFilter",
-  "cycleFolderSort",
-  "toggleAnimatedFilters",
-  "cycleAppearancePresets",
-  "randomFileInFolderJump",
-  "randomFileInModelJump",
-  "randomFileInRootJump",
-  "randomFirstFileJump",
-  "randomRootSetJump",
-  "randomModelJump",
-  "toggleRandomModelOrder",
-  "toggleRandomFolderSort",
-  "toggleRandomFileOrder",
-  "toggleShowHiddenFolder",
-  "toggleUtilityContainers",
-  "toggleUntaggedContainer",
-  "toggleMuteMessages",
-]);
-const GENERAL_KEYBIND_ACTION_ID_SET = new Set(GENERAL_KEYBIND_ACTION_IDS);
-
-function isGeneralKeybindActionId(actionId) {
-  const id = String(actionId || "");
-  return (
-    GENERAL_KEYBIND_ACTION_ID_SET.has(id) ||
-    isAppearancePresetKeybindAction(id)
-  );
-}
-
-function generalKeybindActionSortIndex(actionId) {
-  const id = String(actionId || "");
-  const index = GENERAL_KEYBIND_ACTION_IDS.indexOf(id);
-  if (index >= 0) return index;
-  if (isAppearancePresetKeybindAction(id)) {
-    const base = GENERAL_KEYBIND_ACTION_IDS.indexOf("cycleAppearancePresets");
-    return (base >= 0 ? base : GENERAL_KEYBIND_ACTION_IDS.length) + 0.5;
-  }
-  return GENERAL_KEYBIND_ACTION_IDS.length + 1000;
 }
 
 // Hard-coded keys cannot be reassigned in the Controls menu.
@@ -1310,6 +1205,3 @@ function keybindActionFor(key) {
   return appItemMenuActionKeybindIsDisabled(action) ? null : action;
 }
 
-function gridKeybindActionFor(key) {
-  return GRID_KEYBIND_INDEX.get(key) || null;
-}

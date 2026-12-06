@@ -116,14 +116,6 @@ function normalizeAspectRatioFilterMode(value) {
   return "all";
 }
 
-function labelForAspectRatioFilterMode(value) {
-  const mode = normalizeAspectRatioFilterMode(value);
-  if (mode === "portrait") return "Portrait";
-  if (mode === "square") return "Square";
-  if (mode === "landscape") return "Landscape";
-  return "All";
-}
-
 function getKnownRecordAspectRatio(rec) {
   if (!rec) return 0;
   const candidates = [

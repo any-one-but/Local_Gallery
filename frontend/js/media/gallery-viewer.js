@@ -85,120 +85,6 @@ function resumePreviewVideoAfterOverlay() {
   applyVideoCarryToElement(previewVideoEl, VIDEO_CARRY.fileId || "");
 }
 
-function openQuadPlaybackForRecords(records, requestFullscreen = false) {
-  showStatusMessage("That feature has been removed.");
-  return true;
-}
-
-function openQuadPlaybackFromSelection(requestFullscreen = false) {
-  showStatusMessage("That feature has been removed.");
-  return true;
-}
-
-function openGalleryForDir(
-  dirNode,
-  startId = null,
-  requestFullscreen = false,
-  skipDirSyncOnClose = false,
-) {
-  if (!WS.root || !dirNode) return false;
-  if (searchResultsVisibleInDirectoriesPane()) {
-    enterSearchResultContext(dirNode.path || "");
-  }
-  if (WS.view.favoritesMode && WS.view.favoritesRootActive) {
-    WS.view.favoritesRootActive = false;
-    WS.view.favoritesAnchorPath = dirNode.path || "";
-  }
-  if (WS.view.hiddenMode && WS.view.hiddenRootActive) {
-    WS.view.hiddenRootActive = false;
-    WS.view.hiddenAnchorPath = dirNode.path || "";
-  }
-  WS.nav.dirNode = dirNode;
-  WS.view.aboveRootView = false;
-  syncBulkSelectionForCurrentDir();
-  syncFavoritesUi();
-  syncHiddenUi();
-  syncTagUiForCurrentDir();
-  rebuildDirectoriesEntries();
-  const targetIndex =
-    typeof startId === "string" && startId
-      ? findFileEntryIndexById(startId)
-      : selectionIndexForDirectoryEnter();
-  WS.nav.selectedIndex = findNearestSelectableIndex(
-    targetIndex >= 0 ? targetIndex : selectionIndexForDirectoryEnter(),
-    1,
-  );
-  syncPreviewToSelection({ force: true });
-  WS.view.returnToPreviewPaneAfterFileClose = false;
-  WS.view.previewFileSelectionBridgeActive = false;
-  WS.view.previewFileBridgeReturnState = null;
-  WS.view.previewFolderBridgeReturnState = null;
-  scheduleNearbyDirectoryRamWarm(currentNavigationSnapshot());
-  renderDirectoriesPane(true);
-  renderPreviewPane(true, true);
-  syncButtons();
-  kickVideoThumbsForPreview();
-  kickImageThumbsForPreview();
-  return true;
-}
-
-function openGalleryForFileRecord(rec, requestFullscreen = false, opts = null) {
-  if (!rec) return false;
-  const opened = focusDirectoriesOnFileRecord(rec);
-  if (opened) {
-    WS.view.returnToPreviewPaneAfterFileClose = false;
-    WS.view.previewFileSelectionBridgeActive = false;
-    WS.view.previewFileBridgeReturnState = null;
-    WS.view.previewFolderBridgeReturnState = null;
-  }
-  return opened;
-}
-
-function openGalleryFromDirectoriesSelection(requestFullscreen) {
-  if (!WS.nav.entries.length) return false;
-  const entry = WS.nav.entries[WS.nav.selectedIndex] || null;
-  if (!entry) return false;
-
-  if (entry.kind === "dir") {
-    enterSelectedDirectory();
-    return true;
-  } else if (entry.kind === "file") {
-    const rec = WS.fileById.get(entry.id);
-    if (!rec) return false;
-    const restoreState = captureFilePaneEnterAutoRestoreState(entry);
-    const fileId = String(rec.id || "");
-    if (
-      String(WS.view?.activePane || "") === "preview" &&
-      WS.preview.kind === "file" &&
-      String(WS.preview.fileId || "") === fileId
-    ) {
-      closePanesForFilePaneEnterAutoRestore(restoreState);
-      return true;
-    }
-    const opened = focusDirectoriesOnFileRecord(rec);
-    if (opened) {
-      WS.view.returnToPreviewPaneAfterFileClose = false;
-      WS.view.previewFileSelectionBridgeActive = false;
-      WS.view.previewFileBridgeReturnState = null;
-      WS.view.previewFolderBridgeReturnState = null;
-      closePanesForFilePaneEnterAutoRestore(restoreState);
-    }
-    return opened;
-  }
-  return false;
-}
-
-function openGalleryFromViewerState(requestFullscreen) {
-  if (
-    String(WS.view?.activePane || "") === "preview" &&
-    WS.preview.kind === "file" &&
-    WS.preview.fileId
-  ) {
-    return true;
-  }
-  return openGalleryFromDirectoriesSelection(requestFullscreen);
-}
-
 function ensureViewerTransitionCanvas() {
   if (!viewport) return null;
   if (!viewerTransitionCanvas) {
@@ -1428,48 +1314,6 @@ function viewerEnterDir() {
   }
 }
 
-function viewerLeaveDir() {
-  // Left
-  if (VIEWER_SKIP_DIR_SYNC_ON_CLOSE) {
-    if (VIEWER_MODE) hideOverlay();
-    return;
-  }
-  if (
-    viewerDirNode &&
-    !viewerDirNode._skipTagFilters &&
-    tryRestoreTagDirectoryContext(viewerDirNode.path || "")
-  )
-    return;
-  if (isViewingTagFolder()) {
-    exitTagFolderView();
-    return;
-  }
-  if (searchBrowsingResultFolder()) {
-    if (VIEWER_MODE) hideOverlay();
-    returnToSearchResults();
-    return;
-  }
-  if (!viewerDirNode || !viewerDirNode.parent) return;
-  const child = viewerDirNode;
-  child.lastIndex = viewerIndex;
-  viewerDirNode = viewerDirNode.parent;
-  viewerItems = buildViewerItemsForDir(viewerDirNode);
-
-  let idx = 0;
-  for (let i = 0; i < viewerItems.length; i++) {
-    const it = viewerItems[i];
-    if (it.isFolder && it.dirNode === child) {
-      idx = i;
-      break;
-    }
-  }
-  viewerDirNode.lastIndex = idx;
-  viewerIndex = idx;
-  if (VIEWER_MODE) renderViewerItem(viewerIndex);
-  WS.view.pendingDirScroll = "center-selected";
-  syncDirectoriesToViewerState();
-}
-
 function getActiveMediaVideos() {
   if (VIEWER_MODE && isQuadPlaybackMode()) return getQuadPlaybackVideos();
   if (VIEWER_MODE)
@@ -1483,7 +1327,3 @@ function getActiveMediaVideos() {
   return [];
 }
 
-function getActiveMediaVideo() {
-  const vids = getActiveMediaVideos();
-  return vids.length ? vids[0] : null;
-}

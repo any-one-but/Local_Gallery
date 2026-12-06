@@ -1,10 +1,6 @@
 /* Tag thumbnails
    Tag and root thumbnail state and the thumbnails document. */
 
-function quadThumbnailsEnabled() {
-  return false;
-}
-
 function defaultRotatingThumbnailMode() {
   return "single";
 }
@@ -150,16 +146,6 @@ function metaSetTagThumbnailPresetByKey(tagKey, relPath) {
   if (prevRelPath === normalizedRelPath && prevMode === "single") return false;
   WS.meta.tagThumbPresets.set(key, normalizedRelPath);
   WS.meta.tagThumbModes.set(key, "single");
-  metaMarkDirty(META_DOC_IDS.thumbnails);
-  return true;
-}
-
-function metaClearTagThumbnailPresetByKey(tagKey) {
-  const key = String(tagKey || "");
-  if (!key || !WS.meta || !WS.meta.tagThumbPresets) return false;
-  if (thumbnailPicksLocked()) return false;
-  if (!WS.meta.tagThumbPresets.has(key)) return false;
-  WS.meta.tagThumbPresets.delete(key);
   metaMarkDirty(META_DOC_IDS.thumbnails);
   return true;
 }

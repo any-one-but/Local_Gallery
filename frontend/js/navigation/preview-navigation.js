@@ -417,40 +417,6 @@ function getSavedPreviewScrollForDir(dirNode) {
   return Math.max(0, Number(val) || 0);
 }
 
-function getDirectoryItemCount(dirNode) {
-  if (!dirNode) return 0;
-  const matchesCurrentView =
-    !!WS.nav.dirNode &&
-    (dirNode === WS.nav.dirNode ||
-      (String(dirNode.path || "") &&
-        String(dirNode.path || "") === String(WS.nav.dirNode?.path || "")) ||
-      (dirNode === WS.root && WS.nav.dirNode === WS.root));
-  if (matchesCurrentView && Array.isArray(WS.nav.entries)) {
-    let count = 0;
-    for (let i = 0; i < WS.nav.entries.length; i++) {
-      const entry = WS.nav.entries[i];
-      if (!entry) continue;
-      count++;
-    }
-    return count;
-  }
-  const previewEntries = getPreviewFolderAndFileEntries(dirNode, {
-    includeFiles: true,
-  });
-  return previewEntries.folderEntries.length + previewEntries.fileIds.length;
-}
-
-function getBreadcrumbNodesForDir(dirNode) {
-  const nodes = [];
-  let cur = dirNode;
-  while (cur) {
-    nodes.push(cur);
-    cur = cur.parent;
-  }
-  nodes.reverse();
-  return nodes;
-}
-
 // Opened media always takes the full app frame (the retired Full screen media
 // option, fixed on).
 function syncPreviewMediaModeClass(mode = null) {

@@ -24,28 +24,6 @@ async function getDirectoryHandleForPath(rootHandle, path) {
   return cur;
 }
 
-async function ensureDirectoryHandleForPath(rootHandle, path) {
-  const norm = String(path || "").replace(/^\/+|\/+$/g, "");
-  if (!norm) {
-    DIR_HANDLE_CACHE.set("", rootHandle);
-    return rootHandle;
-  }
-  if (DIR_HANDLE_CACHE.has(norm)) return DIR_HANDLE_CACHE.get(norm);
-  let cur = rootHandle;
-  let acc = "";
-  const parts = norm.split("/").filter(Boolean);
-  for (const part of parts) {
-    acc = acc ? acc + "/" + part : part;
-    if (DIR_HANDLE_CACHE.has(acc)) {
-      cur = DIR_HANDLE_CACHE.get(acc);
-      continue;
-    }
-    cur = await cur.getDirectoryHandle(part, { create: true });
-    DIR_HANDLE_CACHE.set(acc, cur);
-  }
-  return cur;
-}
-
 function invalidateDirHandleCache(prefix) {
   const p = String(prefix || "");
   if (!p) {
@@ -127,30 +105,6 @@ async function renameFileOnDisk(dirHandle, fileHandle, oldName, newName) {
     await writable.write(file);
     await writable.close();
     await dirHandle.removeEntry(oldName);
-    return true;
-  } catch {}
-  return false;
-}
-
-async function renameDirectoryHandleInParent(
-  parentHandle,
-  dirHandle,
-  oldName,
-  newName,
-) {
-  if (!parentHandle || !dirHandle) return false;
-  if (typeof dirHandle.move === "function") {
-    try {
-      await dirHandle.move(parentHandle, newName);
-      return true;
-    } catch {}
-  }
-  try {
-    const dstHandle = await parentHandle.getDirectoryHandle(newName, {
-      create: true,
-    });
-    await copyDirectoryHandle(dirHandle, dstHandle);
-    await parentHandle.removeEntry(oldName, { recursive: true });
     return true;
   } catch {}
   return false;

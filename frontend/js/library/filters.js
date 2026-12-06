@@ -18,15 +18,6 @@ function effectiveFilterCacheKey() {
   return `global:${String(WS?.view?.filterMode || "all")}|aspect:${aspectMode}`;
 }
 
-function reseedRandomSortMode() {
-  const workspaceSeed = computeWorkspaceSeed();
-  const timeSeed = Date.now() >>> 0;
-  const randSeed = Math.floor(Math.random() * 0xffffffff) >>> 0;
-  WS.view.randomSeed = (workspaceSeed ^ timeSeed ^ randSeed) >>> 0;
-  if (!WS.view.randomSeed) WS.view.randomSeed = (workspaceSeed || 1) >>> 0;
-  WS.view.randomFolderCache = new Map();
-}
-
 function getRandomOrderForDirs(dirs) {
   const list = Array.isArray(dirs) ? dirs.slice() : [];
   const kind = randomOrderActiveForDirs(list);
@@ -523,72 +514,6 @@ function catalogSummaryFileCountForCurrentFilters(summary) {
     WS.view && WS.view.filterMode,
     WS.view && WS.view.aspectRatioFilterMode,
   );
-}
-
-function catalogSummaryFileCountForTagMediaFilter(summary, filterValue) {
-  if (!summary) return -1;
-  const hidden = normalizeTagMediaFilterValue(filterValue);
-  if (!hidden.length) return catalogSummaryFileCountForFilter(summary, "all", "all");
-  const hiddenAspectBuckets = hidden.filter(
-    (value) => value === "portrait" || value === "square" || value === "landscape",
-  );
-  const allowedAspects = ["portrait", "square", "landscape"].filter(
-    (bucket) => !hiddenAspectBuckets.includes(bucket),
-  );
-  const visibleBuckets = ["images", "videos", "text"].filter(
-    (bucket) => !hidden.includes(bucket),
-  );
-  if (!visibleBuckets.length) return 0;
-  let total = 0;
-  const mediaAspectCounts =
-    summary.recursiveMediaAspectCounts &&
-    typeof summary.recursiveMediaAspectCounts === "object"
-      ? summary.recursiveMediaAspectCounts
-      : null;
-  if (hiddenAspectBuckets.length && !mediaAspectCounts) {
-    const hasMediaTypeFilter = hidden.some(
-      (value) => value === "images" || value === "videos" || value === "text",
-    );
-    const aspectCounts =
-      summary.recursiveAspectCounts && typeof summary.recursiveAspectCounts === "object"
-        ? summary.recursiveAspectCounts
-        : null;
-    if (!hasMediaTypeFilter && aspectCounts) {
-      if (!allowedAspects.length) {
-        return Math.max(0, Number(aspectCounts.unknown) || 0);
-      }
-      return catalogAspectFilteredCountForAllowedBuckets(aspectCounts, allowedAspects);
-    }
-    return -1;
-  }
-  if (!allowedAspects.length) {
-    if (!mediaAspectCounts) return 0;
-    for (let i = 0; i < visibleBuckets.length; i++) {
-      const counts = mediaAspectCounts[visibleBuckets[i]];
-      total += Math.max(0, Number(counts && counts.unknown) || 0);
-    }
-    return total;
-  }
-  for (let i = 0; i < visibleBuckets.length; i++) {
-    total += catalogSummaryMediaBucketCountForTagFilter(
-      summary,
-      visibleBuckets[i],
-      allowedAspects,
-    );
-  }
-  return total;
-}
-
-function catalogAspectFilteredCountForAllowedBuckets(counts, allowedAspects) {
-  if (!counts || typeof counts !== "object") return 0;
-  const allowed = Array.isArray(allowedAspects) && allowedAspects.length
-    ? allowedAspects
-    : ["portrait", "square", "landscape"];
-  let count = Math.max(0, Number(counts.unknown) || 0);
-  for (let i = 0; i < allowed.length; i++) {
-    count += Math.max(0, Number(counts[allowed[i]]) || 0);
-  }
-  return count;
 }
 
 function catalogAspectCountsTotal(counts) {

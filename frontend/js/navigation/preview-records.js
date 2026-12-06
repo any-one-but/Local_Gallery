@@ -226,54 +226,6 @@ function primeDirectoryNavManifests(rootNode = null) {
   }
 }
 
-function manifestPathKey(pathValue) {
-  const path = String(pathValue || "");
-  return path || "__root__";
-}
-
-function collectManifestNavigationRecordsForPaths(paths, includeFiles = true) {
-  const out = [];
-  const seen = new Set();
-  const list = Array.isArray(paths) ? paths : [];
-  for (let i = 0; i < list.length; i++) {
-    const key = manifestPathKey(list[i]);
-    const manifest = DIR_NAV_MANIFESTS.get(key);
-    const ids = includeFiles
-      ? Array.isArray(manifest && manifest.navRecordIds)
-        ? manifest.navRecordIds
-        : []
-      : Array.isArray(manifest && manifest.childLeadRecordIds)
-        ? manifest.childLeadRecordIds
-        : [];
-    for (let j = 0; j < ids.length; j++) {
-      const id = String(ids[j] || "");
-      if (!id || seen.has(id)) continue;
-      const rec = WS.fileById.get(id);
-      if (!rec) continue;
-      seen.add(id);
-      out.push(rec);
-    }
-  }
-  return out;
-}
-
-function collectWorkspaceNavigationRecords(rootNode = null) {
-  const startNode = rootNode || WS.root;
-  if (!startNode) return [];
-  primeDirectoryNavManifests(startNode);
-  const rootPath = String(startNode.path || "");
-  const paths = [];
-  for (const manifest of DIR_NAV_MANIFESTS.values()) {
-    const path = String((manifest && manifest.path) || "");
-    if (!rootPath || path === rootPath || path.startsWith(rootPath + "/"))
-      paths.push(path);
-  }
-  return collectManifestNavigationRecordsForPaths(
-    paths,
-    shouldAutoLoadFileThumbnails(),
-  );
-}
-
 function findFileRecordByRelPath(relPath) {
   const needle = normalizeWorkspaceRelPath(relPath);
   if (!needle) return null;
@@ -531,43 +483,6 @@ function hydrateCachedRecordAspectRatiosForLoadedWorkspace() {
   return changed || logChanged;
 }
 
-function hydrateCatalogLightIndexFromAspectLog() {
-  if (!WS.catalog || !WS.catalog.enabled || !WS.meta || !WS.meta.aspectRatios)
-    return false;
-  let changed = false;
-  const maps = [
-    WS.catalog.fileLightIndexByRelPath,
-    WS.catalog.fileDescriptorsByRelPath,
-  ];
-  for (const relPathRaw of WS.meta.aspectRatios.keys()) {
-    const relPath = normalizeWorkspaceRelPath(relPathRaw);
-    if (!relPath) continue;
-    const entry = normalizeAspectRatioLogEntry(relPath, WS.meta.aspectRatios.get(relPathRaw));
-    if (!entry) continue;
-    for (let m = 0; m < maps.length; m++) {
-      const map = maps[m];
-      if (!map || !map.has(relPath)) continue;
-      const desc = map.get(relPath);
-      const prevAspect = Number(desc && desc.aspectRatio);
-      const prevBucket = String(desc && desc.aspectRatioBucket || "");
-      catalogApplyAspectEntryToDescriptor(desc, entry);
-      if (
-        Number(desc && desc.aspectRatio) > 0 &&
-        (!Number.isFinite(prevAspect) ||
-          Math.abs(Number(desc.aspectRatio) - prevAspect) > 0.0001 ||
-          String(desc.aspectRatioBucket || "") !== prevBucket)
-      ) {
-        changed = true;
-      }
-    }
-    const rec = findFileRecordByRelPath(relPath);
-    if (rec && catalogAspectEntryMatchesDescriptor(entry, rec)) {
-      if (setRecordAspectRatio(rec, Number(entry.aspectRatio))) changed = true;
-    }
-  }
-  return changed;
-}
-
 let ASPECT_RATIO_BACKGROUND_HYDRATE_TOKEN = 0;
 
 function aspectRatioHydrationRequiresBlocking(options = null) {
@@ -789,8 +704,6 @@ function pickRotatingPreviewRecordForKey(key, records) {
   const recId = String(order[idx % Math.max(1, order.length)] || ids[0] || "");
   return WS.fileById.get(recId) || pool[0] || null;
 }
-
-const THUMB_VIEWPORT_NUDGE_STEP = 8;
 
 function applyPreviewRecordToImageElement(imgEl, rec) {
   if (!imgEl || !rec) return false;

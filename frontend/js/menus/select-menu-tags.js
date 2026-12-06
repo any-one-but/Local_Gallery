@@ -50,20 +50,6 @@ function setAppMenuMediaFilterMode(mode) {
   return true;
 }
 
-function buildAppMenuChoiceSubmenu(label, options, currentValue, onChoose) {
-  const choices = Array.isArray(options) ? options : [];
-  return createDropdownMenuSubmenu(
-    label,
-    choices.map((option) =>
-      appMenuChoiceButton(
-        option.label,
-        () => onChoose(option.value),
-        String(option.value) === String(currentValue),
-      ),
-    ),
-  );
-}
-
 function menuCycleChoiceState(options, currentValue, mixed = false) {
   const choices = Array.isArray(options) ? options.filter(Boolean) : [];
   if (!choices.length) return null;
@@ -133,120 +119,6 @@ function createCyclingItemMenuButton(
   mixed = false,
 ) {
   return buildCycleSubmenu(label, options, currentValue, onChoose, mixed);
-}
-
-// The plain-button cycler both builders above used to return. Unreferenced;
-// kept so a cycler can be put back to press-only in one edit.
-function createCyclingItemMenuButtonPressOnly(
-  label,
-  options,
-  currentValue,
-  onChoose,
-  mixed = false,
-) {
-  let state = menuCycleChoiceState(options, currentValue, mixed);
-  if (!state || typeof onChoose !== "function") return null;
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.textContent = `${label}: ${state.currentLabel}`;
-  btn.setAttribute("data-action", "keep");
-  btn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const hostedInAppMenu = !!btn.closest("#appActionMenu");
-    const keyState = hostedInAppMenu
-      ? captureNumberedMenuKeyState(appActionMenuEl)
-      : null;
-    if (hostedInAppMenu) suppressMenuAutoClose();
-    onChoose(state.nextValue);
-    if (hostedInAppMenu) {
-      refreshAppMenuContents(keyState);
-    } else {
-      state = menuCycleChoiceState(options, state.nextValue);
-      if (state) setMenuButtonLabelText(btn, `${label}: ${state.currentLabel}`);
-    }
-  });
-  return btn;
-}
-
-function addToScopeForTarget(target) {
-  const item = target && typeof target === "object" ? target : null;
-  if (!item) return "";
-  if (item.kind === "dir")
-    return hiddenTagScopePathForDirPath(item.path || "");
-  if (item.kind === "tag" || item.kind === "album")
-    return normalizeTagAlbumScopePath(item.originPath || "");
-  return "";
-}
-
-function sharedAddToScopeForTargets(targets) {
-  const list = Array.isArray(targets) ? targets : [];
-  if (!list.length) return null;
-  const scopes = new Set(list.map(addToScopeForTarget));
-  return scopes.size === 1 ? Array.from(scopes)[0] : null;
-}
-
-function collectExistingTagNamesForScope(scopePath) {
-  const scope = normalizeTagAlbumScopePath(scopePath || "");
-  const out = new Set();
-  const addTagList = (tagsRaw) => {
-    normalizeTagList(tagsRaw)
-      .filter((tag) => !isReservedFolderTag(tag))
-      .forEach((tag) => out.add(tag));
-  };
-  const addTaggedFolderMap = (map) => {
-    if (!(map instanceof Map)) return;
-    for (const [pathRaw, tagsRaw] of map.entries()) {
-      if (hiddenTagScopePathForDirPath(pathRaw) === scope)
-        addTagList(tagsRaw);
-    }
-  };
-  addTaggedFolderMap(WS.meta?.dirTags);
-  addTaggedFolderMap(WS.meta?.pendingTagsByPath);
-  if (WS.meta?.albumTagsByAlbum instanceof Map) {
-    for (const [albumKeyRaw, tagsRaw] of WS.meta.albumTagsByAlbum.entries()) {
-      const parsed = parseAlbumTagMembershipKey(albumKeyRaw);
-      if (parsed && parsed.scopePath === scope) addTagList(tagsRaw);
-    }
-  }
-  if (scope === "" && WS.meta?.galleryUserTagsByGallery instanceof Map) {
-    for (const tagsRaw of WS.meta.galleryUserTagsByGallery.values())
-      addTagList(tagsRaw);
-  }
-  return Array.from(out).sort((a, b) => String(a).localeCompare(String(b)));
-}
-
-function collectExistingAlbumNamesForScope(scopePath) {
-  const scope = normalizeTagAlbumScopePath(scopePath || "");
-  const out = new Set();
-  if (WS.meta?.folderAlbumByPath instanceof Map) {
-    for (const [pathRaw, albumRaw] of WS.meta.folderAlbumByPath.entries()) {
-      if (hiddenTagScopePathForDirPath(pathRaw) !== scope) continue;
-      const album = normalizeTagAlbumName(albumRaw);
-      if (album) out.add(album);
-    }
-  }
-  if (WS.meta?.tagAlbumByTag instanceof Map) {
-    for (const [tagKeyRaw, albumRaw] of WS.meta.tagAlbumByTag.entries()) {
-      const parsed = parseTagAlbumMembershipKey(tagKeyRaw);
-      if (!parsed || parsed.scopePath !== scope) continue;
-      const album = normalizeTagAlbumName(albumRaw);
-      if (album) out.add(album);
-    }
-  }
-  if (WS.meta?.albumTagsByAlbum instanceof Map) {
-    for (const albumKeyRaw of WS.meta.albumTagsByAlbum.keys()) {
-      const parsed = parseAlbumTagMembershipKey(albumKeyRaw);
-      if (parsed && parsed.scopePath === scope && parsed.album)
-        out.add(parsed.album);
-    }
-  }
-  if (scope === "" && WS.meta?.galleryAlbumByGallery instanceof Map) {
-    for (const albumRaw of WS.meta.galleryAlbumByGallery.values()) {
-      const album = normalizeTagAlbumName(albumRaw);
-      if (album) out.add(album);
-    }
-  }
-  return Array.from(out).sort((a, b) => String(a).localeCompare(String(b)));
 }
 
 /* Edit tags lists Create new and then every Tag.
@@ -459,27 +331,6 @@ function createAddToTagDraftCycleButton(label, options, draftKey, kind) {
     draft[draftKey] = value;
     draft[`${draftKey}Touched`] = true;
   });
-}
-
-// The press-only draft cycler. Unreferenced, kept beside its replacement.
-function createAddToTagDraftCycleButtonPressOnly(label, options, draftKey, kind) {
-  const draft = addToTagCreateDraft(kind);
-  const state = menuCycleChoiceState(options, draft[draftKey] || "");
-  if (!state) return null;
-  const button = document.createElement("button");
-  button.type = "button";
-  button.setAttribute("data-action", "keep");
-  button.textContent = `${label}: ${state.currentLabel}`;
-  button.addEventListener("click", (event) => {
-    event.stopPropagation();
-    const current = menuCycleChoiceState(options, draft[draftKey] || "");
-    if (!current) return;
-    draft[draftKey] = current.nextValue;
-    draft[`${draftKey}Touched`] = true;
-    const next = menuCycleChoiceState(options, draft[draftKey]);
-    if (next) setMenuButtonLabelText(button, `${label}: ${next.currentLabel}`);
-  });
-  return button;
 }
 
 // Opens the naming field for one new Tag, with the draft's settings waiting to

@@ -70,20 +70,6 @@ function normalizeFolderBehavior(value, fallback = "slide") {
   return fallback;
 }
 
-function normalizeColorSchemeValue(value, fallback = "retro") {
-  const raw = String(value == null ? "" : value)
-    .trim()
-    .toLowerCase();
-  if (
-    raw === "retro" ||
-    raw === "ibn" ||
-    raw === "retro90s" ||
-    raw === "retro90s-dark"
-  )
-    return "retro";
-  return "retro";
-}
-
 // NOTE: The selectable "appearance modes" (the Appearance dropdown with the
 // retro, classic, verdant, synthwave, azure, ember, amber and OLED-dark color
 // schemes) were removed in this release. v01.06.51 is the LAST version to
@@ -104,14 +90,6 @@ function normalizeThumbRenderModeValue(value, fallback = "medium") {
     raw === "placeholder"
   )
     return raw;
-  return fallback;
-}
-
-function normalizeDisplaySizeValue(value, fallback = "medium") {
-  const raw = String(value == null ? "" : value)
-    .trim()
-    .toLowerCase();
-  if (raw === "small" || raw === "medium" || raw === "large") return raw;
   return fallback;
 }
 
@@ -283,10 +261,6 @@ function thumbnailVisibilityOptionKeys() {
     }
   }
   return out.filter(Boolean);
-}
-
-function thumbnailVisibilityInputId(optionKey) {
-  return optionKey ? `opt_${String(optionKey)}` : "";
 }
 
 function buildDefaultThumbnailVisibilityOptions() {

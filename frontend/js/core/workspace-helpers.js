@@ -168,25 +168,6 @@ function ensureDirPath(path) {
   return cur;
 }
 
-function inferRootNameFromFileList(fileList) {
-  let rootName = "";
-  for (const f of Array.from(fileList || [])) {
-    if (!f || !f.name) continue;
-    const relPath = String(f.webkitRelativePath || f.name || "");
-    if (!relPath) continue;
-    const parts = relPath.split("/").filter(Boolean);
-    if (parts.length < 2) continue;
-    const top = String(parts[0] || "").trim();
-    if (!top) continue;
-    if (!rootName) {
-      rootName = top;
-      continue;
-    }
-    if (rootName !== top) return "root";
-  }
-  return rootName || "root";
-}
-
 function normalizeRootIfSingleDir() {
   const rootDirs = WS.root.childrenDirs;
   const rootFiles = WS.root.childrenFiles;

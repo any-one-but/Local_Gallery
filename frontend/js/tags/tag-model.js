@@ -620,10 +620,6 @@ function tagLockKind(name) {
   return "";
 }
 
-function modelOnlyTagModelPath(name) {
-  return tagLockKind(name) === "model" ? tagSingleContentModelPath(name) : null;
-}
-
 // The Tags whose lock binds what goes into this one: the Tag itself and every
 // Tag holding it, at any depth, nearest first, each only while it has a lock.
 function tagLockers(name) {

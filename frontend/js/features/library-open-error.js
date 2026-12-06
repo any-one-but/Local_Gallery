@@ -9,10 +9,6 @@ function libraryOpenErrorEl() {
   return document.getElementById("libraryOpenError");
 }
 
-function libraryOpenErrorIsOpen() {
-  return LIBRARY_OPEN_ERROR.open;
-}
-
 async function showLibraryOpenError(detail) {
   const el = libraryOpenErrorEl();
   if (!el) return;

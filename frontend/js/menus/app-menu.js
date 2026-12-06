@@ -1,15 +1,6 @@
 /* App menu
    Building the app menu, its confirm page and opening it. */
 
-// Relabel a row in place without dropping an icon withMenuItemIcon gave it.
-function setMenuButtonLabelText(btn, text) {
-  const labelEl = btn?.querySelector?.(
-    ".dropdownMenuSubmenuLabelWithIcon > span:last-child",
-  );
-  if (labelEl) labelEl.textContent = text;
-  else if (btn) btn.textContent = text;
-}
-
 function withMenuItemIcon(item, iconKeyFor) {
   if (!item || !item.querySelector) return item;
   const host = item.classList.contains("dropdownMenuSubmenu")

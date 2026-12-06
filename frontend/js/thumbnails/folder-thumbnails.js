@@ -2,32 +2,15 @@
    Retired thumbnail-pipeline stubs, then folder preview thumbnails and
    deferred video upgrades. */
 
-async function loadThumbnailRecordForWorkspace() { return true; }
-function queueRootPinnedThumbnailWork() { clearQueuedThumbnailWork(); }
 async function ensureRootChildWorkspaceThumbnailsLoaded() { return true; }
 async function finalizeDirectoryNavigationRenderWithWorkspaceThumbnails(dirNode, opts = null) {
   return finalizeDirectoryNavigationRender(opts);
 }
-async function warmWorkspaceNavigationThumbsInBackground() { return true; }
-function forceThumbnailDemandRefreshNow() { clearQueuedThumbnailWork(); }
 function kickVideoThumbsForPreview() { reprioritizeThumbs(); }
 function kickImageThumbsForPreview() { reprioritizeThumbs(); }
 function enqueueVideoThumb() { return false; }
-function enqueueImageThumb() { return false; }
-async function drainVideoThumbQueue() { clearQueuedThumbnailWork(); }
-async function drainImageThumbQueue() { clearQueuedThumbnailWork(); }
-async function generateVideoThumb() { return false; }
-async function generateImageThumb() { return false; }
-async function materializeNativeImageThumb() { return false; }
-async function seekVideoForThumb() { return false; }
-function computeVideoThumbSeekTimes() { return []; }
-function getPriorityPreviewThumbRecords() { return []; }
 function clearVideoThumbRetryState() {}
-function reconcileVideoThumbRetryState() {}
-function scheduleVideoThumbRetry() { return false; }
-function removeVideoThumbIdFromQueue() { return false; }
 
-function folderThumbnailTitlesVisibleForNode() { return false; }
 function shouldUseLightweightTagAlbumThumbnailsForNode(dirNode = null) {
   if (!dirNode) return false;
   return isViewingPerformanceSensitiveTagAlbumFolder();
@@ -35,59 +18,7 @@ function shouldUseLightweightTagAlbumThumbnailsForNode(dirNode = null) {
 function previewPlaceholderThumbnailRecordForDirNode() { return null; }
 function previewPlaceholderThumbSrcForRecord() { return ""; }
 function preloadPreviewPlaceholderThumbSrc() { return ""; }
-function previewPlaceholderThumbnailRecordForEntry() { return null; }
 function warmPreviewPlaceholderNeighborThumbs() {}
-function previewContainerThumbnailRecordAllowed(rec) {
-  return !!(
-    rec &&
-    (rec.type === "image" || rec.type === "video") &&
-    passesFilter(rec)
-  );
-}
-
-function collectRecursiveMediaPreviewRecordsForContainers(dirNodes, limit = 96) {
-  const roots = Array.isArray(dirNodes) ? dirNodes.filter(Boolean) : [];
-  const capRaw = Number(limit);
-  const cap = Number.isFinite(capRaw) && capRaw > 0 ? Math.floor(capRaw) : 96;
-  const out = [];
-  const seenDirs = new Set();
-  const seenIds = new Set();
-
-  for (let r = 0; r < roots.length; r++) {
-    const root = roots[r];
-    if (!root) continue;
-    const queue = [root];
-    for (let q = 0; q < queue.length; q++) {
-      const cur = queue[q];
-      if (!cur) continue;
-      const dirKey = String(cur.path || `__anon_${r}_${q}`);
-      if (seenDirs.has(dirKey)) continue;
-      seenDirs.add(dirKey);
-
-      const ids = getOrderedFileIdsForDir(cur, false);
-      for (let i = 0; i < ids.length; i++) {
-        const id = String(ids[i] || "");
-        if (!id || seenIds.has(id)) continue;
-        const rec = WS.fileById.get(id);
-        if (!previewContainerThumbnailRecordAllowed(rec)) continue;
-        seenIds.add(id);
-        out.push(rec);
-        if (out.length >= cap) return out;
-      }
-
-      const kids = getChildDirsForNode(cur);
-      for (let i = 0; i < kids.length; i++) queue.push(kids[i]);
-    }
-  }
-
-  return out;
-}
-
-function getFirstRecursiveMediaPreviewRecordForContainer(dirNode) {
-  if (!dirNode) return null;
-  const records = collectRecursiveMediaPreviewRecordsForContainers([dirNode], 1);
-  return records[0] || null;
-}
 
 function folderPreviewThumbMode() {
   return folderPreviewMediaThumbnailsEnabled() ? "cover" : "off";
@@ -95,10 +26,6 @@ function folderPreviewThumbMode() {
 
 function folderPreviewThumbUsesContainMode() {
   return false;
-}
-
-function getFirstPreviewRecordForDir(dirNode) {
-  return getFirstRecursiveMediaPreviewRecordForContainer(dirNode);
 }
 
 function replacePreviewVideoThumbImageWithFallback(img, rec) {

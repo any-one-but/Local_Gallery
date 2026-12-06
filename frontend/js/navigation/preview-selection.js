@@ -590,15 +590,6 @@ function activateDirectoriesPaneSelection() {
   return true;
 }
 
-function getExpandedPreviewFolderHeaderCards() {
-  if (!previewBodyEl || !expandedPreviewModeEnabled()) return [];
-  return Array.from(
-    previewBodyEl.querySelectorAll(
-      '[data-preview-item-kind="dir"][data-expanded-folder-header="1"]',
-    ),
-  );
-}
-
 function isExpandedPreviewHeaderCard(card) {
   return !!(
     card &&
@@ -613,13 +604,6 @@ function expandedPreviewSectionForCard(card) {
   return section && previewBodyEl && previewBodyEl.contains(section)
     ? section
     : null;
-}
-
-function expandedPreviewHeaderForSection(section) {
-  if (!section || !section.querySelector) return null;
-  return section.querySelector(
-    '[data-preview-item-kind="dir"][data-expanded-folder-header="1"]',
-  );
 }
 
 function expandedPreviewContentCardsForSection(section) {
@@ -744,61 +728,6 @@ function moveExpandedPreviewSelectionLaterally(direction, selectedCard) {
   }
   if (!best) return true;
   return setPreviewSelectionCard(best, { activate: true });
-}
-
-function previewBodyTopInset() {
-  if (!previewBodyEl || typeof getComputedStyle !== "function") return 0;
-  const style = getComputedStyle(previewBodyEl);
-  const paddingTop = parseFloat(style.paddingTop || "0");
-  return Number.isFinite(paddingTop) && paddingTop > 0 ? paddingTop : 0;
-}
-
-function scrollPreviewCardToTop(card) {
-  const rect = getPreviewCardRelativeRect(card);
-  if (!previewBodyEl || !rect) return false;
-  const maxTop = Math.max(
-    0,
-    previewBodyEl.scrollHeight - previewBodyEl.clientHeight,
-  );
-  const topInset = previewBodyTopInset();
-  previewBodyEl.scrollTop = Math.max(0, Math.min(maxTop, rect.top - topInset));
-  return true;
-}
-
-function movePreviewSelectionBetweenExpandedFolderHeaders(step) {
-  const headers = getExpandedPreviewFolderHeaderCards();
-  if (!headers.length) return false;
-  const cards = getPreviewSelectableCards();
-  if (!cards.length) return false;
-  const activeKey = String((WS.view && WS.view.previewSelectedKey) || "");
-  const activeIndex = cards.findIndex(
-    (card) => String(card?.dataset?.previewItemKey || "") === activeKey,
-  );
-  const headerIndexes = headers
-    .map((header) => cards.indexOf(header))
-    .filter((idx) => idx >= 0)
-    .sort((a, b) => a - b);
-  if (!headerIndexes.length) return false;
-
-  let targetIndex = -1;
-  if (step > 0) {
-    targetIndex = headerIndexes.find((idx) => idx > activeIndex);
-    if (targetIndex < 0 && activeIndex < 0) targetIndex = headerIndexes[0];
-  } else {
-    for (let i = headerIndexes.length - 1; i >= 0; i--) {
-      if (activeIndex < 0 || headerIndexes[i] < activeIndex) {
-        targetIndex = headerIndexes[i];
-        break;
-      }
-    }
-  }
-  if (targetIndex < 0) return false;
-  const target = cards[targetIndex] || null;
-  const key = String(target?.dataset?.previewItemKey || "");
-  if (!setPreviewSelectionKey(key, { activate: true, skipReveal: true }))
-    return false;
-  scrollPreviewCardToTop(target);
-  return true;
 }
 
 function movePreviewSelectionByDirection(direction) {

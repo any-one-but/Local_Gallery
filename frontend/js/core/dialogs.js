@@ -177,7 +177,3 @@ function showConfirmDialog(message, opts = {}) {
   });
 }
 
-function showAlertDialog(message, opts = {}) {
-  const options = opts && typeof opts === "object" ? opts : {};
-  return showConfirmDialog(message, Object.assign({}, options, { mode: "alert" }));
-}

@@ -204,11 +204,6 @@ function metaHasStorage(path) {
   return tags.includes(STORAGE_TAG);
 }
 
-function pathIsStorageFolder(path) {
-  const normalized = normalizeDirPathValue(path);
-  return metaHasStorage(normalized);
-}
-
 function metaGetTagAlbumForTag(tagName, scopePath = null) {
   const tag = normalizeTag(tagName);
   if (!tag || !WS.meta || !WS.meta.tagAlbumByTag) return "";
@@ -468,19 +463,6 @@ function metaSetMemberTagTargetsForGallery(galleryName, targets) {
   return true;
 }
 
-function metaGetMemberTagsForGallery(galleryName) {
-  return normalizeTagList(
-    metaGetMemberTagTargetsForGallery(galleryName).map((target) => target.tag),
-  );
-}
-
-function metaSetMemberTagsForGallery(galleryName, tags) {
-  return metaSetMemberTagTargetsForGallery(
-    galleryName,
-    normalizeTagList(tags).map((tag) => ({ tag, originPath: "" })),
-  );
-}
-
 function metaGetMemberAlbumTargetsForGallery(galleryName) {
   const gallery = normalizeGalleryName(galleryName);
   if (!gallery || !WS.meta || !WS.meta.galleryMemberAlbumsByGallery) return [];
@@ -501,21 +483,6 @@ function metaSetMemberAlbumTargetsForGallery(galleryName, targets) {
   metaTrackDirtyDocIds([META_DOC_IDS.tagAlbums]);
   invalidateDirMetricsCaches();
   return true;
-}
-
-function metaGetMemberAlbumsForGallery(galleryName) {
-  return normalizeTagList(
-    metaGetMemberAlbumTargetsForGallery(galleryName).map(
-      (target) => target.album,
-    ),
-  ).map(normalizeTagAlbumName);
-}
-
-function metaSetMemberAlbumsForGallery(galleryName, albums) {
-  return metaSetMemberAlbumTargetsForGallery(
-    galleryName,
-    normalizeTagList(albums).map((album) => ({ album, originPath: "" })),
-  );
 }
 
 function metaGetUserTagsForGallery(galleryName) {
@@ -691,15 +658,6 @@ function galleryIsHiddenFromCurrentView(galleryName) {
     !hiddenContentVisibleInCurrentView() &&
     galleryIsEffectivelyHidden(gallery)
   );
-}
-
-function getHiddenGalleryNames() {
-  if (Array.isArray(EFFECTIVE_HIDDEN_GALLERY_NAMES_CACHE))
-    return EFFECTIVE_HIDDEN_GALLERY_NAMES_CACHE.slice();
-  EFFECTIVE_HIDDEN_GALLERY_NAMES_CACHE = getAllGalleryNames().filter(
-    galleryIsEffectivelyHidden,
-  );
-  return EFFECTIVE_HIDDEN_GALLERY_NAMES_CACHE.slice();
 }
 
 function hiddenTagKeyForEntry(entry) {

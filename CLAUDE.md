@@ -264,13 +264,12 @@ Three panes rendered via CSS grid in `#app`:
 
 **There is no Settings pane.** Its markup was removed from the document —
 `#menuOverlay`, `#optionsBody`, `#keybindsBody`, `#menuTitleBar` and
-`#calendarBody` are all gone — so everything that used to render into it is
-unreachable code that still parses. `renderOptionsUi()` returns immediately on
-its `if (!optionsBodyEl)` guard, `openMenu()` / `closeMenu()` are inert,
+`#calendarBody` are all gone, and so is the code that drew them (see "Dead code
+is removed, not kept"). `renderOptionsUi()`, `renderKeybindsUi()` and
+`renderCalendarUi()` are left as empty functions because callers still ask for a
+re-render; `openMenu()` / `closeMenu()` are inert,
 `initSettingsFloatingWindow()` no-ops on the missing node, and
-`toggleSettingsWindow()` opens the **app menu** instead. The option rows
-still written inside `renderOptionsUi` are kept only so the definitions stay
-next to each other; adding one there changes nothing on its own.
+`toggleSettingsWindow()` opens the **app menu** instead.
 
 **The app menu is the only settings surface** — see the section below.
 `buildAppMenuThumbnailsSubmenu()` and friends are where a new control has to go
@@ -280,10 +279,8 @@ was removed).
 
 `APP_ITEM_MENU_ACTIONS_ONLY = true` still governs which actions are menu-only:
 actions in `APP_ITEM_MENU_ACTION_KEYBIND_IDS` are dropped from the Controls list
-and ignored at runtime by `keybindActionFor()`, while
-`APP_ITEM_MENU_SETTING_CONTROL_IDS` hides rows from the (now unreachable)
-Settings pane. Stored option values and binding assignments are left untouched,
-so flipping the flag to `false` restores both. A few actions are intentionally
+and ignored at runtime by `keybindActionFor()`. Stored binding assignments are
+left untouched, so flipping the flag to `false` restores them. A few actions are intentionally
 *absent* from that set — favorite selection and the random jumps are worth a
 direct key even though the menu also offers them.
 
@@ -300,6 +297,21 @@ function now finds the one that runs. Keep it that way, across all the files
 in `frontend/js`: a top-level `function` declared again in a later file silently
 replaces the earlier body for every caller, and a `const`/`let` declared again
 stops the page loading.
+
+**Dead code is removed, not kept** (Checkpoint 0385, about 9,300 lines). The
+pass was mechanical, so it can be repeated after any feature is retired: parse
+every classic script (acorn), and remove each top-level function no other
+file -- the scripts, the Variations modules, `index.html`, `electron/` and
+`scripts/` -- names anywhere in its code or strings (a name in a string still
+counts, because debug mode and the navigation watcher wrap functions by
+name); also every unnamed top-level constant with a side-effect-free value, a
+function body after an unconditional `return`, and a body behind an `if
+(!el) return` guard on an element that is no longer in the page; repeat until
+nothing changes. What went: the Settings pane's renderers, the old canvas
+filter path (the GL engine replaced it), the mouse crop editor, quad and
+gallery playback, the root-child thumbnail workspace, album and gallery
+assignment, and the old directory scan. Anything named only from a test
+script kept outside the repo would have gone with them.
 
 ### Two menus: the app menu and the select menu
 
@@ -783,8 +795,7 @@ say (`appMenuJumpTargetIsExcluded`), so nothing quarantined is reachable here.
 
 ### Storage cards (the one thing loaded for a stored folder)
 
-A folder in Storage is left out of every scan (`collectFilesFromDirHandle`
-skips it), so its card is a stub (`makeStorageStubDirNode`) with no records.
+A folder in Storage is left out of every scan, so its card is a stub (`makeStorageStubDirNode`) with no records.
 The one thing loaded for it is **a picture**, so you can see what it is:
 `mountStorageStubThumb` asks `storageStubThumb(path)`, which finds the
 folder's pinned thumbnail (`dirThumbPresets` or `pendingDirThumbPresets`;
@@ -828,8 +839,8 @@ painted into whatever card was built. They were briefly merged and must not be:
 cards down a legacy list-row branch, which is not what this option means. (That
 branch used to throw `ReferenceError: icon is not defined`, having rotted while
 unreachable; it is fixed, but reaching it still changes the card shape.)
-Gating is therefore at the media funnels only — `getPassivePreviewSrcForRecord`
-and `ensureThumbUrl`, each now the only declaration of its name — plus the two
+Gating is therefore at the media funnel only — `getPassivePreviewSrcForRecord`
+— plus the two
 `*ExpectsThumb` flags, which
 otherwise hold a blank pending slot forever instead of falling back to the icon.
 Every card builder already starts its markup at the icon and only replaces it
@@ -1412,10 +1423,9 @@ and a draggable frame -- the legacy viewer's `#closeBtn`, the retired shortcuts
 overlay's `#keybindHelpCloseBtn` and the legacy `.voteBtn` score arrows. Their
 markup and script stay, so nothing that looks them up breaks. The confirm
 dialog's Yes / No stay, because they label the keys that answer it. Removed cursor features: the mouse thumbnail **crop-editor window**
-(`openThumbnailCropEditor` early-returns; keyboard Cmd+arrow editing stays — see
-below — and the "Edit thumbnail" menu entries are gone) and the four-video
-**quad/gallery playback** (`openQuadPlaybackForRecords` is an inert stub; its
-"Play" menu branches were removed).
+(`openThumbnailCropEditor` only returns false; keyboard Cmd+arrow editing
+stays — see below — and the "Edit thumbnail" menu entries are gone) and the
+four-video **quad/gallery playback** (removed outright).
 
 ### Cursor zoom on open media (the one thing added back for the mouse)
 
@@ -1585,7 +1595,7 @@ keybinds: the key bound to `enterDir` confirms ("yes"), the key bound to
   button, so the option walker skips it and it can never take the cursor.
 - `appMenuSelectionTarget()` resolves what the section acts on — the bulk
   selection when there is one, else the single item the active pane has
-  selected. `selectedItemQuarantineAction()` replaces the whole dropdown with a
+  selected. `selectedItemQuarantineActions()` replaces the whole dropdown with a
   single `Remove from Trash` / `Remove from Storage` button for an item in
   either, tested via `trashTopLevelItemPathForPath()` so the Trash root portal
   (a container, not a removable item) is correctly excluded.

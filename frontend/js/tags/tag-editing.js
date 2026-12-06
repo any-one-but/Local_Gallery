@@ -2,41 +2,6 @@
    Bulk tagging, Tag rename, Add/Remove tag, favourite/hidden toggles and
    Storage state changes. */
 
-function collectDescendantDirPaths(path) {
-  const p = String(path || "");
-  const start = WS.dirByPath && WS.dirByPath.get(p);
-  if (!start) {
-    const out = [];
-    const prefix = p ? p + "/" : "";
-    if (WS.dirByPath) {
-      for (const key of WS.dirByPath.keys()) {
-        const k = String(key || "");
-        if (k === p) out.push(k);
-        else if (prefix && k.startsWith(prefix)) out.push(k);
-      }
-    }
-    if (!out.length) out.push(p);
-    out.sort((a, b) => {
-      const da = String(a || "")
-        .split("/")
-        .filter(Boolean).length;
-      const db = String(b || "")
-        .split("/")
-        .filter(Boolean).length;
-      return da - db;
-    });
-    return out;
-  }
-  const out = [];
-  (function walk(node) {
-    if (!node) return;
-    out.push(String(node.path || ""));
-    const children = Array.isArray(node.childrenDirs) ? node.childrenDirs : [];
-    for (const child of children) walk(child);
-  })(start);
-  return out;
-}
-
 function refreshAfterProcessingMetadataChange() {
   TAG_EDIT_PATH = null;
   clearBulkTagPlaceholder();
@@ -103,46 +68,16 @@ function canUseBulkTagPlaceholderUi() {
   return true;
 }
 
-function startBulkTagging(paths, preferPane = "") {
-  if (
-    canUseBulkTagPlaceholderUi() &&
-    setBulkTagPlaceholder(paths, "New tag", "tag", "", preferPane)
-  )
-    return;
-}
-
 // Names a Tag (new or existing) to put the given Tags in.
 function startBulkTagInTag(tags, preferPane = "") {
   if (!canUseBulkTagPlaceholderUi()) return false;
   return setBulkTagPlaceholder(tags, "New tag", "tagInTag", "", preferPane);
 }
 
-function startBulkTagAlbuming(tags, originPath = "", preferPane = "") {
-  if (
-    canUseBulkTagPlaceholderUi() &&
-    setBulkTagPlaceholder(
-      tags,
-      "New tag",
-      "album",
-      originPath,
-      preferPane,
-    )
-  )
-    return;
-}
-
 function startBulkFolderAlbuming(paths, preferPane = "") {
   if (
     canUseBulkTagPlaceholderUi() &&
     setBulkTagPlaceholder(paths, "New tag", "folderAlbum", "", preferPane)
-  )
-    return;
-}
-
-function startBulkAlbumTagging(albumTargets, preferPane = "") {
-  if (
-    canUseBulkTagPlaceholderUi() &&
-    setBulkTagPlaceholder(albumTargets, "New tag", "albumTag", "", preferPane)
   )
     return;
 }
@@ -156,22 +91,6 @@ function startBulkGallerying(targets, preferPane = "") {
     "",
     preferPane,
   );
-}
-
-function startBulkGalleryTagging(galleries, preferPane = "") {
-  if (
-    canUseBulkTagPlaceholderUi() &&
-    setBulkTagPlaceholder(galleries, "New tag", "galleryTag", "", preferPane)
-  )
-    return;
-}
-
-function startBulkGalleryAlbuming(galleries, preferPane = "") {
-  if (
-    canUseBulkTagPlaceholderUi() &&
-    setBulkTagPlaceholder(galleries, "New tag", "galleryAlbum", "", preferPane)
-  )
-    return;
 }
 
 function setBulkTagPlaceholder(

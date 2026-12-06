@@ -213,21 +213,6 @@ function applyContainerSortSelection(target, mode) {
   return true;
 }
 
-function createContainerSortSubmenu(target) {
-  const current = containerSortModeForTarget(target);
-  const buttons = containerSortModeOptions().map((option) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.textContent = `${option.value === current ? "●" : "○"} ${option.label}`;
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      applyContainerSortSelection(target, option.value);
-    });
-    return btn;
-  });
-  return createDropdownMenuSubmenu("Sort", buttons);
-}
-
 function createContainerSortCycleButton(target) {
   const current = containerSortModeForTarget(target);
   return createCyclingItemMenuButton(

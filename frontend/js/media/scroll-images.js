@@ -1,10 +1,6 @@
 /* Scroll images
    Viewing modes and the tall/wide scroll layout. */
 
-function galleryModeDisabled(opt = null) {
-  return true;
-}
-
 function preloadMode() {
   const opt = WS.meta && WS.meta.options ? WS.meta.options : null;
   const raw = String((opt && opt.preloadNextMode) || "on")
@@ -13,10 +9,6 @@ function preloadMode() {
   if (raw === "ultra") return "ultra";
   if (raw === "off") return "off";
   return "on";
-}
-
-function previewDisplayMode() {
-  return "grid";
 }
 
 function expandedPreviewModeEnabled() {

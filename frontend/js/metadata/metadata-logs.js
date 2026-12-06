@@ -2,19 +2,6 @@
    Building each .local-gallery document from memory and applying the older log
    formats. */
 
-function metaMakeOptionsLogObject() {
-  return {
-    schema: 2,
-    updatedAt: Date.now(),
-    options: normalizeOptions(WS.meta.options || null),
-    appearancePresets: normalizeAppearancePresetList(
-      WS.meta && Array.isArray(WS.meta.appearancePresets)
-        ? WS.meta.appearancePresets
-        : null,
-    ),
-  };
-}
-
 function metaMakeKeybindsLogObject() {
   const bindings = Array.isArray(WS.meta.keybinds)
     ? syncPaneKeybindBindingsWithCurrentActions(false)
@@ -93,19 +80,6 @@ function stashPendingTagsFromLog(oldTagsByPath) {
     if (!tags || !tags.length) continue;
     WS.meta.pendingTagsByPath.set(String(path || ""), normalizeTagList(tags));
   }
-}
-
-function applyPendingTagsToWorkspace() {
-  const pending = WS.meta && WS.meta.pendingTagsByPath;
-  if (!pending || !pending.size) return false;
-  let applied = false;
-  for (const [path, tags] of pending.entries()) {
-    if (!WS.dirByPath.has(path)) continue;
-    WS.meta.dirTags.set(path, normalizeTagList(tags));
-    pending.delete(path);
-    applied = true;
-  }
-  return applied;
 }
 
 function canRestoreTagsByFingerprintForPath(path, fp) {
@@ -585,10 +559,6 @@ function metaSetDailyJournal(dateKey, markdown) {
   else WS.meta.dailyJournals.delete(key);
   metaMarkDirty(META_DOC_IDS.dailyJournals);
   return true;
-}
-
-function metaHasDailyJournal(dateKey) {
-  return !!metaGetDailyJournal(dateKey).trim();
 }
 
 // A day whose journal holds only the "## <root>" headings auto-appended when a

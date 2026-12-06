@@ -177,17 +177,6 @@ function getCurrentColorFilterCssForTarget(target) {
   );
 }
 
-function applyCssColorFilterForTarget(mediaEl, target) {
-  if (!mediaEl) return "";
-  const cssFilter = getCurrentColorFilterCssForTarget(target);
-  if (cssFilter) {
-    mediaEl.style.filter = cssFilter;
-  } else {
-    mediaEl.style.removeProperty("filter");
-  }
-  return cssFilter;
-}
-
 // ---------------------------------------------------------------------------
 // Media appearance: one writer, applied idempotently.
 //

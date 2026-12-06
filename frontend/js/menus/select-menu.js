@@ -199,10 +199,6 @@ function selectedItemQuarantineActions(target) {
   return actions;
 }
 
-function selectedItemQuarantineAction(target) {
-  return selectedItemQuarantineActions(target)[0] || null;
-}
-
 function buildSelectedItemQuarantineButton(quarantine) {
   return appMenuChoiceButton(quarantine.label, () => {
     const target = quarantine.target;
@@ -674,12 +670,6 @@ function selectedItemMenuSectionItems(summary) {
     if (el.parentNode === host) host.removeChild(el);
   });
   return items;
-}
-
-function buildSelectedItemMenuSubmenu(summary) {
-  const items = selectedItemMenuSectionItems(summary);
-  if (!items) return null;
-  return createDropdownMenuSubmenu(summary.label, items);
 }
 
 // The bold heading at the top of the app menu. Not a button, so

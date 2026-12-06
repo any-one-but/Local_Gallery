@@ -379,16 +379,6 @@ function computePreviewFilesVirtualWindow(state) {
   };
 }
 
-function appendVirtualGridSpacer(grid, heightPx) {
-  const height = Math.max(0, Math.round(Number(heightPx) || 0));
-  if (!grid || height <= 0) return;
-  const spacer = document.createElement("div");
-  spacer.className = "virtualGridSpacer";
-  spacer.setAttribute("aria-hidden", "true");
-  spacer.style.height = `${height}px`;
-  grid.appendChild(spacer);
-}
-
 function softenFolderMediaPreviewCardChrome(card) {
   if (!card || !card.querySelectorAll) return;
   card.classList.add("folderMediaPreviewCard");

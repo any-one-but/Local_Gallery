@@ -667,29 +667,6 @@ function buildAppMenuSlideshowRows() {
   ];
 }
 
-// Import external files/folders into the current location (the folder the
-// preview pane is showing), folded in from the old background context menu.
-// Omitted for locations that cannot be imported into -- tag/virtual portals
-// and the internal trash -- so it never appears as a dead submenu.
-function buildAppMenuAddItemsSubmenu() {
-  const importTarget = importableDirectoryForNode(getPreviewTargetDir());
-  if (!importTarget) return null;
-  return createDropdownMenuSubmenu("Add items", [
-    appMenuChoiceButton(
-      "Add folders...",
-      () => addContentToDirectoryViaPicker(importTarget, "folders"),
-      null,
-      true,
-    ),
-    appMenuChoiceButton(
-      "Add files...",
-      () => addContentToDirectoryViaPicker(importTarget, "files"),
-      null,
-      true,
-    ),
-  ]);
-}
-
 // Reverse the file order inside the given folder -- the selected item, not the
 // current location. Returns null (so the option does not appear at all) unless
 // the folder actually has two or more reorderable files. The menu stays open,

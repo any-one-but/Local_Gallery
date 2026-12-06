@@ -5,14 +5,6 @@
        Fullscreen helpers
        ========================================================= */
 
-async function enterFullscreenIfPossible() {
-  if (!overlay) return;
-  if (document.fullscreenElement) return;
-  try {
-    await overlay.requestFullscreen();
-  } catch {}
-}
-
 function exitFullscreenIfNeeded() {
   if (!document.fullscreenElement) return;
   try {

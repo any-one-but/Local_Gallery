@@ -6,10 +6,6 @@
        Status/progress helpers
        ========================================================= */
 
-function clamp01(x) {
-  return Math.max(0, Math.min(1, x));
-}
-
 /* Disable messages is unexposed (Jo's call): its Basics row and its
    Controls entry are gone and messages always show, so a library saved with it
    on cannot be left silent with no way back. Set this to true to bring the
@@ -226,16 +222,6 @@ function getQuadPlaybackRecords() {
   return recs;
 }
 
-function getQuadPlaybackFocusedRecord() {
-  const activeId = String(QUAD_PLAYBACK.activeId || "");
-  if (activeId) {
-    const activeRec = WS.fileById.get(activeId);
-    if (activeRec && activeRec.type === "video") return activeRec;
-  }
-  const recs = getQuadPlaybackRecords();
-  return recs[0] || null;
-}
-
 function updateQuadPlaybackFilename() {
   if (!filenameEl) return;
   if (!isQuadPlaybackMode()) return;
@@ -373,25 +359,8 @@ function applyBanicState(active) {
 }
 
 function updateModePill() {
-  if (!modePill) return;
-  const parts = [];
-  const contextualTagFilter = currentContextualTagMediaFilterValue();
-  if (contextualTagFilter.length) {
-    parts.push(
-      `Tag filter: ${describeTagMediaFilterValue(contextualTagFilter)}`,
-    );
-  }
-
-  const dirSortMode = normalizeDirSortMode(WS.meta.dirSortMode);
-  if (
-    dirSortMode !== "name" &&
-    (scoreInterfaceEnabled() ||
-      (dirSortMode !== "score" && dirSortMode !== "efficiency"))
-  ) {
-    parts.push(`Dir sort: ${dirSortModeLabel(dirSortMode)}`);
-  }
-
-  modePill.textContent = parts.length ? parts.join(" | ") : "Mode: default";
+  // Its element is no longer in the page, so this does nothing.
+  return;
 }
 
 function tagContextLabel(mode, tag, album = "") {
@@ -511,10 +480,6 @@ function dirPathTextForNode(previewDir) {
   );
 }
 
-function getPreviewPathText() {
-  return dirPathTextForNode(getPreviewTargetDir());
-}
-
 function collectUniqueTitleMetricNodes(nodes) {
   const list = Array.isArray(nodes) ? nodes.filter(Boolean) : [];
   const sorted = list
@@ -597,27 +562,6 @@ function getActiveTagPreviewMetricNodes(previewDir) {
     }
   }
   return Array.isArray(previewDir.childrenDirs) ? previewDir.childrenDirs : [];
-}
-
-function countRecursiveFoldersForNode(dirNode, memo = null) {
-  if (!dirNode) return 0;
-  const path = String(dirNode.path || "");
-  if (memo && memo.has(path)) return memo.get(path) || 0;
-  if (
-    ensureDirectoryDerivedIndex() &&
-    Number.isFinite(Number(dirNode.recursiveFolderCount))
-  ) {
-    const count = Math.max(0, Number(dirNode.recursiveFolderCount) || 0) + 1;
-    if (memo) memo.set(path, count);
-    return count;
-  }
-  let count = 1;
-  const dirs = Array.isArray(dirNode.childrenDirs) ? dirNode.childrenDirs : [];
-  for (let i = 0; i < dirs.length; i++) {
-    count += countRecursiveFoldersForNode(dirs[i], memo);
-  }
-  if (memo) memo.set(path, count);
-  return count;
 }
 
 function formatFolderFileCountSegment(folderCount, fileCount) {
@@ -1031,70 +975,6 @@ function ensureKeybindsUi(scope = "pane") {
   restoreMenuTabScroll("controls");
 }
 
-function blurElementSoon(el) {
-  if (!el || typeof el.blur !== "function") return;
-  requestAnimationFrame(() => {
-    try {
-      el.blur();
-    } catch {}
-  });
-}
-
-function isMenuNonTextControlElement(el) {
-  if (!el || !menuOverlay || !menuOverlay.contains(el)) return false;
-  const tag = String(el.tagName || "").toUpperCase();
-  if (tag === "BUTTON" || tag === "SELECT") return true;
-  if (tag !== "INPUT") return false;
-  const type = String(el.type || "").toLowerCase();
-  return !(
-    type === "text" ||
-    type === "search" ||
-    type === "url" ||
-    type === "email" ||
-    type === "number" ||
-    type === "tel" ||
-    type === "password"
-  );
-}
-
-function applyMenuTransientFocusBehavior(root = null) {
-  const scope = root || menuOverlay;
-  if (!scope || !scope.querySelectorAll) return;
-  const controls = scope.querySelectorAll("button, select, input");
-  controls.forEach((el) => {
-    if (!isMenuNonTextControlElement(el)) return;
-    el.setAttribute("tabindex", "-1");
-    if (el.dataset.menuTransientFocusBound === "1") return;
-    el.dataset.menuTransientFocusBound = "1";
-    const tag = String(el.tagName || "").toUpperCase();
-    const type = String(el.type || "").toLowerCase();
-    if (tag === "BUTTON") {
-      el.addEventListener("click", () => {
-        blurElementSoon(el);
-      });
-    } else if (tag === "SELECT") {
-      el.addEventListener("change", () => {
-        blurElementSoon(el);
-      });
-    } else if (type === "checkbox" || type === "radio") {
-      el.addEventListener("change", () => {
-        blurElementSoon(el);
-      });
-    } else if (type === "range") {
-      el.addEventListener("change", () => {
-        blurElementSoon(el);
-      });
-      el.addEventListener("pointerup", () => {
-        blurElementSoon(el);
-      });
-    } else {
-      el.addEventListener("change", () => {
-        blurElementSoon(el);
-      });
-    }
-  });
-}
-
 function setMenuTab(tabId) {
   refreshMenuTabAvailability();
   const nextCandidate = isMenuTabAvailable(tabId) ? tabId : "controls";
@@ -1181,8 +1061,3 @@ function syncPreviewContentLayoutAfterMenuToggle() {
   refreshActivePreviewMediaLayout({ immediate: true });
 }
 
-// Legacy "open settings" entry point — Settings is gone; open the app menu.
-function requestSettingsWindow(_tabId = "controls") {
-  toggleSettingsWindow();
-  return true;
-}

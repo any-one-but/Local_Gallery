@@ -36,16 +36,6 @@ function resetThumbnailRuntimeStateV3() {
   } catch {}
 }
 
-function ensureThumbUrl(rec, opts = null) {
-  if (!rec || rec.isMissingPlaceholder || rec.type !== "image") return null;
-  if (!mediaThumbnailsEnabled()) return null;
-  return ensureMediaUrl(rec) || null;
-}
-
-function ensureNavigationThumbUrl(rec) {
-  return ensureThumbUrl(rec);
-}
-
 function getPassivePreviewSrcForRecord(rec, opts = null) {
   if (!rec || rec.isMissingPlaceholder) return "";
   if (rec.type !== "image" && rec.type !== "video") return "";
@@ -510,19 +500,3 @@ function remapFolderThumbnailPresetValues(relPathMap) {
   }
 }
 
-function metaSetFolderThumbnailModeBulk(paths, mode) {
-  const nextMode = mode === "none" ? "none" : "rotate";
-  const list = Array.isArray(paths) ? paths : Array.from(paths || []);
-  if (!list.length) return false;
-  let changed = false;
-  for (let i = 0; i < list.length; i++) {
-    const p = normalizeDirPathValue(list[i]);
-    if (!p || !WS.dirByPath.has(p)) continue;
-    if (nextMode === "none") {
-      if (metaSetFolderThumbnailNone(p)) changed = true;
-    } else if (metaSetFolderThumbnailRotate(p)) {
-      changed = true;
-    }
-  }
-  return changed;
-}

@@ -638,9 +638,6 @@ function scheduleInitialThumbnailPrime() {
   });
 }
 
-// No-op shim retained for legacy call sites.
-function primeThumbsNow() {}
-
 try {
   window.addEventListener("scroll", reprioritizeThumbs, true);
   window.addEventListener("resize", reprioritizeThumbs, true);
@@ -853,9 +850,6 @@ try {
 } catch {}
 
 function getVideoPosterForRecord() { return BLACK_POSTER_URL; }
-function refreshDirectoryInlinePreviewThumbForRecord() {}
-function refreshPreviewInlineThumbForRecord() {}
-function materializeCatalogMetadataThumbnailRecords() { return Promise.resolve(0); }
 function remapThumbnailUrlRecordIds() {}
 function invalidateAllThumbs() { resetThumbnailRuntimeStateV3(); }
 function clearQueuedThumbnailWork() {
@@ -873,51 +867,7 @@ function clearQueuedThumbnailWork() {
     WS.imageThumbActive = 0;
   } catch {}
 }
-function revokeThumbnailUrlForRecord(rec) {
-  if (!rec) return;
-  if (rec.thumbUrl) { try { URL.revokeObjectURL(rec.thumbUrl); } catch {} rec.thumbUrl = null; }
-  if (rec.videoThumbUrl) { try { URL.revokeObjectURL(rec.videoThumbUrl); } catch {} rec.videoThumbUrl = null; }
-  rec.thumbMode = "placeholder";
-  rec.videoThumbMode = "placeholder";
-}
-function revokeAllThumbnailUrls() {
-  try {
-    if (!WS || !WS.files) return;
-    for (const rec of WS.files) revokeThumbnailUrlForRecord(rec);
-  } catch {}
-}
-function clearThumbnailReadyPromisesForIds() {}
-function removeThumbnailIdsFromQueues() { clearQueuedThumbnailWork(); }
-function evictThumbnailIds() { clearQueuedThumbnailWork(); }
-function evictThumbnailUrlsOutsideDemand() { revokeAllThumbnailUrls(); }
 function trackThumbnailUrlForRecord() {}
-function ensureThumbnailCacheSets() {
-  WS.thumbnailDesiredIds = new Set();
-  WS.thumbnailPriorityIds = new Set();
-  WS.thumbnailRootPinnedIds = new Set();
-  WS.thumbnailActiveWorkspaceIds = new Set();
-  WS.thumbnailActiveWorkspaceRootChild = "";
-}
-function thumbnailRecordDesired() { return false; }
-function thumbnailJobContextStillValid() { return false; }
-function thumbnailRecordHasCurrentThumb() { return false; }
-function thumbnailRecordNeedsWork() { return false; }
-function thumbnailQueuesHavePendingWork() { return false; }
-function thumbnailBackgroundBatchLimitForContext() { return 0; }
-function thumbnailBackgroundViewKey() { return "thumbs-disabled-v3"; }
-function ensureThumbnailBackgroundContext() { return false; }
-function thumbnailRecordsForNavigationEntry() { return []; }
-function collectBackgroundThumbnailDemandRecords() { return []; }
-function getPreviewCardThumbnailDemandRecords() { return []; }
-function getDirectoriesRowThumbnailDemandRecords() { return []; }
-function collectPreviewThumbnailDemandIds() { return new Set(); }
-function collectDirectoriesThumbnailDemandIds() { return new Set(); }
-function collectThumbnailDemandIds() { return new Set(); }
-function syncThumbnailQueueToDemand() { clearQueuedThumbnailWork(); }
-function flushThumbnailUiInvalidation() {}
-function scheduleThumbnailUiInvalidation() {}
-function notifyThumbnailRecordUpdated() {}
-function refreshThumbnailDemand() { clearQueuedThumbnailWork(); }
 function deferThumbnailDemandForSelection() {}
 function scheduleThumbnailDemandRefresh() {
   clearQueuedThumbnailWork();
@@ -927,17 +877,9 @@ function scheduleThumbnailDemandRefresh() {
   reprioritizeThumbs();
   scheduleLoadedThumbnailMediaRelease();
 }
-function scheduleThumbnailBackgroundContinuation() {}
-function collectThumbnailServiceRepairRecords() { return []; }
-async function runThumbnailServiceRepair() { return true; }
-async function repairRenderedThumbnailPlaceholders() { return true; }
-async function repairRootPinnedThumbnails() { return true; }
-function scheduleRootPinnedThumbnailPreload() {}
-function thumbnailServiceHeartbeatTick() {}
 function ensureThumbnailServiceHeartbeat() { resetThumbnailRuntimeStateV3(); }
 async function ensureNavigationThumbReady() { return true; }
 async function ensureNavigationThumbDisplayReady() { return true; }
-async function warmPinnedNavigationThumbDecode() { return true; }
 function stopCachedMediaElement(el) {
   if (!el) return false;
   const tag = String(el.tagName || "").toLowerCase();

@@ -23,11 +23,6 @@ function isViewingPerformanceSensitiveTagAlbumFolder() {
   );
 }
 
-function isPerformanceSensitiveTagAlbumPreviewNode(dirNode) {
-  if (!dirNode || !dirNode._skipTagFilters) return false;
-  return tagAlbumPerformanceModeValue(dirNode._tagPreviewMode);
-}
-
 function getVisibleChildDirsForTagEvaluation(dirNode) {
   if (!dirNode) return [];
   ensureDirectoryChildNodesFromCatalog(dirNode);
@@ -294,84 +289,6 @@ function getUnfilteredMembershipDirsForTagEntry(entry) {
   return [];
 }
 
-// Everything a Tag reaches: its own folders and, through Tags it holds, theirs.
-function getUnfilteredContentDirsForTagEntry(entry, ancestry = null) {
-  if (!entry || entry.kind !== "tag") return [];
-  const out = [];
-  const seen = new Set();
-  const addDirs = (dirs) => {
-    const list = Array.isArray(dirs) ? dirs : [];
-    for (let i = 0; i < list.length; i++) {
-      const node = list[i];
-      const path = normalizeDirPathValue(node?.path || "");
-      if (!path || seen.has(path)) continue;
-      seen.add(path);
-      out.push(node);
-    }
-  };
-  if (entry.special) {
-    addDirs(getUnfilteredMembershipDirsForTagEntry(entry));
-    return out;
-  }
-  const tag = normalizeTag(entry.tag || "");
-  if (!tag) return out;
-  const visited = ancestry instanceof Set ? ancestry : new Set();
-  if (visited.has(tag)) return out;
-  const nextVisited = new Set(visited);
-  nextVisited.add(tag);
-  addDirs(tagMemberDirNodes(tag));
-  for (const child of tagChildNames(tag)) {
-    addDirs(
-      getUnfilteredContentDirsForTagEntry(
-        { kind: "tag", tag: child, originPath: tagPlacementPath(child) || "" },
-        nextVisited,
-      ),
-    );
-  }
-  return out;
-}
-
-function galleryContentDirsForSelectionTarget(selectionTarget) {
-  const target =
-    selectionTarget && typeof selectionTarget === "object"
-      ? selectionTarget
-      : null;
-  if (!target) return [];
-  const out = [];
-  const seen = new Set();
-  const addNode = (node) => {
-    const path = normalizeDirPathValue(node?.path || "");
-    if (!path || seen.has(path) || isInternalTrashDirNode(node)) return;
-    if (!dirHasUnfilteredIndexedMedia(node)) return;
-    seen.add(path);
-    out.push(node);
-  };
-  const addFolderContents = (node) => {
-    if (!node) return;
-    ensureDirectoryChildNodesFromCatalog(node);
-    const children = Array.isArray(node.childrenDirs) ? node.childrenDirs : [];
-    for (let i = 0; i < children.length; i++) addNode(children[i]);
-  };
-  const addTagEntryContents = (entry) => {
-    const dirs = getUnfilteredContentDirsForTagEntry(entry);
-    for (let i = 0; i < dirs.length; i++) addNode(dirs[i]);
-  };
-
-  if (target.kind === "dir") {
-    addFolderContents(target.node);
-  } else if (target.kind === "tag") {
-    addTagEntryContents(target.entry);
-  } else if (target.kind === "bulk") {
-    const paths = Array.isArray(target.paths) ? target.paths : [];
-    for (let i = 0; i < paths.length; i++) {
-      addFolderContents(resolveDirNodeForPathOrStorageStub(paths[i]));
-    }
-    const entries = Array.isArray(target.entries) ? target.entries : [];
-    for (let i = 0; i < entries.length; i++) addTagEntryContents(entries[i]);
-  }
-  return out;
-}
-
 function dirHasUnfilteredIndexedMedia(dirNode, visited = null) {
   if (!dirNode) return false;
   const path = String(dirNode.path || "");
@@ -455,35 +372,6 @@ function albumHasUnfilteredContent(
     })
   )
     return true;
-  return false;
-}
-
-function galleryHasUnfilteredContent(galleryName, ancestry = null) {
-  const gallery = normalizeGalleryName(galleryName);
-  if (!gallery || galleryIsHiddenFromCurrentView(gallery)) return false;
-  const key = `gallery\n${gallery}`;
-  const visited = ancestry instanceof Set ? ancestry : new Set();
-  if (visited.has(key)) return false;
-  const nextVisited = new Set(visited);
-  nextVisited.add(key);
-  if (getDirectDirsForGallery(gallery).some(dirHasUnfilteredIndexedMedia))
-    return true;
-  const tags = metaGetMemberTagTargetsForGallery(gallery);
-  for (let i = 0; i < tags.length; i++) {
-    if (tagHasUnfilteredContent(tags[i].tag, tags[i].originPath, nextVisited))
-      return true;
-  }
-  const albums = metaGetMemberAlbumTargetsForGallery(gallery);
-  for (let i = 0; i < albums.length; i++) {
-    if (
-      albumHasUnfilteredContent(
-        albums[i].album,
-        albums[i].originPath,
-        nextVisited,
-      )
-    )
-      return true;
-  }
   return false;
 }
 
@@ -621,35 +509,6 @@ function gatherTagGroupsForDir(dirNode) {
   return getFastTagScopeModel(dirNode).groups;
 }
 
-function collectTagAlbumStatsForGroups(tagGroups, scopePath = null) {
-  const baseNode = scopePath == null ? null : WS.dirByPath.get(String(scopePath || ""));
-  if (baseNode) return getFastTagScopeModel(baseNode).albumStats;
-  const byAlbum = new Map();
-  for (const [tag, nodes] of (tagGroups || []).entries()) {
-    const album = metaGetTagAlbumForTag(tag, scopePath);
-    if (!album) continue;
-    let bucket = byAlbum.get(album);
-    if (!bucket) {
-      bucket = {
-        tags: new Set(),
-        folderPaths: new Set(),
-        directFolderPaths: new Set(),
-        dirs: [],
-      };
-      byAlbum.set(album, bucket);
-    }
-    bucket.tags.add(String(tag || ""));
-    for (let i = 0; i < (nodes || []).length; i++) {
-      const node = nodes[i];
-      const path = String(node?.path || "");
-      if (!path || bucket.folderPaths.has(path)) continue;
-      bucket.folderPaths.add(path);
-      bucket.dirs.push(node);
-    }
-  }
-  return byAlbum;
-}
-
 function collectAlbumTagGroupsForScope(scopePath = "") {
   const out = new Map();
   if (!WS.meta || !WS.meta.albumTagsByAlbum) return out;
@@ -733,117 +592,6 @@ function getDirectDirsForGallery(galleryName) {
       out.push(node);
   }
   return sortDirCollectionForDisplay(out, `gallery-direct:${gallery}`);
-}
-
-function getGalleryMemberTagEntries(galleryName) {
-  const gallery = normalizeGalleryName(galleryName);
-  if (!gallery) return [];
-  if (galleryIsHiddenFromCurrentView(gallery)) return [];
-  return metaGetMemberTagTargetsForGallery(gallery)
-    .filter(
-      (target) =>
-        tagHasUnfilteredContent(target.tag, target.originPath) &&
-        (hiddenContentVisibleInCurrentView() ||
-          (!tagIsEffectivelyHidden(target.tag, target.originPath) &&
-            !isDirOrAncestorHidden(
-              WS.dirByPath.get(normalizeTagAlbumScopePath(target.originPath)),
-            ))),
-    )
-    .map((target) => {
-      const tag = normalizeTag(target.tag || "");
-      const originPath = normalizeTagAlbumScopePath(target.originPath || "");
-      const baseNode = WS.dirByPath.get(originPath) || WS.root;
-      const entry = {
-        kind: "tag",
-        tag,
-        label: tag,
-        originPath,
-        gallery,
-        galleryMember: true,
-      };
-      const nodes = baseNode
-        ? gatherTagGroupsForDir(baseNode).get(tag) || []
-        : [];
-      return Object.assign(entry, {
-        count: filterTagEntryDirsByVisibleRecords(nodes, entry).length,
-      });
-    });
-}
-
-function getGalleryMemberAlbumEntries(galleryName) {
-  const gallery = normalizeGalleryName(galleryName);
-  if (!gallery || !WS.root) return [];
-  if (galleryIsHiddenFromCurrentView(gallery)) return [];
-  return metaGetMemberAlbumTargetsForGallery(gallery)
-    .filter(
-      (target) =>
-        albumHasUnfilteredContent(target.album, target.originPath) &&
-        (hiddenContentVisibleInCurrentView() ||
-          (!albumIsEffectivelyHidden(target.album, target.originPath) &&
-            !isDirOrAncestorHidden(
-              WS.dirByPath.get(normalizeTagAlbumScopePath(target.originPath)),
-            ))),
-    )
-    .map((target) => {
-      const album = normalizeTagAlbumName(target.album || "");
-      const originPath = normalizeTagAlbumScopePath(target.originPath || "");
-      const baseNode = WS.dirByPath.get(originPath) || WS.root;
-      const stats = baseNode
-        ? getFastTagScopeModel(baseNode).albumStats.get(album)
-        : null;
-      const dirs =
-        stats && Array.isArray(stats.dirs)
-          ? stats.dirs
-          : baseNode
-            ? getDirectDirsForAlbumForBaseNode(baseNode, album)
-            : [];
-      return {
-        kind: "tag",
-        album,
-        label: album,
-        originPath,
-        gallery,
-        galleryMember: true,
-        count: filterTagEntryDirsByVisibleRecords(
-          dirs,
-          { kind: "tag", album, label: album, originPath },
-        ).length,
-      };
-    });
-}
-
-function getGalleryEntriesForRoot() {
-  if (!WS.root) return [];
-  const names = getAllGalleryNames();
-  const out = [];
-  for (let i = 0; i < names.length; i++) {
-    const gallery = normalizeGalleryName(names[i]);
-    if (!gallery) continue;
-    if (galleryIsHiddenFromCurrentView(gallery)) continue;
-    if (!galleryHasUnfilteredContent(gallery)) continue;
-    const entry = {
-      kind: "tag",
-      gallery,
-      label: gallery,
-      originPath: "",
-    };
-    const dirs = getDirsForTagEntry(entry);
-    const memberCount =
-      getGalleryMemberTagEntries(gallery).length +
-      getGalleryMemberAlbumEntries(gallery).length;
-    const directMemberCount = getDirectDirsForGallery(gallery).length;
-    if (!directMemberCount && !memberCount) continue;
-    out.push(Object.assign(entry, { count: dirs.length + memberCount }));
-  }
-  return out;
-}
-
-function getGalleryEntriesForTag(tagName) {
-  return [];
-}
-
-function getGalleryEntriesForAlbum(albumName) {
-  return [];
 }
 
 function buildBulkTagPlaceholderEntry() {
