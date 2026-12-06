@@ -2951,7 +2951,7 @@ by `electron/system-auth.js`:
   is Apple's red fingerprint, in the place of the page's own.
 - **The password: `LocalGalleryAuth.app`** (source
   `electron/native/lg-auth.swift`), a helper with no window. `lg-auth check`
-  answers `{available, biometrics}` (`system_auth_status`); `lg-auth password`
+  answers `{available, biometrics}` (`system_auth_status`); it is asked once, as the app starts (`warmUp` in `system-auth.js`, from `main.js` before the window, which also loads the Touch ID add-on), and the answer kept, so Apple's fingerprint is up with the rest of the lock screen instead of a moment after it; `lg-auth password`
   takes the password on **stdin** (never an argument, so it is not in a
   process listing), checks it with macOS's directory service (OpenDirectory,
   `ODRecord.verifyPassword`) against the logged-in account, and answers

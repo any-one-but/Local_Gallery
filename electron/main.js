@@ -189,6 +189,10 @@ ipcMain.handle("lg:invoke", (event, cmd, args) => commands.dispatch(cmd, args, e
 app.whenReady().then(() => {
   media.handleProtocols(require("electron").session.defaultSession);
   installMenu();
+  // The lock's checks, made ready while the window loads (system-auth.js).
+  try {
+    require("./system-auth").warmUp();
+  } catch {}
   createMainWindow();
   session.startWatchdog(() => mainWindow);
   // Development only (LG_DEV_LAG=1): report when the main process -- which

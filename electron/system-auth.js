@@ -60,9 +60,26 @@ function fakeMode() {
 
 const settle = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function status() {
+// The answer is asked for once, as the app starts (warmUp), and kept: asking
+// means starting the helper, which took long enough at launch that the lock
+// screen showed its own fingerprint first and Apple's only a moment later. An
+// answer that could not be had (the helper missing or broken) is not kept, so
+// "Try again" asks afresh.
+let statusAnswer = null;
+
+function status() {
   const fake = fakeMode();
-  if (fake) return { available: fake !== "unavailable", biometrics: fake !== "unavailable" };
+  if (fake) return Promise.resolve({ available: fake !== "unavailable", biometrics: fake !== "unavailable" });
+  if (!statusAnswer) {
+    statusAnswer = askStatus().then((answer) => {
+      if (!answer.helper) statusAnswer = null;
+      return answer;
+    });
+  }
+  return statusAnswer;
+}
+
+async function askStatus() {
   const helper = findHelper();
   if (!helper) return { available: false, biometrics: false, helper: false };
   const out = await new Promise((resolve) => {
@@ -248,7 +265,16 @@ function checkPassword({ password } = {}) {
   });
 }
 
+// Called as the app starts, before the window: the Touch ID add-on is loaded
+// and macOS asked what it can check, so both are ready by the time the lock
+// screen asks and Apple's fingerprint is there with the rest of the screen.
+function warmUp() {
+  if (fakeMode()) return;
+  loadTouchAddon();
+  status().catch(() => {});
+}
+
 // A Touch ID check must not outlive the app.
 app.on("will-quit", cancelTouchId);
 
-module.exports = { status, touchId, moveTouchId, cancelTouchId, checkPassword };
+module.exports = { status, warmUp, touchId, moveTouchId, cancelTouchId, checkPassword };
