@@ -175,3 +175,91 @@ body.bootSplashGone #bootSplash {
 #app.no-root-selected #titlePane {
   display: none !important;
 }
+
+/* The library couldn't be opened: drawn like the lock screen, over
+   everything, with the two keys that lead on (library-open-error.js). */
+#libraryOpenError {
+  position: fixed;
+  inset: 0;
+  z-index: 39000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  text-align: center;
+  background: var(--color1-primary, hsl(222, 12%, 7%));
+  color: var(--color0-secondary, hsl(220, 12%, 62%));
+  font-family: var(--font-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+  -webkit-user-select: none;
+  user-select: none;
+}
+#libraryOpenError.libraryOpenErrorOpen {
+  display: flex;
+}
+#libraryOpenErrorCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(440px, 100%);
+}
+#libraryOpenErrorGlyph {
+  width: 46px;
+  height: 46px;
+  margin-bottom: 26px;
+  color: var(--accent, hsl(211, 100%, 58%));
+}
+#libraryOpenErrorGlyph svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke-width: 1.5;
+}
+#libraryOpenErrorTitle {
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--color0-primary, hsl(220, 15%, 96%));
+}
+#libraryOpenErrorDetail {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+#libraryOpenErrorPath {
+  margin-top: 6px;
+  font-size: 12px;
+  opacity: 0.7;
+  word-break: break-all;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#libraryOpenErrorPath:empty,
+#libraryOpenErrorDetail:empty {
+  display: none;
+}
+#libraryOpenErrorHelp {
+  margin-top: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+#libraryOpenErrorKeys {
+  margin-top: 30px;
+  font-size: 12px;
+  opacity: 0.6;
+}
+#libraryOpenErrorKeys kbd {
+  display: inline-block;
+  margin: 0 4px 0 10px;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm, 7px);
+  font: inherit;
+  background: var(--accent-soft, hsla(211, 100%, 58%, 0.18));
+  color: var(--color0-primary, hsl(220, 15%, 96%));
+}
+#libraryOpenErrorKeys kbd:first-child {
+  margin-left: 0;
+}
+#libraryOpenError.libraryOpenErrorBusy #libraryOpenErrorKeys {
+  opacity: 0.25;
+}

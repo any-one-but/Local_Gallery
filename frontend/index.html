@@ -76,6 +76,17 @@
         <div id="lockHint"></div>
       </div>
     </div>
+    <!-- Shown instead of an empty window when the library can't be opened. -->
+    <div id="libraryOpenError" role="alertdialog" aria-modal="true" aria-label="Couldn't open your library">
+      <div id="libraryOpenErrorCard">
+        <div id="libraryOpenErrorGlyph" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="M12 10v3"/><path d="M12 17h.01"/></svg></div>
+        <div id="libraryOpenErrorTitle">Couldn't open your library</div>
+        <div id="libraryOpenErrorDetail"></div>
+        <div id="libraryOpenErrorPath"></div>
+        <div id="libraryOpenErrorHelp">Check that the folder is there and that no other app is moving it, then try again.</div>
+        <div id="libraryOpenErrorKeys"><kbd>Return</kbd> Try again <kbd>F</kbd> Show in Finder</div>
+      </div>
+    </div>
     <div id="app">
       <!-- =========================================================
          Title Pane
@@ -720,6 +731,7 @@
     <script src="js/features/outside-edits.js"></script>
     <script src="js/features/undo.js"></script>
     <script src="js/features/collages.js"></script>
+    <script src="js/features/library-open-error.js"></script>
     <script src="js/boot.js"></script>
     <!-- Variations is the one ES module graph in the page: its files import
          each other and share nothing with the gallery's global scope except

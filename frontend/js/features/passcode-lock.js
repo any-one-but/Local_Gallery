@@ -892,9 +892,15 @@ async function openFixedAppMediaFolder() {
       // No status message on initial silent startup
       return true;
     }
+    showLibraryOpenError("The Local Gallery folder couldn't be found.");
   } catch (err) {
     console.warn("Failed to auto-open managed media folder:", err);
-    showStatusMessage("Couldn't open your library. Check that the Local Gallery folder is still there and that the app may read it, then restart the app.");
+    const reason = String(err && err.message ? err.message : err || "").trim();
+    showLibraryOpenError(
+      reason
+        ? `The app couldn't read the Local Gallery folder (${reason}).`
+        : "The app couldn't read the Local Gallery folder.",
+    );
   }
   return false;
 }

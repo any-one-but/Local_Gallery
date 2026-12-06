@@ -2836,6 +2836,18 @@ a refresh is enough and a relaunch is never needed:
 `dirFingerprintMemory` now; without the first, renaming a folder orphaned every
 aspect ratio under it, which only went unnoticed while the log was being pruned.
 
+### When the library can't be opened
+
+`openFixedAppMediaFolder` shows `#libraryOpenError`
+(`features/library-open-error.js`) instead of a passing message over an empty
+window: drawn like the lock screen (and under it, z-index 39000), with the
+reason, the library's path (`get_media_root`), and two keys -- Return tries
+again (the screen stays up, keys dimmed, until the open succeeds or fails
+again) and F shows the folder in Finder (`reveal_path`, else its parent).
+While up it owns the keyboard but leaves Command chords alone, so Cmd+Q
+quits. To see it in development: `LG_DEV_MEDIA_ROOT=/etc/hosts npm start`
+(a file where the library folder should be).
+
 ### The app lock (Touch ID or the Mac's password)
 
 An optional lock, asked at launch **before the library is built**. It has **no
