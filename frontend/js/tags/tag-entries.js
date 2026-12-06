@@ -427,7 +427,7 @@ function createInverseTagForEntry(entry) {
   }
   const candidates = getChildDirsForNodeBase(baseNode);
   if (!candidates.length) {
-    showStatusMessage("No folders are available in this tag folder.");
+    showStatusMessage("This Tag has no folders in it.");
     return false;
   }
   const inversePaths = [];

@@ -894,7 +894,7 @@ async function openFixedAppMediaFolder() {
     }
   } catch (err) {
     console.warn("Failed to auto-open managed media folder:", err);
-    showStatusMessage("Could not open Local Gallery folder. Check permissions.");
+    showStatusMessage("Couldn't open your library. Check that the Local Gallery folder is still there and that the app may read it, then restart the app.");
   }
   return false;
 }

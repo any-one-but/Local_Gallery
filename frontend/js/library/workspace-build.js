@@ -448,6 +448,6 @@ async function buildWorkspaceFromFileList(fileList, opts = null) {
   syncMetaButtons();
   initDirHistory();
   settingsWorkspaceDidLoad();
-  showStatusMessage("Loaded folder in read-only mode.");
+  showStatusMessage("The library opened, but changes can't be saved to it.");
   return true;
 }

@@ -86,12 +86,12 @@ function resumePreviewVideoAfterOverlay() {
 }
 
 function openQuadPlaybackForRecords(records, requestFullscreen = false) {
-  showStatusMessage("Gallery mode is no longer available.");
+  showStatusMessage("That feature has been removed.");
   return true;
 }
 
 function openQuadPlaybackFromSelection(requestFullscreen = false) {
-  showStatusMessage("Gallery mode is no longer available.");
+  showStatusMessage("That feature has been removed.");
   return true;
 }
 

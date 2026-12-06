@@ -709,7 +709,7 @@ const APP_MENU_SECTION_ICON_KEYS = Object.freeze({
   Music: "luMusic",
   "Export logs": "menuMetadata",
   "Export journal": "menuJournal",
-  "Refresh App": "menuRefresh",
+  "Refresh app": "menuRefresh",
 });
 
 function withAppMenuSectionIcon(item) {

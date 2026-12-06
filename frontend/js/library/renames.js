@@ -1047,13 +1047,13 @@ async function renameFolderDirNode(dirNode, nextName) {
     return false;
   }
   if (!WS.meta.fsRootHandle) {
-    showStatusMessage("Rename requires a writable folder.");
+    showStatusMessage("Can't rename right now: the library isn't open. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
 
   const clean = normalizeFolderNameInput(nextName);
   if (!isValidFolderName(clean)) {
-    showStatusMessage("Invalid folder name.");
+    showStatusMessage("That name can't be used for a folder. Try one without a slash or colon.");
     return false;
   }
   if (clean === String(dirNode.name || "")) return true;
@@ -1115,7 +1115,7 @@ async function renameFolderDirNode(dirNode, nextName) {
     showStatusMessage("Rename complete.");
     return true;
   } catch {
-    showStatusMessage("Rename failed.");
+    showStatusMessage("Couldn't rename it. Check that no other app is using it.");
     return false;
   } finally {
     hideBusyOverlay();
@@ -1161,10 +1161,10 @@ async function chooseRootDirectoryFromMenu() {
       openWritableInput.click();
       return;
     }
-    showStatusMessage("Media folder location unavailable.");
+    showStatusMessage("Couldn't find where the library folder is.");
   } catch (err) {
     console.error("Reveal media folder failed.", err);
-    showStatusMessage("Could not reveal media folder.");
+    showStatusMessage("Couldn't show the library folder in Finder.");
   }
 }
 
@@ -1183,7 +1183,7 @@ if (openWritableInput) {
       await buildWorkspaceFromFileList(files);
     } catch (err) {
       console.error("Load folder from file list failed.", err);
-      showStatusMessage("Load folder failed.");
+      showStatusMessage("Couldn't open that folder. Refresh the app (Tab menu, last row) and try again.");
     } finally {
       openWritableInput.value = "";
     }

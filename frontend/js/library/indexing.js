@@ -34,13 +34,13 @@ function isDirOrAncestorHidden(dirNode) {
 async function renameSingleFile(rec, nextName) {
   if (!rec) return false;
   if (!WS.meta.fsRootHandle) {
-    showStatusMessage("Renaming files requires a writable folder.");
+    showStatusMessage("Can't rename right now: the library isn't open. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
 
   const clean = String(nextName || "").trim();
   if (!isValidFileName(clean)) {
-    showStatusMessage("Invalid file name.");
+    showStatusMessage("That name can't be used for a file. Try one without a slash or colon.");
     return false;
   }
   if (clean === String(rec.name || "")) return true;
@@ -51,7 +51,7 @@ async function renameSingleFile(rec, nextName) {
     dirHandle = await getDirectoryHandleForPath(WS.meta.fsRootHandle, dirPath);
   } catch {}
   if (!dirHandle) {
-    showStatusMessage("Rename failed.");
+    showStatusMessage("Couldn't rename it. Check that no other app is using it.");
     return false;
   }
   let existing = false;
@@ -74,7 +74,7 @@ async function renameSingleFile(rec, nextName) {
       clean,
     );
     if (!ok) {
-      showStatusMessage("Rename failed.");
+      showStatusMessage("Couldn't rename it. Check that no other app is using it.");
       return false;
     }
 
@@ -99,7 +99,7 @@ async function renameSingleFile(rec, nextName) {
     showStatusMessage("Rename complete.");
     return true;
   } catch {
-    showStatusMessage("Rename failed.");
+    showStatusMessage("Couldn't rename it. Check that no other app is using it.");
     return false;
   } finally {
     hideBusyOverlay();
@@ -414,7 +414,7 @@ async function indexFolderFilesRecursively(dirNode) {
   if (RENAME_BUSY) return false;
   if (!dirNode) return false;
   if (!WS.meta.fsRootHandle) {
-    showStatusMessage("Index requires a writable folder.");
+    showStatusMessage("Can't index right now: the library isn't open. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
   if (isStorageStubDirNode(dirNode)) {
@@ -494,7 +494,7 @@ async function indexFolderFilesRecursively(dirNode) {
     return renamed > 0;
   } catch (err) {
     console.error("Index failed.", err);
-    showStatusMessage("Index failed.");
+    showStatusMessage("Couldn't finish renaming the files. Any renamed so far were put back.");
     return false;
   } finally {
     RENAME_BUSY = false;

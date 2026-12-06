@@ -1143,7 +1143,7 @@ async function exportJournalArchiveFromMenu() {
     return true;
   } catch (err) {
     console.error("Journal export failed.", err);
-    showStatusMessage("Journal export failed.", "", { force: true });
+    showStatusMessage("Couldn't save the journal to Downloads.", "", { force: true });
     return false;
   }
 }
@@ -1170,7 +1170,7 @@ async function exportLogsArchiveFromMenu() {
   }
   const metadataDir = currentMetadataDirectoryPath();
   if (!metadataDir) {
-    showStatusMessage("Logs folder unavailable.");
+    showStatusMessage("Couldn't reach the library's settings folder. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
   // A big thumbnail cache takes a while to zip: cover the window until the
@@ -1198,7 +1198,7 @@ async function exportLogsArchiveFromMenu() {
     return true;
   } catch (err) {
     console.error("Log export failed.", err);
-    showStatusMessage("Log export failed.", "", { force: true });
+    showStatusMessage("Couldn't save the logs to Downloads.", "", { force: true });
     return false;
   } finally {
     hideBusyOverlay(true);

@@ -36,7 +36,7 @@ function openThumbnailCropEditor(rec) {
     ? ensureMediaUrl(rec) || ""
     : ensureThumbUrl(rec) || "";
   if (!previewSrc) {
-    showStatusMessage("Thumbnail preview is unavailable.");
+    showStatusMessage("Can't show a thumbnail for this item.");
     return false;
   }
 

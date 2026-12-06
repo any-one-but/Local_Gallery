@@ -199,7 +199,7 @@ async function runFileActionFromMenu(action, fileId, rowEl = null) {
 
   if (action === "loose-set-merge") {
     if (!WS.meta.fsRootHandle) {
-      showStatusMessage("Loose Set Merge requires a writable folder.");
+      showStatusMessage("Can't merge right now: the library isn't open. Refresh the app (Tab menu, last row) and try again.");
       return true;
     }
     await looseSetMergeSelectedFiles();
@@ -208,7 +208,7 @@ async function runFileActionFromMenu(action, fileId, rowEl = null) {
 
   const rec = WS.fileById.get(id);
   if (!rec) {
-    showStatusMessage("Selected file is unavailable.");
+    showStatusMessage("That file can't be found any more. It may have been moved in Finder.");
     return true;
   }
 
@@ -221,7 +221,7 @@ async function runFileActionFromMenu(action, fileId, rowEl = null) {
 
   if (action === "rename-file") {
     if (!WS.meta.fsRootHandle) {
-      showStatusMessage("Renaming files requires a writable folder.");
+      showStatusMessage("Can't rename right now: the library isn't open. Refresh the app (Tab menu, last row) and try again.");
       return true;
     }
     if (

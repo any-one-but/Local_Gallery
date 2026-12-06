@@ -179,7 +179,7 @@ function openPreviewBulkFolderActionMenu(paths, anchorPath, opts = {}) {
         }
         metaScheduleSave();
         refreshAfterTagMetadataChange();
-        showStatusMessage("Removed selected folders from album.");
+        showStatusMessage("Took the selected folders out of the Tag.");
         if (WS.view.bulkSelectMode) finalizeBulkSelectionAction();
       }),
     );
@@ -200,7 +200,7 @@ function openPreviewBulkFolderActionMenu(paths, anchorPath, opts = {}) {
         }
         metaScheduleSave();
         refreshAfterTagMetadataChange();
-        showStatusMessage("Removed selected folders from gallery.");
+        showStatusMessage("Took the selected folders out of the Tag.");
         if (WS.view.bulkSelectMode) finalizeBulkSelectionAction();
       }),
     );

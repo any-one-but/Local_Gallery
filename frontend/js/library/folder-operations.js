@@ -18,7 +18,7 @@ function notifyScrubMissingTools(missingTools) {
 
 async function scrubFoldersByPaths(paths, opts = {}) {
   if (!WS.meta.fsRootHandle) {
-    showStatusMessage("Scrub requires a writable folder.");
+    showStatusMessage("Can't remove file details right now: the library isn't open. Refresh the app (Tab menu, last row) and try again.");
     return { ok: false, missingTools: [], failed: [], skipped: [] };
   }
   const list = Array.from(
@@ -35,7 +35,7 @@ async function scrubFoldersByPaths(paths, opts = {}) {
       ? window.electronAPI
       : null;
   if (!electronApi) {
-    showStatusMessage("Scrub is unavailable.");
+    showStatusMessage("Removing file details isn't available here.");
     return { ok: false, missingTools: [], failed: [], skipped: [] };
   }
 
@@ -316,7 +316,7 @@ async function persistDirtyMetadataNow() {
 
 async function moveFolderPathsToTrash(paths) {
   if (!WS.meta.fsRootHandle) {
-    showStatusMessage("Move to trash requires a writable folder.");
+    showStatusMessage("Can't move to the Trash right now: the library isn't open. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
   const requested = collapseNestedFolderPaths(paths);
@@ -341,7 +341,7 @@ async function moveFolderPathsToTrash(paths) {
     });
   } catch {}
   if (!trashHandle) {
-    showStatusMessage("Trash folder is unavailable.");
+    showStatusMessage("Couldn't reach the Trash folder. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
   const failed = [];
@@ -420,7 +420,7 @@ async function moveFolderPathsToTrash(paths) {
     hideBusyOverlay();
   }
   if (!moved.length && failed.length) {
-    showStatusMessage("Move to trash failed.");
+    showStatusMessage("Couldn't move it to the Trash. Check that no other app is using it.");
     return false;
   }
   await persistDirtyMetadataNow();
@@ -439,7 +439,7 @@ async function moveFolderPathsToTrash(paths) {
 
 async function putBackTrashFolderPaths(paths) {
   if (!WS.meta.fsRootHandle) {
-    showStatusMessage("Put Back requires a writable folder.");
+    showStatusMessage("Can't put back right now: the library isn't open. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
   const trashTargets = Array.from(
@@ -600,7 +600,7 @@ async function putBackTrashFolderPaths(paths) {
 
 async function deleteFolderPathsPermanently(paths) {
   if (!WS.meta.fsRootHandle) {
-    showStatusMessage("Delete requires a writable folder.");
+    showStatusMessage("Can't delete right now: the library isn't open. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
 
@@ -683,7 +683,7 @@ async function deleteFolderPathsPermanently(paths) {
   }
 
   if (!deleted) {
-    showStatusMessage("Delete failed.");
+    showStatusMessage("Couldn't delete it. Nothing else was changed.");
     return false;
   }
 
@@ -701,7 +701,7 @@ async function deleteFolderPathsPermanently(paths) {
 
 async function emptyInternalTrashPermanently() {
   if (!WS.meta.fsRootHandle) {
-    showStatusMessage("Empty Trash requires a writable folder.");
+    showStatusMessage("Can't empty the Trash right now: the library isn't open. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
   const rootHandle = WS.meta.fsRootHandle;
@@ -713,7 +713,7 @@ async function emptyInternalTrashPermanently() {
     );
   } catch {}
   if (!trashHandle) {
-    showStatusMessage("Trash folder is unavailable.");
+    showStatusMessage("Couldn't reach the Trash folder. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
 
@@ -727,7 +727,7 @@ async function emptyInternalTrashPermanently() {
       targets.push({ name: itemName, kind });
     }
   } catch {
-    showStatusMessage("Trash folder is unavailable.");
+    showStatusMessage("Couldn't reach the Trash folder. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
 
@@ -772,7 +772,7 @@ async function emptyInternalTrashPermanently() {
   }
 
   if (!deleted) {
-    showStatusMessage("Empty Trash failed.");
+    showStatusMessage("Couldn't empty the Trash completely. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
 
@@ -793,7 +793,7 @@ async function emptyInternalTrashPermanently() {
 
 async function setMergeSelectedDirs() {
   if (!WS.meta.fsRootHandle) {
-    showStatusMessage("Set Merge requires a writable folder.");
+    showStatusMessage("Can't merge right now: the library isn't open. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
   const selectedPaths = getSelectedPathsInCurrentDir()
@@ -823,7 +823,7 @@ async function setMergeSelectedDirs() {
     parentHandle = await getDirectoryHandleForPath(rootHandle, parentPath);
   } catch {}
   if (!parentHandle) {
-    showStatusMessage("Folder handle unavailable.");
+    showStatusMessage("Couldn't reach that folder on disk. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
 
@@ -848,7 +848,7 @@ async function setMergeSelectedDirs() {
     });
   } catch {}
   if (!tmpHandle) {
-    showStatusMessage("Failed to create merge folder.");
+    showStatusMessage("Couldn't merge: the merged folder couldn't be made. Nothing was moved.");
     return false;
   }
 
@@ -865,7 +865,7 @@ async function setMergeSelectedDirs() {
         tmpHandle,
       );
       if (!ok) {
-        showStatusMessage(`Move failed for ${name}.`);
+        showStatusMessage(`Couldn't move ${name}. The merge stopped there; check the Sets in Finder.`);
         return false;
       }
     }
@@ -886,7 +886,7 @@ async function setMergeSelectedDirs() {
   try {
     await renameDirectoryOnDisk(tmpPath, finalName);
   } catch {
-    showStatusMessage("Failed to finalize merged folder.");
+    showStatusMessage("The merge didn't finish. Check the folder in Finder before trying again.");
     return false;
   }
 
@@ -1033,7 +1033,7 @@ function mergeSetFolderMetadataInto(target, mergedSources, removedSources) {
 async function mergeSelectedSets(paths) {
   if (RENAME_BUSY) return false;
   if (!WS.meta.fsRootHandle) {
-    showStatusMessage("Merge folders requires a writable folder.");
+    showStatusMessage("Can't merge right now: the library isn't open. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
   const nodes = mergeableSetNodesForPaths(paths);
@@ -1050,7 +1050,7 @@ async function mergeSelectedSets(paths) {
     targetHandle = await getDirectoryHandleForPath(rootHandle, targetPath);
   } catch {}
   if (!targetHandle) {
-    showStatusMessage("Folder handle unavailable.");
+    showStatusMessage("Couldn't reach that folder on disk. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
 
@@ -1213,7 +1213,7 @@ async function mergeSelectedSets(paths) {
     } catch {}
   } catch (err) {
     console.error("Merge folders failed.", err);
-    showStatusMessage("Merge folders failed.");
+    showStatusMessage("Couldn't finish the merge. Check the Sets in Finder before trying again.");
     return false;
   } finally {
     RENAME_BUSY = false;
@@ -1314,7 +1314,7 @@ function updateFileRecordsForFileMoves(oldDirPath, newDirPath, fileIds) {
 
 async function looseSetMergeSelectedFiles() {
   if (!WS.meta.fsRootHandle) {
-    showStatusMessage("Loose Set Merge requires a writable folder.");
+    showStatusMessage("Can't merge right now: the library isn't open. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
   const records = getSelectedFileRecordsInCurrentView();
@@ -1333,7 +1333,7 @@ async function looseSetMergeSelectedFiles() {
   const folderNameRaw = chooseLooseSetFolderNameFromRecords(records);
   const folderName = normalizeFolderNameInput(folderNameRaw);
   if (!isValidFolderName(folderName)) {
-    showStatusMessage("Invalid folder name.");
+    showStatusMessage("That name can't be used for a folder. Try one without a slash or colon.");
     return false;
   }
 
@@ -1343,7 +1343,7 @@ async function looseSetMergeSelectedFiles() {
     parentHandle = await getDirectoryHandleForPath(rootHandle, parentPath);
   } catch {}
   if (!parentHandle) {
-    showStatusMessage("Folder handle unavailable.");
+    showStatusMessage("Couldn't reach that folder on disk. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
 
@@ -1383,7 +1383,7 @@ async function looseSetMergeSelectedFiles() {
     break;
   }
   if (!tmpName) {
-    showStatusMessage("Failed to create temporary folder.");
+    showStatusMessage("Couldn't merge: a working folder couldn't be made. Nothing was moved.");
     return false;
   }
 
@@ -1394,7 +1394,7 @@ async function looseSetMergeSelectedFiles() {
     });
   } catch {}
   if (!tmpHandle) {
-    showStatusMessage("Failed to create temporary folder.");
+    showStatusMessage("Couldn't merge: a working folder couldn't be made. Nothing was moved.");
     return false;
   }
 
@@ -1405,7 +1405,7 @@ async function looseSetMergeSelectedFiles() {
       rec.name,
     );
     if (!ok) {
-      showStatusMessage(`Move failed for ${rec.name || "file"}.`);
+      showStatusMessage(`Couldn't move ${rec.name || "a file"}. The merge stopped there; check the Sets in Finder.`);
       return false;
     }
   }
@@ -1414,7 +1414,7 @@ async function looseSetMergeSelectedFiles() {
   try {
     await renameDirectoryOnDisk(tmpPath, folderName);
   } catch {
-    showStatusMessage("Failed to rename folder.");
+    showStatusMessage("Couldn't rename the folder. Check that no other app is using it.");
     return false;
   }
 

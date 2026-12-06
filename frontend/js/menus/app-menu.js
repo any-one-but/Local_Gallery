@@ -148,7 +148,7 @@ function buildAppMenuItems() {
       ),
       // Always last.
       appMenuChoiceButton(
-        "Refresh App",
+        "Refresh app",
         () => handleExtrasKeybindAction("refreshWorkspace"),
         null,
         true,

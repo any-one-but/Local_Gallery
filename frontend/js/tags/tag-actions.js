@@ -82,7 +82,7 @@ function beginGalleryAssignmentForEntries(entries, preferPane = "directories") {
     .map(galleryTargetForTagEntry)
     .filter(Boolean);
   if (!targets.length) {
-    showStatusMessage("No tags or albums selected.");
+    showStatusMessage("No Tags selected.");
     return false;
   }
   startBulkGallerying(targets, preferPane);
@@ -1051,7 +1051,7 @@ async function handleTagMenuAction(action) {
       changed = metaSetMemberAlbumTargetsForGallery(galleryName, next);
     }
     if (!changed) {
-      showStatusMessage("No galleries updated.");
+      showStatusMessage("Nothing changed.");
       return;
     }
     metaScheduleSave();
@@ -1087,7 +1087,7 @@ async function handleTagMenuAction(action) {
       if (!confirmed) return;
       const changed = deleteGalleryByName(gallery);
       if (!changed) {
-        showStatusMessage("No galleries updated.");
+        showStatusMessage("Nothing changed.");
         return;
       }
       metaScheduleSave();
@@ -1103,7 +1103,7 @@ async function handleTagMenuAction(action) {
       if (!confirmed) return;
       const result = deleteTagAlbumByName(album, ctx.originPath);
       if (!result.changed) {
-        showStatusMessage("No albums updated.");
+        showStatusMessage("Nothing changed.");
         return;
       }
       metaScheduleSave();

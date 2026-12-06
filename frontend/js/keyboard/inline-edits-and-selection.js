@@ -187,7 +187,7 @@ function startPreviewFolderRenameEdit(path) {
   const p = String(path || "");
   if (!p) return false;
   if (!WS.meta.fsRootHandle) {
-    showStatusMessage("Rename requires a writable folder.");
+    showStatusMessage("Can't rename right now: the library isn't open. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
   clearBulkTagPlaceholder();
@@ -218,7 +218,7 @@ function startPreviewFileRenameEdit(fileId) {
   const rec = WS.fileById.get(id);
   if (!rec) return false;
   if (!WS.meta.fsRootHandle) {
-    showStatusMessage("Renaming files requires a writable folder.");
+    showStatusMessage("Can't rename right now: the library isn't open. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
   clearBulkTagPlaceholder();
@@ -454,7 +454,7 @@ async function deleteSelectedTagAlbumEntries(entries, usedBulk = false, opts = {
   }
 
   if (!byTag.size && !albums.length && !galleries.length) {
-    showStatusMessage("No tags, albums, or galleries selected.");
+    showStatusMessage("No Tags selected.");
     return false;
   }
 
@@ -746,7 +746,7 @@ function startFolderRenameSelection() {
   const dirNode = WS.dirByPath.get(path);
   if (!dirNode) return false;
   if (!WS.meta.fsRootHandle) {
-    showStatusMessage("Rename requires a writable folder.");
+    showStatusMessage("Can't rename right now: the library isn't open. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
 
@@ -780,7 +780,7 @@ function startFileRenameSelection() {
   const rec = WS.fileById.get(id);
   if (!rec) return false;
   if (!WS.meta.fsRootHandle) {
-    showStatusMessage("Renaming files requires a writable folder.");
+    showStatusMessage("Can't rename right now: the library isn't open. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
 

@@ -409,7 +409,7 @@ reimplementation that could drift.
 
 Menu order is fixed: title, `Jump to...` **always first**, `Basics`, Filters,
 Appearance, Thumbnails, Display names, Music, History, Controls, Lock, Experimental,
-the two exports, Refresh App **always last**. Thumbnails and Display names
+the two exports, Refresh app **always last**. Thumbnails and Display names
 were inside Appearance until 2026-10-23.
 Each of those top-level rows carries a lucide icon left of its name, attached
 in one place by `withAppMenuSectionIcon` from `APP_MENU_SECTION_ICON_KEYS`
@@ -2120,6 +2120,14 @@ remembered. **Pure** (High contrast) is not a hue and is written directly: the t
 (`uiPureTintVars`: page, surfaces and glass at pure black in dark -- OLED --
 and pure white in light, raised surfaces one small step off the page) and the
 highlight (white in dark, black in light, text on it the opposite).
+
+**How long a message stays** depends on its length
+(`statusMessageDurationMs`): 1.2s for a short one (a volume step, so held keys
+don't stack them), about 60ms more per character past 24, up to 6s. Write a
+message the way the rest are written: what happened in the library's words,
+then what to do about it ("Can't rename right now: the library isn't open.
+Refresh the app (Tab menu, last row) and try again."). Never the browser-era
+wording ("requires a writable folder", "handle unavailable").
 
 **Disable messages is unexposed** (`MUTE_MESSAGES_EXPOSED = false`): its Basics
 row is not built, the `toggleMuteMessages` action does nothing, and

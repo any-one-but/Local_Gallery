@@ -103,7 +103,7 @@ async function navigateToDirectory(node) {
   if (WS.catalog && WS.catalog.enabled && node.loadState !== "loaded") {
     const loaded = await ensureDirectoryHydratedForOpen(node, { label: "Opening folder..." });
     if (!loaded) {
-      showStatusMessage("Could not load that folder.");
+      showStatusMessage("Couldn't open that folder. It may have been moved or renamed in Finder. Refresh the app (Tab menu, last row) and try again.");
       return;
     }
   }
@@ -206,7 +206,7 @@ function navigateFromPreviewFolderCard(node) {
   }
   navigateToDirectory(node).catch((error) => {
     console.error("Preview folder open failed.", error);
-    showStatusMessage("Could not open that folder.");
+    showStatusMessage("Couldn't open that folder. It may have been moved or renamed in Finder. Refresh the app (Tab menu, last row) and try again.");
   });
 }
 

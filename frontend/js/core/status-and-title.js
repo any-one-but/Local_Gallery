@@ -38,6 +38,15 @@ function hideStatusMessages() {
   statusMessageEl.textContent = "";
 }
 
+// How long a message stays up: short ones (a volume step, "Rename
+// complete.") go in 1.2s as before so held keys don't pile them up; longer
+// ones stay long enough to be read, about 60ms a character past the first
+// 24, up to 6s.
+function statusMessageDurationMs(text) {
+  const len = String(text || "").trim().length;
+  return Math.max(1200, Math.min(6000, 1200 + (len - 24) * 60));
+}
+
 function showMainStatusMessage(text, options = null) {
   const force = !!(options && options.force);
   if (!force && muteMessagesEnabled()) return;
@@ -49,7 +58,7 @@ function showMainStatusMessage(text, options = null) {
   }
   MAIN_STATUS_TIMEOUT = setTimeout(() => {
     mainStatusMessageEl.classList.remove("visible");
-  }, 1200);
+  }, statusMessageDurationMs(text));
 }
 
 function normalizeNotificationSourceId(sourceId) {
@@ -172,7 +181,7 @@ function showStatusMessage(text, sourceId = "", options = null) {
     }
     WS.view.statusTimeout = setTimeout(() => {
       statusMessageEl.classList.remove("visible");
-    }, 1200);
+    }, statusMessageDurationMs(text));
     return;
   }
   showMainStatusMessage(text, options);

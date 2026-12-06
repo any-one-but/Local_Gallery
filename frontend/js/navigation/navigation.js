@@ -245,7 +245,7 @@ function enterSelectedDirectory() {
       .catch((error) => {
         console.error("Lazy folder open failed.", error);
         hideBlockingLoaderOverlay();
-        showStatusMessage("Could not load that folder.");
+        showStatusMessage("Couldn't open that folder. It may have been moved or renamed in Finder. Refresh the app (Tab menu, last row) and try again.");
       });
     return;
   }
@@ -519,7 +519,7 @@ function leaveToUnlistedFolder(node, leftDir = null) {
           renderPreviewPane(false, true);
           updatePreviewSelectionClasses();
         })
-        .catch(() => showStatusMessage("Could not open that folder."));
+        .catch(() => showStatusMessage("Couldn't open that folder. It may have been moved or renamed in Finder. Refresh the app (Tab menu, last row) and try again."));
     }
     return true;
   }

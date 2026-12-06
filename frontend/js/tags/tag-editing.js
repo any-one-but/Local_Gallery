@@ -498,7 +498,7 @@ function commitTagEntryRename(inputEl) {
       added,
     );
     if (!changed) {
-      showStatusMessage("No galleries updated.");
+      showStatusMessage("Nothing changed.");
       renderDirectoriesPane(true);
       renderPreviewPane(false, true);
       syncButtons();
@@ -634,7 +634,7 @@ function commitTagEntryRename(inputEl) {
     } else if (state.placeholderType === "albumTag") {
       const changed = addUserTagsToAlbumsBulk(state.albumTargets, [desired]);
       if (!changed) {
-        showStatusMessage("No albums updated.");
+        showStatusMessage("Nothing changed.");
         renderDirectoriesPane(true);
         renderPreviewPane(false, true);
         syncButtons();
@@ -652,7 +652,7 @@ function commitTagEntryRename(inputEl) {
     } else if (state.placeholderType === "galleryTag") {
       const changed = addUserTagsToGalleryBulk(state.galleries, [desired]);
       if (!changed) {
-        showStatusMessage("No galleries updated.");
+        showStatusMessage("Nothing changed.");
         renderDirectoriesPane(true);
         renderPreviewPane(false, true);
         syncButtons();
@@ -661,7 +661,7 @@ function commitTagEntryRename(inputEl) {
     } else if (state.placeholderType === "galleryAlbum") {
       const changed = assignAlbumForGalleriesBulk(state.galleries, desired);
       if (!changed) {
-        showStatusMessage("No galleries updated.");
+        showStatusMessage("Nothing changed.");
         renderDirectoriesPane(true);
         renderPreviewPane(false, true);
         syncButtons();
@@ -1290,7 +1290,7 @@ async function rebuildWorkspaceAfterStorageStateChange() {
       preserveView: true,
     });
   }
-  showStatusMessage("Reload the current folder to apply storage changes.");
+  showStatusMessage("Refresh the app (Tab menu, last row) to see the Storage change.");
   return false;
 }
 

@@ -71,7 +71,7 @@ function startGrabReorder() {
   }
   GRAB_REORDER_STATE = { fileId, dirPath: String(dirNode.path || "") };
   markGrabbedPreviewCard();
-  showStatusMessage("Grabbed — selection keys move it, grab key or Esc sets it down.");
+  showStatusMessage("Grabbed. Move it with the selection keys, then press the grab key or Esc to set it down.");
   return true;
 }
 

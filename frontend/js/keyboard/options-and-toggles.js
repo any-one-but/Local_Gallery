@@ -354,7 +354,7 @@ function toggleEmbeddedSiteWindowKeybindAction(actionId, command, name) {
       if (!visible) showStatusMessage(`${name} closed.`);
     })
     .catch((err) => {
-      showStatusMessage(`${name} failed: ${err}`);
+      showStatusMessage(`Couldn't open ${name}: ${err}`);
     });
   return true;
 }
@@ -394,7 +394,7 @@ function toggleVariationsWindowKeybindAction() {
 
 function refreshWorkspaceKeybindAction() {
   if (!WS.meta || !WS.meta.fsRootHandle) {
-    showStatusMessage("Refresh requires a writable folder.");
+    showStatusMessage("Can't refresh: the library isn't open. Restart the app.");
     return false;
   }
   if (WORKSPACE_REFRESH_IN_FLIGHT) {
@@ -402,13 +402,13 @@ function refreshWorkspaceKeybindAction() {
     return true;
   }
   WORKSPACE_REFRESH_IN_FLIGHT = true;
-  showStatusMessage("Refreshing workspace...");
+  showStatusMessage("Refreshing…");
   (async () => {
     try {
       await refreshWorkspaceFromRootHandle();
       showStatusMessage("Refresh complete.");
     } catch {
-      showStatusMessage("Refresh failed.");
+      showStatusMessage("Couldn't refresh. Try again, or restart the app.");
     } finally {
       WORKSPACE_REFRESH_IN_FLIGHT = false;
     }

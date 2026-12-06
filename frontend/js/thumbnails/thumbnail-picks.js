@@ -72,14 +72,14 @@ function setFolderThumbnailTargetFromRecord(rec, targetPath) {
   if (!normalizedPath) return setRootThumbnailFromRecord(rec);
   const folderNode = WS.dirByPath.get(normalizedPath);
   if (!folderNode) {
-    showStatusMessage("Target folder is unavailable.");
+    showStatusMessage("Couldn't find the folder to move it into. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
   const relPath =
     altCanonicalThumbKeyForRecord(rec) ||
     normalizeWorkspaceRelPath(rec && rec.relPath);
   if (!relPath) {
-    showStatusMessage("Selected file is unavailable.");
+    showStatusMessage("That file can't be found any more. It may have been moved in Finder.");
     return false;
   }
   const changed = metaSetFolderThumbnailPreset(normalizedPath, relPath);
@@ -95,7 +95,7 @@ function setFolderThumbnailTargetFromRecord(rec, targetPath) {
 function setParentThumbnailFromRecord(rec) {
   const targetNode = findNearestPresettableParentForRecord(rec);
   if (!targetNode) {
-    showStatusMessage("No eligible parent folder found.");
+    showStatusMessage("There's no folder above this one to use.");
     return false;
   }
   return setFolderThumbnailTargetFromRecord(rec, String(targetNode.path || ""));
@@ -104,7 +104,7 @@ function setParentThumbnailFromRecord(rec) {
 function setFolderThumbnailFromRecord(rec) {
   const folderPath = String(rec && rec.dirPath || "");
   if (!folderPath || !WS.dirByPath.has(folderPath)) {
-    showStatusMessage("Selected file has no target folder.");
+    showStatusMessage("Couldn't tell which folder that file belongs to.");
     return false;
   }
   return setFolderThumbnailTargetFromRecord(rec, folderPath);
@@ -112,12 +112,12 @@ function setFolderThumbnailFromRecord(rec) {
 
 function setRootThumbnailFromRecord(rec) {
   if (!WS.root) {
-    showStatusMessage("No root folder is available.");
+    showStatusMessage("The library isn't open. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
   const relPath = normalizeWorkspaceRelPath(rec && rec.relPath || "");
   if (!relPath) {
-    showStatusMessage("Selected file is unavailable.");
+    showStatusMessage("That file can't be found any more. It may have been moved in Finder.");
     return false;
   }
   const changed = metaSetTagThumbnailPresetByKey(rootThumbnailKey(), relPath);
@@ -509,12 +509,12 @@ function parseTagThumbnailAction(action) {
 function setTagThumbnailFromRecordByKey(rec, tagKey) {
   const key = String(tagKey || "");
   if (!rec || !key) {
-    showStatusMessage("Selected file is unavailable.");
+    showStatusMessage("That file can't be found any more. It may have been moved in Finder.");
     return false;
   }
   const relPath = normalizeWorkspaceRelPath(rec.relPath || "");
   if (!relPath) {
-    showStatusMessage("Selected file is unavailable.");
+    showStatusMessage("That file can't be found any more. It may have been moved in Finder.");
     return false;
   }
   const changed = metaSetTagThumbnailPresetByKey(key, relPath);
@@ -612,12 +612,12 @@ function setRandomFolderThumbnailForNode(dirNode) {
   if (!dirNode) return false;
   const rec = randomThumbnailCandidateForDirNode(dirNode);
   if (!rec) {
-    showStatusMessage("No recursive file found for thumbnail.");
+    showStatusMessage("Nothing inside has a picture to use as the thumbnail.");
     return false;
   }
   const relPath = normalizeWorkspaceRelPath(rec.relPath || "");
   if (!relPath) {
-    showStatusMessage("Selected thumbnail source is unavailable.");
+    showStatusMessage("The picture used for that thumbnail can't be found any more.");
     return false;
   }
   const dirPath = String(dirNode.path || "");
@@ -643,12 +643,12 @@ function setRandomTagThumbnailForEntry(entry) {
   if (!key) return false;
   const rec = randomThumbnailCandidateForTagEntry(entry);
   if (!rec) {
-    showStatusMessage("No recursive file found for thumbnail.");
+    showStatusMessage("Nothing inside has a picture to use as the thumbnail.");
     return false;
   }
   const relPath = normalizeWorkspaceRelPath(rec.relPath || "");
   if (!relPath) {
-    showStatusMessage("Selected thumbnail source is unavailable.");
+    showStatusMessage("The picture used for that thumbnail can't be found any more.");
     return false;
   }
   const changed = metaSetTagThumbnailPresetByKey(key, relPath);

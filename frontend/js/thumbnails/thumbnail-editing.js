@@ -341,7 +341,7 @@ function nudgeSelectedThumbnailViewport(dx, dy, opts = null) {
   const rec = getSelectedEditableThumbnailSourceRecord();
   if (!rec) {
     if (!options.quietNoTarget)
-      showStatusMessage("Selected item has no editable thumbnail source.");
+      showStatusMessage("This item has no picture whose thumbnail can be edited.");
     return false;
   }
   const stepX = Number(dx) || 0;
@@ -367,7 +367,7 @@ function zoomSelectedThumbnailViewport(delta, opts = null) {
   const rec = getSelectedEditableThumbnailSourceRecord();
   if (!rec) {
     if (!options.quietNoTarget)
-      showStatusMessage("Selected item has no editable thumbnail source.");
+      showStatusMessage("This item has no picture whose thumbnail can be edited.");
     return false;
   }
   const step = Number(delta) || 0;

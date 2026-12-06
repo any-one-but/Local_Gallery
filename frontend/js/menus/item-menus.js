@@ -466,7 +466,7 @@ async function runFolderActionFromMenu(action, dirNode, options = {}) {
   }
   if (action === "rename") {
     if (!WS.meta.fsRootHandle) {
-      showStatusMessage("Rename requires a writable folder.");
+      showStatusMessage("Can't rename right now: the library isn't open. Refresh the app (Tab menu, last row) and try again.");
       return true;
     }
     RENAME_EDIT_PATH = p;

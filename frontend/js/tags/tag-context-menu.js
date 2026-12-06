@@ -391,7 +391,7 @@ async function addContentToDirectoryViaPicker(dirNode, pickKind = "files") {
   }
   const destAbs = resolveAbsoluteImportDirectoryPath(dirNode);
   if (!destAbs) {
-    showStatusMessage("Could not resolve the destination folder.");
+    showStatusMessage("Couldn't find the folder to move it into. Refresh the app (Tab menu, last row) and try again.");
     return false;
   }
   // Native dialogs can't offer files and folders in a single panel, so the
@@ -418,7 +418,7 @@ async function addContentToDirectoryViaPicker(dirNode, pickKind = "files") {
     });
   } catch {
     hideBusyOverlay();
-    showStatusMessage("Add content failed.");
+    showStatusMessage("Couldn't add that. Nothing was changed.");
     return false;
   }
   try {
