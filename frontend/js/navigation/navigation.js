@@ -243,7 +243,7 @@ function enterSelectedDirectory() {
     }
   }
   if (entry.kind === "dir" && isStorageStubDirNode(entry.node)) {
-    showStatusMessage("Storage folders cannot be opened until you remove them from storage.");
+    showStatusMessage(STORED_FOLDER_OPEN_MESSAGE);
     return;
   }
   if (

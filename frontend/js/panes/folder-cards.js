@@ -115,22 +115,44 @@ function makeFolderPreviewCard(dirNode, sizeMemo = null, displayPosition = null)
     card.dataset.previewItemKind = "dir";
     card.dataset.previewThumbKind = folderThumbnailKindForNode(dirNode);
     card.__previewOpenAction = () => {
-      showStatusMessage("Storage folders cannot be opened until you remove them from storage.");
+      showStatusMessage(STORED_FOLDER_OPEN_MESSAGE);
     };
-    // The one thing loaded for a stored folder is its picture; until it
-    // arrives (or if there is none) the slot shows the storage icon.
+    // Laid out like any folder card in the same thumbnail mode, so a Stored
+    // folder looks the way it does when it is not Stored.
+    const stubThumbMode = folderPreviewThumbMode();
+    const stubAspectMode = stubThumbMode === "aspect";
+    const stubContainMode =
+      stubAspectMode ||
+      stubThumbMode === "contain" ||
+      stubThumbMode === "contain-no-name";
+    const stubOverlayMode =
+      stubAspectMode ||
+      stubThumbMode === "cover" ||
+      stubThumbMode === "cover-no-name";
+    card.dataset.thumbMode = stubThumbMode;
+    if (stubOverlayMode) card.classList.add("folderThumbCoverCard");
+    if (stubContainMode) {
+      card.classList.add("fitInsideCard");
+      card.dataset.aspect = "1";
+    }
+    if (stubAspectMode) card.classList.add("previewNaturalCard");
+    // The one thing loaded for a stored folder is its picture: the file its
+    // card showed when it was Stored. Until it arrives (or if there is none)
+    // the slot shows the folder icon.
     const thumbSlot = document.createElement("div");
     thumbSlot.className = "folderThumb folderThumbFallback";
-    setAppIcon(thumbSlot, "storage");
+    setAppIcon(thumbSlot, "folder");
     card.appendChild(thumbSlot);
-    card.classList.add("folderThumbCoverCard");
-    card.dataset.thumbMode = "cover";
     mountStorageStubThumb(card, thumbSlot, p, nm);
     const meta = document.createElement("div");
-    meta.className = "metaBlock compact thumbOverlayMeta";
-    forcePreviewPaneThumbTitleBar(meta);
+    meta.className = stubOverlayMode
+      ? "metaBlock compact thumbOverlayMeta"
+      : "metaBlock compact";
+    if (stubOverlayMode) forcePreviewPaneThumbTitleBar(meta);
     const top = document.createElement("div");
-    top.className = "topLine thumbOverlayTopLine";
+    top.className = stubOverlayMode
+      ? "topLine thumbOverlayTopLine"
+      : "topLine";
     const name = document.createElement("div");
     name.className = "name";
     name.style.whiteSpace = "normal";
@@ -138,7 +160,10 @@ function makeFolderPreviewCard(dirNode, sizeMemo = null, displayPosition = null)
     name.style.textOverflow = "clip";
     name.style.overflowWrap = "anywhere";
     name.style.wordBreak = "break-word";
-    setThumbnailTitle(name, "storage", nm);
+    setThumbnailTitle(name, "folder", nm, {
+      hidden: metaHasHidden(p),
+      stored: true,
+    });
     name.title = nm;
     top.appendChild(name);
     const menuWrap = document.createElement("div");

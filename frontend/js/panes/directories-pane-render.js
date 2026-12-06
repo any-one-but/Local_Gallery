@@ -560,14 +560,18 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
           shouldUseLightweightTagAlbumThumbnailsForNode(entry.node);
         row.dataset.bulkAnchor = `dir:${p}`;
         const isFavorite = !isStorageGhost && metaHasFavorite(p);
-        const isHidden = !isStorageGhost && metaHasHidden(p);
+        const isHidden = metaHasHidden(p);
         rowIconHidden = isHidden;
         const sel = canBulk && WS.view.bulkTagSelectedPaths.has(p);
         if (sel) row.classList.add("bulkSelected");
         const canRename = !!WS.meta.fsRootHandle && !isStorageGhost;
         const canResetOrder = !!entry.node?.preserveOrder && !isStorageGhost;
         const dirIconKey = iconKeyForDirNode(entry.node);
-        iconHtml = itemTypeIconHtml(dirIconKey, isHidden);
+        iconHtml = itemTypeIconHtml(
+          dirIconKey,
+          isHidden,
+          isStorageGhost ? "storage" : "",
+        );
         name = prefixDisplayLabelWithPosition(
           dirUiLabel(entry.node),
           navDisplayPositions.dirPositions.get(String(p || "")),

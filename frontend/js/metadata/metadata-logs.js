@@ -236,6 +236,17 @@ function metaApplyTagsLog(log) {
     WS.meta.hiddenTagKeys.add(tagKey);
   }
 
+  WS.meta.storedThumbByPath.clear();
+  const storedThumbByPath =
+    log.storedThumbByPath && typeof log.storedThumbByPath === "object"
+      ? log.storedThumbByPath
+      : {};
+  for (const rawPath of Object.keys(storedThumbByPath)) {
+    const path = normalizeDirPathValue(rawPath);
+    const relPath = normalizeWorkspaceRelPath(storedThumbByPath[rawPath]);
+    if (path && relPath) WS.meta.storedThumbByPath.set(path, relPath);
+  }
+
   WS.meta.folderMediaFilterByPath.clear();
   const folderMediaFilterByPath =
     log.folderMediaFilterByPath && typeof log.folderMediaFilterByPath === "object"
@@ -688,6 +699,16 @@ function metaMakeTagsDocObject() {
       tagMediaFilterByKey[tagKey] = filterValue.slice();
     }
   }
+  // The file each Stored folder's card showed when it was stored.
+  const storedThumbByPath = {};
+  if (WS.meta && WS.meta.storedThumbByPath instanceof Map) {
+    for (const [pathRaw, relPathRaw] of WS.meta.storedThumbByPath.entries()) {
+      const path = normalizeDirPathValue(pathRaw);
+      const relPath = normalizeWorkspaceRelPath(relPathRaw);
+      if (!path || !relPath || !metaHasStorage(path)) continue;
+      storedThumbByPath[path] = relPath;
+    }
+  }
   const tagParents = {};
   if (WS.meta && WS.meta.tagParents instanceof Map) {
     for (const [child, parents] of WS.meta.tagParents.entries()) {
@@ -729,6 +750,7 @@ function metaMakeTagsDocObject() {
     hiddenTagByKey,
     folderMediaFilterByPath,
     tagMediaFilterByKey,
+    storedThumbByPath,
     tagParents,
     exclusiveTags,
     useAnywhereTags,

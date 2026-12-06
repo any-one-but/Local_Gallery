@@ -323,7 +323,7 @@ function buildFolderActionMenuDom(
   if (folderOptionsSubmenu) menuEl.appendChild(folderOptionsSubmenu);
   if (!state.canRemoveFromStorage)
     menuEl.appendChild(
-      makeBtn("Send to storage", "send-to-storage", !state.canSendToStorage),
+      makeBtn("Store", "send-to-storage", !state.canSendToStorage),
     );
   if (state.canRemoveFromAlbum)
     menuEl.appendChild(makeBtn("Remove from album", "remove-from-album"));
@@ -372,7 +372,7 @@ async function runFolderActionFromMenu(action, dirNode, options = {}) {
   if (action === "send-to-storage") {
     if (isRootNode || !p) return true;
     const name = node.name || "this folder";
-    if (!(await showAppMenuConfirm(`Move '${name}' to Storage?`, { danger: false })))
+    if (!(await showAppMenuConfirm(`Store '${name}'?`, { danger: false })))
       return true;
     await setStorageStateForFolderPaths([p], true);
     return true;

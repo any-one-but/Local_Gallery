@@ -858,6 +858,7 @@ function tagVisibleChildContextKey() {
   return [
     WS.view.hiddenMode ? "hidden-mode:1" : "hidden-mode:0",
     showHiddenFolderEnabled() ? "show-hidden:1" : "show-hidden:0",
+    showStoredFoldersEnabled() ? "show-stored:1" : "show-stored:0",
     isViewingTagFolder() && WS.view.tagFolderActiveMode === "hidden"
       ? "tag-hidden:1"
       : "tag-hidden:0",

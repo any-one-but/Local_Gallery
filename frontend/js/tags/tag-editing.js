@@ -1223,7 +1223,7 @@ async function setStorageStateForFolderPaths(paths, enable) {
   }
   if (enable && list.some((path) => isPathInsideInternalTrash(path))) {
     showStatusMessage(
-      "Items in Trash must be put back before they can be sent to Storage.",
+      "Items in Trash must be put back before they can be Stored.",
     );
     return false;
   }
@@ -1237,11 +1237,13 @@ async function setStorageStateForFolderPaths(paths, enable) {
     const next = enable
       ? [STORAGE_TAG].concat(tags.filter((t) => t !== STORAGE_TAG))
       : tags.filter((t) => t !== STORAGE_TAG);
+    if (enable) rememberStoredFolderThumb(path);
+    else WS.meta.storedThumbByPath.delete(path);
     if (metaSetTagsForPath(path, next)) changedCount++;
   }
   if (!changedCount) {
     showStatusMessage(
-      enable ? "Selected folders are already in storage." : "Selected folders are not in storage.",
+      enable ? "Already Stored." : "Not Stored.",
     );
     return true;
   }
@@ -1256,7 +1258,7 @@ async function setStorageStateForFolderPaths(paths, enable) {
     kickImageThumbsForPreview();
   }
   showStatusMessage(
-    `${enable ? "Sent" : "Removed"} ${changedCount} folder${changedCount === 1 ? "" : "s"} ${enable ? "to" : "from"} storage.`,
+    `${enable ? "Stored" : "Unstored"} ${changedCount} folder${changedCount === 1 ? "" : "s"}.`,
   );
   return true;
 }

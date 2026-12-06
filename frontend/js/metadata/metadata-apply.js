@@ -50,6 +50,17 @@ function metaApplyTagsDocLog(log) {
     WS.meta.hiddenTagKeys.add(key);
   }
 
+  WS.meta.storedThumbByPath.clear();
+  const storedThumbByPath =
+    log.storedThumbByPath && typeof log.storedThumbByPath === "object"
+      ? log.storedThumbByPath
+      : {};
+  for (const rawPath of Object.keys(storedThumbByPath)) {
+    const path = normalizeDirPathValue(rawPath);
+    const relPath = normalizeWorkspaceRelPath(storedThumbByPath[rawPath]);
+    if (path && relPath) WS.meta.storedThumbByPath.set(path, relPath);
+  }
+
   WS.meta.folderMediaFilterByPath.clear();
   const folderMediaFilterByPath =
     log.folderMediaFilterByPath && typeof log.folderMediaFilterByPath === "object"

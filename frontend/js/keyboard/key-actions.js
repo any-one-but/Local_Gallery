@@ -114,6 +114,21 @@ function handleExtrasKeybindAction(action) {
       showStatusMessage(`Reveal hidden items: ${next ? "On" : "Off"}`, "visibility-toggles");
       return true;
     }
+    case "toggleShowStoredFolders": {
+      const next = toggleOptionValue("showStoredFolders");
+      invalidateHiddenVisibilityState();
+      refreshLiveSettingsPaneFromKeyboardAction();
+      rebuildDirectoriesEntries();
+      if (!next) navigateOutOfStorageIfHidden();
+      preserveActivePreviewTargetDuringDirectoriesRefresh();
+      renderDirectoriesPane(true);
+      renderPreviewPane(false, true);
+      syncButtons();
+      kickVideoThumbsForPreview();
+      kickImageThumbsForPreview();
+      showStatusMessage(`Reveal stored items: ${next ? "On" : "Off"}`, "visibility-toggles");
+      return true;
+    }
     case "slideshow":
       return toggleSlideshow();
     case "toggleUtilityContainers": {

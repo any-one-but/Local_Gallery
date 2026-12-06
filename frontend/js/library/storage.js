@@ -1,5 +1,12 @@
-/* Storage
-   Stored folders, their stub nodes and the one picture loaded for each. */
+/* Stored
+   Stored folders, their stub nodes and the one picture loaded for each.
+
+   Stored is a state a folder is in, like Hidden, not a place it goes: the
+   folder keeps its place in the library, is left out of every scan, and is
+   listed in that place (as a stub) only while stored items are revealed
+   (showStoredFoldersEnabled). It cannot be opened until it is Unstored. */
+
+const STORED_FOLDER_OPEN_MESSAGE = "Unstore this folder before opening it.";
 
 function getStoredFolderPaths() {
   const out = [];
@@ -32,9 +39,71 @@ function getStoredFolderPaths() {
   return out;
 }
 
+// One stub per path for the workspace, so a stub listed in a grid is the same
+// object the next render lists (selection and focus hold on to it).
+const STORAGE_STUB_NODES = new Map();
+
 function makeStorageStubDirNode(path) {
   const normalizedPath = normalizeDirPathValue(path);
   if (!normalizedPath) return null;
+  const cached = STORAGE_STUB_NODES.get(normalizedPath);
+  if (cached) return cached;
+  const node = buildStorageStubDirNode(normalizedPath);
+  if (node) STORAGE_STUB_NODES.set(normalizedPath, node);
+  return node;
+}
+
+// The Stored folders that sit directly in dirNode, as stubs, while stored
+// items are revealed; none otherwise. A Stored folder inside another Stored
+// folder is never listed: its parent cannot be opened.
+function storedStubChildDirsForNode(dirNode) {
+  if (!dirNode || !showStoredFoldersEnabled()) return [];
+  if (isStorageStubDirNode(dirNode)) return [];
+  const parentPath = normalizeDirPathValue(dirNode.path || "");
+  if (isPathInsideInternalTrash(parentPath)) return [];
+  const paths = storedFolderPathsByParent().get(parentPath);
+  if (!paths) return [];
+  const out = [];
+  for (const path of paths) {
+    if (WS.dirByPath.has(path)) continue;
+    const node = makeStorageStubDirNode(path);
+    if (!node) continue;
+    // Point at the live parent, which a refresh replaces.
+    node.parent = dirNode;
+    out.push(node);
+  }
+  return out;
+}
+
+// Every folder listing asks for its Stored children, and a walk over the
+// library lists every folder, so the Stored paths are grouped by parent once
+// and reused until a tag changes (invalidateDirMetricsCaches bumps
+// NAV_ENTRY_RESTORE_REVISION) or the metadata is reloaded.
+let STORED_PATHS_BY_PARENT = null;
+let STORED_PATHS_BY_PARENT_KEY = "";
+
+function storedFolderPathsByParent() {
+  const key = [
+    String(NAV_ENTRY_RESTORE_REVISION || 0),
+    WS.meta && WS.meta.dirTags ? WS.meta.dirTags.size : 0,
+    WS.meta && WS.meta.pendingTagsByPath ? WS.meta.pendingTagsByPath.size : 0,
+    WS.dirByPath ? WS.dirByPath.size : 0,
+  ].join(":");
+  if (STORED_PATHS_BY_PARENT && STORED_PATHS_BY_PARENT_KEY === key)
+    return STORED_PATHS_BY_PARENT;
+  const byParent = new Map();
+  for (const path of getStoredFolderPaths()) {
+    const cut = path.lastIndexOf("/");
+    const parent = cut < 0 ? "" : path.slice(0, cut);
+    if (!byParent.has(parent)) byParent.set(parent, []);
+    byParent.get(parent).push(path);
+  }
+  STORED_PATHS_BY_PARENT = byParent;
+  STORED_PATHS_BY_PARENT_KEY = key;
+  return byParent;
+}
+
+function buildStorageStubDirNode(normalizedPath) {
   const parts = normalizedPath.split("/").filter(Boolean);
   const name = parts[parts.length - 1] || normalizedPath;
   const parentPath = parts.slice(0, -1).join("/");
@@ -90,6 +159,28 @@ function resetStorageStubThumbs() {
   });
   STORAGE_STUB_THUMB_BLOB_URLS.clear();
   STORAGE_STUB_THUMBS.clear();
+  STORAGE_STUB_NODES.clear();
+  STORED_PATHS_BY_PARENT = null;
+}
+
+// Remembers the file a folder's card shows at the moment it is Stored, so its
+// Stored card shows that same file, with the same crop, without loading the
+// folder. Called before the folder is dropped from the scan.
+function rememberStoredFolderThumb(path) {
+  const p = normalizeDirPathValue(path);
+  if (!p || !WS.meta || !(WS.meta.storedThumbByPath instanceof Map)) return;
+  WS.meta.storedThumbByPath.delete(p);
+  const node = WS.dirByPath.get(p);
+  if (!node) return;
+  let lead = null;
+  try {
+    lead = getDisplayLeadPreviewForDir(node, "preview-dir");
+  } catch {
+    lead = null;
+  }
+  const rec = lead && lead.record;
+  const relPath = rec ? normalizeWorkspaceRelPath(rec.relPath || "") : "";
+  if (relPath) WS.meta.storedThumbByPath.set(p, relPath);
 }
 
 function storageStubMediaType(name) {
@@ -162,7 +253,13 @@ async function resolveStorageStubThumb(path) {
       );
   if (pinned === FOLDER_THUMB_NONE_SENTINEL) return null;
   let entry = null;
-  if (pinned && pinned !== FOLDER_THUMB_ROTATE_SENTINEL)
+  // The file its card showed when it was Stored, when that was remembered.
+  const remembered =
+    WS.meta.storedThumbByPath instanceof Map
+      ? String(WS.meta.storedThumbByPath.get(path) || "")
+      : "";
+  if (remembered) entry = await storageStubPinnedMediaEntry(rootHandle, remembered);
+  if (!entry && pinned && pinned !== FOLDER_THUMB_ROTATE_SENTINEL)
     entry = await storageStubPinnedMediaEntry(rootHandle, pinned);
   if (!entry) {
     let dir = null;
@@ -242,7 +339,21 @@ function mountStorageStubThumb(card, slot, path, label) {
     }
     el.className = "folderThumb";
     el.draggable = false;
-    el.style.objectFit = "cover";
+    const mode = String(card.dataset.thumbMode || "cover");
+    const contain = mode === "contain" || mode === "contain-no-name";
+    el.style.objectFit = contain ? "contain" : "cover";
+    if (card.classList.contains("fitInsideCard")) {
+      const onSize = () => {
+        const w = Number(el.naturalWidth || el.videoWidth) || 0;
+        const h = Number(el.naturalHeight || el.videoHeight) || 0;
+        if (!(w > 0 && h > 0)) return;
+        card.dataset.aspect = String(normalizePreviewAspect(w / h, 1));
+        const grid = card.parentElement;
+        if (grid && grid.classList.contains("fitInsideJustified"))
+          requestAnimationFrame(() => applyFitInsideJustifiedLayout(grid));
+      };
+      el.addEventListener(thumb.kind === "video" ? "loadedmetadata" : "load", onSize);
+    }
     // The file's own crop and zoom, as on any other card.
     if (thumb.rec && applyFileThumbCropStyle(el, thumb.rec))
       attachFileThumbCropAspectReapply(el, thumb.rec);

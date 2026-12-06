@@ -359,7 +359,7 @@ function buildFolderAddToSubmenuHtml(state) {
   if (!state.isFavorite) items += button("Favorites", "favorite", restricted);
   if (!state.isHidden) items += button("Hidden", "hidden", restricted);
   if (!state.canRemoveFromStorage)
-    items += button("Storage", "send-to-storage", !state.canSendToStorage);
+    items += button("Store", "send-to-storage", !state.canSendToStorage);
   return buildDropdownMenuSubmenuHtml("Add To...", items);
 }
 

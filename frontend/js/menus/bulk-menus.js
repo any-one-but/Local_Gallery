@@ -95,7 +95,7 @@ function openPreviewBulkFolderActionMenu(paths, anchorPath, opts = {}) {
     }
     if (quarantineStoragePaths.size) {
       menu.appendChild(
-        makeBtn("Remove from Storage", async () => {
+        makeBtn("Unstore", async () => {
           await setStorageStateForFolderPaths(
             Array.from(quarantineStoragePaths),
             false,
@@ -147,12 +147,12 @@ function openPreviewBulkFolderActionMenu(paths, anchorPath, opts = {}) {
   menu.appendChild(folderOptionsSlot);
   if (!allStorage) {
     const sendToStorageButton = makeBtn(
-      "Send to storage",
+      "Store",
       async () => {
         const n = selectedPaths.length;
         if (
           !(await showAppMenuConfirm(
-            `Move ${n} item${n === 1 ? "" : "s"} to Storage?`,
+            `Store ${n} item${n === 1 ? "" : "s"}?`,
             { danger: false },
           ))
         )
@@ -449,7 +449,7 @@ function openPreviewBulkFileActionMenu(fileIds, anchorFileId, opts = {}) {
   }
   if (allStorage) {
     menu.appendChild(
-      makeBtn("Remove from Storage", async () => {
+      makeBtn("Unstore", async () => {
         await setStorageStateForFolderPaths(storagePaths, false);
         finalizeBulkSelectionAction();
       }),

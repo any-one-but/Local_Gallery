@@ -54,16 +54,6 @@ function getTagFolderEntriesForDir(dirNode, opts = null) {
         originPath,
       }
     : null;
-  if (dirNode === WS.root && showStorageFolderEnabled()) {
-    const stored = getAllStorageDirNodes();
-    entries.push({
-      kind: "tag",
-      label: STORAGE_UI_LABEL,
-      special: "storage",
-      count: stored.length,
-      originPath,
-    });
-  }
   if (showUntaggedFolderEnabled()) {
     const untaggedEntry = {
       kind: "tag",

@@ -344,7 +344,7 @@ function renderDirectoriesActionHeader() {
       }
       if (quarantineStoragePaths.size) {
         directoriesActionMenuEl.appendChild(
-          makeActionBtn("Remove from Storage", async () => {
+          makeActionBtn("Unstore", async () => {
             await setStorageStateForFolderPaths(
               Array.from(quarantineStoragePaths),
               false,

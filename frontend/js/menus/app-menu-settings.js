@@ -617,6 +617,11 @@ function buildAppMenuBasicsSubmenu() {
         showHiddenFolderEnabled(),
       ),
       appMenuChoiceButton(
+        "Stored",
+        () => handleExtrasKeybindAction("toggleShowStoredFolders"),
+        showStoredFoldersEnabled(),
+      ),
+      appMenuChoiceButton(
         "Utility containers",
         () => handleExtrasKeybindAction("toggleUtilityContainers"),
         showUtilityContainersEnabled(),

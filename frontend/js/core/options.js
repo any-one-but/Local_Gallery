@@ -992,6 +992,7 @@ function defaultOptions() {
     thumbnailSize: "medium",
     includeHiddenItemsInStats: false,
     showHiddenFolder: false,
+    showStoredFolders: false,
     showTrashFolder: true,
     showStorageFolder: true,
     storeImageFiles: false,
@@ -1446,6 +1447,10 @@ function normalizeOptions(o) {
         : typeof src.treatHiddenAsFolder === "boolean"
           ? src.treatHiddenAsFolder
           : d.showHiddenFolder,
+    showStoredFolders:
+      typeof src.showStoredFolders === "boolean"
+        ? src.showStoredFolders
+        : d.showStoredFolders,
     showTrashFolder:
       typeof src.showTrashFolder === "boolean"
         ? src.showTrashFolder
