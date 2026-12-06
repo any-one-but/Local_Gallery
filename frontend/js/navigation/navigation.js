@@ -529,40 +529,66 @@ function leaveToUnlistedFolder(node, leftDir = null) {
   return restoreViewerCloseState(state, { restorePreviewForAnyPane: true });
 }
 
-// The grid of the Exclusive Tag holding `node` (a card in the file pane's
-// current folder), with `node` selected. False when no such Tag is there.
+// The grid of the Exclusive Tag holding `node`, with `node` selected. False
+// when no Exclusive Tag holds it.
 function landInExclusiveTagHolding(node) {
-  const tagIdx = exclusiveTagEntryIndexHoldingDir(node);
-  if (tagIdx < 0) return false;
-  const state = makeLocationState({ kind: "tag", entry: WS.nav.entries[tagIdx] });
-  const key = `dir:${String(node.path)}`;
+  const path = String(node?.path || "");
+  const holder = path ? exclusiveTagShowing(path, "") : "";
+  return !!holder && landOnCardInTagView(holder, `dir:${path}`);
+}
+
+// The Exclusive Tag whose own grid shows a folder (`path`) or a Tag (`tag`),
+// or "". It is the Tag that holds it directly: a folder in a Tag inside Tag
+// storage is shown by that Tag, not by Tag storage.
+function exclusiveTagShowing(path, tag) {
+  const model = getTagModel();
+  if (path ? !model.exclusiveFolders.has(path) : !model.exclusiveChildTags.has(tag)) return "";
+  const exclusive = new Set(
+    WS.meta && WS.meta.exclusiveTags instanceof Set ? WS.meta.exclusiveTags : [],
+  );
+  exclusive.add(TAG_STORAGE_NAME);
+  for (const holder of exclusive) {
+    const held = path ? model.membersByTag.get(holder) : model.childrenByTag.get(holder);
+    if ((held || []).includes(path || tag)) return holder;
+  }
+  return "";
+}
+
+// Show a Tag's grid with the card `key` selected.
+function landOnCardInTagView(tag, key) {
+  const entry = {
+    kind: "tag",
+    tag,
+    label: tagDisplayName(tag),
+    originPath: String(tagPlacementPath(tag) || ""),
+  };
+  const state = makeLocationState({ kind: "tag", entry });
   state.pendingPreviewSelectionKey = key;
   state.previewSelectedKey = key;
   return restoreViewerCloseState(state, { restorePreviewForAnyPane: true });
 }
 
-// The parent's entry for the Exclusive Tag that holds `node`, directly or
-// through Tags it holds (Tag storage holds Tags), or -1.
-function exclusiveTagEntryIndexHoldingDir(node) {
-  const path = String(node?.path || "");
-  const model = getTagModel();
-  if (!path || !model.exclusiveFolders.has(path)) return -1;
-  const exclusive = new Set(
-    WS.meta && WS.meta.exclusiveTags instanceof Set ? WS.meta.exclusiveTags : [],
-  );
-  exclusive.add(TAG_STORAGE_NAME);
-  const holds = (tag, seen = new Set()) => {
-    if (!tag || seen.has(tag)) return false;
-    seen.add(tag);
-    if ((model.membersByTag.get(tag) || []).includes(path)) return exclusive.has(tag);
-    return (model.childrenByTag.get(tag) || []).some((t) => holds(t, seen));
-  };
-  for (let i = 0; i < WS.nav.entries.length; i++) {
-    const e = WS.nav.entries[i];
-    if (!e || e.kind !== "tag" || e.special || e.placeholder) continue;
-    if (holds(normalizeTag(e.tag || ""))) return i;
-  }
-  return -1;
+/* Leaving a Tag or special view that has no way back (a refresh or a rebuild
+   dropped it, or it was reached by a jump): step out to where its card is --
+   the grid of the Exclusive Tag that holds it (Tag storage), or the folder it
+   sits in -- with the card selected. Without this the leftover file-pane row
+   decided where you went, usually the first one: the Trash. */
+function leaveTagViewWithNoWayBack() {
+  const node = WS.preview && WS.preview.kind === "dir" ? WS.preview.dirNode : null;
+  if (!node || !node._skipTagFilters) return false;
+  if (Array.isArray(WS.view.tagNavStack) && WS.view.tagNavStack.length) return false;
+  const entry = tagEntryForPreviewPlaceholderNode(node);
+  const key = entryKeyForSelection(entry);
+  if (!entry || !key) return false;
+  const tag = entry.tag && !entry.special ? normalizeTag(entry.tag) : "";
+  const holder = tag ? exclusiveTagShowing("", tag) : "";
+  if (holder) return landOnCardInTagView(holder, key);
+  const base = WS.dirByPath.get(String(entry.originPath || "")) || WS.root;
+  const state =
+    base === WS.root ? makeRootLocationState() : makeLocationState({ kind: "dir", node: base });
+  state.pendingPreviewSelectionKey = key;
+  state.previewSelectedKey = key;
+  return restoreViewerCloseState(state, { restorePreviewForAnyPane: true });
 }
 
 function goDirHistory(delta) {

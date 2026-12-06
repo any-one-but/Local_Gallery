@@ -88,6 +88,9 @@ function navWatchReady() {
   return (
     !!WS.root &&
     !!LIBRARY_SETTINGS_LOADED &&
+    // A rebuild (refresh, Send to storage) holds the busy overlay while it
+    // tears the library down and puts you back: nothing in it is a jump.
+    !BUSY_OVERLAY_HOLD_COUNT &&
     !(typeof lockScreenIsOpen === "function" && lockScreenIsOpen())
   );
 }
@@ -335,6 +338,9 @@ function navWatchSlip(problem, pending, after) {
 }
 
 function navWatchSave(fileName, text) {
+  // A scripted test run (LG_DEV_SCRIPT) moves the screen with no keys; its
+  // slips are noise and must not land in Downloads.
+  if (window.__LG_DEV_SCRIPTED) return Promise.reject("scripted test run");
   const invoke = window.__TAURI__?.core?.invoke;
   if (typeof invoke !== "function") return Promise.reject("no app bridge");
   return invoke("write_download_file", {
@@ -348,6 +354,10 @@ function navWatchWrapCall(name) {
   if (typeof original !== "function" || original.__lgNavWatched) return;
   const wrapped = function (...args) {
     const result = original.apply(this, args);
+    // A rebuild putting you back where you were moves the screen on purpose:
+    // count it like a key, so the no-key check waits it out.
+    if (name === "resetWorkspace" || name === "restoreRefreshSelection")
+      NAV_WATCH.lastKeyAt = performance.now();
     try {
       let detail = "";
       if (name === "restoreViewerCloseState" && args[0]) {

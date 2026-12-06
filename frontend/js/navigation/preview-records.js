@@ -1014,14 +1014,16 @@ function makeTagPreviewNodeForContext(mode, tag, originPath, album = "") {
     kind: "tag",
     originPath: String(originPath || ""),
   };
-  if (mode === "favorites" || mode === "hidden" || mode === "untagged") {
+  if (mode === "favorites" || mode === "hidden" || mode === "untagged" || mode === "storage") {
     entry.special = mode;
     entry.label =
       mode === "favorites"
         ? "Favorites"
         : mode === "hidden"
           ? "Hidden"
-          : "Untagged";
+          : mode === "storage"
+            ? "Storage"
+            : "Untagged";
   } else if (mode === "album") {
     entry.album = String(album || "");
     entry.label = String(album || "") || "Album";

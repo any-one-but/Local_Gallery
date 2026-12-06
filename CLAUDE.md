@@ -696,6 +696,14 @@ after the key or at the next key, whichever is first:
 - **the place changing with no key** for 2.5s (`navWatchTick`, every 500ms;
   a slideshow, or a video moving on to a sibling Set, excepted).
 
+Nothing is judged while a rebuild holds the busy overlay
+(`BUSY_OVERLAY_HOLD_COUNT`: a refresh, Send to storage), and `resetWorkspace`
+/ `restoreRefreshSelection` count as a key, so a rebuild putting you back
+where you were is not "moved with no key" (most of the slips of 2026-11-05
+were that). A run with `LG_DEV_SCRIPT` sets `window.__LG_DEV_SCRIPTED` and
+writes no slips at all: test scripts move the screen with no keys, and their
+slips used to land in Jo's Downloads.
+
 Keys typed into fields, menus, Variations, the journal and the slideshow are
 not judged; folder steps and random jumps never are. The report is the slip,
 the exit's saved way back (`navWatchBridgeSummary`), a timeline of keys,
@@ -3285,8 +3293,9 @@ a folder without its Tag did the same (Jump to..., the root folder keys).
 
 `leaveDirectory` no longer falls back to the first entry. When the folder
 being left is not listed in its parent (`leaveToUnlistedFolder`), it goes
-through the Exclusive Tag card there that holds it, directly or through held
-Tags (`exclusiveTagEntryIndexHoldingDir`): the Tag's grid with the folder
+through the Exclusive Tag that holds it **directly** (`exclusiveTagShowing`;
+a Model in an Exclusive Tag inside Tag storage lands in that Tag, not in Tag
+storage, whose grid shows only Tags): the Tag's grid with the folder
 selected (`landInExclusiveTagHolding`), then, for a folder of folders, the
 folder opened from that grid (`navigateToDirectory`, so the way back is the
 Tag's), with the folder you came out of selected. A folder of files stays
@@ -3295,6 +3304,17 @@ file. Anything else unlisted is shown where it is (`makeLocationState`).
 At the root, leaving a Model's grid whose Model an Exclusive Tag holds lands
 on it in that Tag's grid instead of the root's first card. Checked with the
 test library both with quick navigation on and off.
+
+**A Tag or special view with no way back** (a refresh or a rebuild drops the
+bridge and the Tag stack; a jump never had one) is left by
+`leaveTagViewWithNoWayBack`, called by the leave key before `leaveDirectory`:
+to where its card is -- the grid of the Exclusive Tag that holds it (a Tag in
+Tag storage), else the folder it sits in -- with the card selected. Before
+(slip 2026-11-05), the file-pane row decided: after a refresh it is the first
+row, so leaving a Tag in Tag storage landed in the Trash. Both Tag-view
+helpers (`makeTagPreviewNodeForContext`, `tagEntryForPreviewPlaceholderNode`)
+know the Storage view, which a refresh used to bring back as a bogus view
+called "Tag" (`/@tag-tag`).
 
 ### Files reached without a dive (quick navigation's exit is always the same)
 

@@ -132,6 +132,7 @@ window.__TAURI__ = Object.freeze({
   const devScript = devMode() && process.env.LG_DEV_SCRIPT;
   if (devScript) {
     try {
+      parts.push(inlineScript("window.__LG_DEV_SCRIPTED = true;"));
       parts.push(inlineScript(fs.readFileSync(devScript, "utf8")));
     } catch (err) {
       console.error(`[lg] LG_DEV_SCRIPT unreadable: ${err.message}`);

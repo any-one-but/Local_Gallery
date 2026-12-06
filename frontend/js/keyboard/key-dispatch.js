@@ -408,6 +408,7 @@ function handlePreviewPaneAction(action, inFilePreview) {
         })
       )
         return true;
+      if (leaveTagViewWithNoWayBack()) return true;
       WS.view.pendingPreviewSelectionKey = entryKeyForSelection(
         WS.nav.entries[WS.nav.selectedIndex] || null,
       );

@@ -188,7 +188,7 @@ function tagEntryForPreviewPlaceholderNode(dirNode) {
     label: String(dirNode.name || "Tag"),
     originPath: String(dirNode._tagPreviewOriginPath || dirNode.parent?.path || ""),
   };
-  if (mode === "favorites" || mode === "hidden" || mode === "untagged") {
+  if (mode === "favorites" || mode === "hidden" || mode === "untagged" || mode === "storage") {
     entry.special = mode;
   } else if (mode === "album") {
     entry.album = String(dirNode._tagPreviewAlbum || dirNode.name || "");
