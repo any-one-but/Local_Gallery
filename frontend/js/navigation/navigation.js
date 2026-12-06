@@ -197,6 +197,18 @@ function renderSelectedFilePreviewBeforeDirectoryPreparation() {
 }
 
 function enterSelectedDirectory() {
+  // The open key on a file that is already open has nothing to open. It must
+  // not fall through to the clearing below: that dropped the saved way back,
+  // so the next exit from a file opened through a Tag or view left the view.
+  const pressed = WS.nav.entries[WS.nav.selectedIndex] || null;
+  if (
+    pressed &&
+    pressed.kind === "file" &&
+    WS.preview.kind === "file" &&
+    String(WS.preview.fileId || "") === String(pressed.id || "") &&
+    previewMediaIsOpen()
+  )
+    return;
   TAG_EDIT_PATH = null;
   clearBulkTagPlaceholder();
   FAST_NAV.mark();

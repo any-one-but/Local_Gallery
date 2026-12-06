@@ -3358,6 +3358,16 @@ Score changes (`applyScoreMutationRender`), folder rename, set merges and an
 ALT swap from a folder's own menu keep the location and at most re-select a
 card; `refreshWorkspaceFromRootHandle` carries the selected card across.
 
+**The open key on an open file does nothing.** `enterSelectedDirectory`
+returns first thing when the file pane's entry is the file already open. It
+used to run its clearing first, which dropped the saved way back, so the next
+exit from a file opened through a Tag or view (All Sets, Untagged, Favorites)
+landed in the Model instead of the view. Found by driving the real page
+headless: the page served over HTTP with the bridge and shims written into its
+head, `invoke` answered by `electron/commands.js` itself (with `electron`
+stubbed) over a throwaway library -- note that a `Buffer` answer must be sent
+as an array, or every file reads back empty.
+
 ### The card you left is the card selected (big grids and Tags)
 
 Two things broke "exit selects the item you came out of", both only in Tags:
