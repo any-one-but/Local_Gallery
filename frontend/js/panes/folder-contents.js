@@ -92,7 +92,7 @@ function renderFolderContents(
   }
 
   if (!hasContent) {
-    container.appendChild(makePreviewEmptyState("Empty folder", "folder"));
+    container.appendChild(makeFolderEmptyState(dirNode));
   }
 
   return {

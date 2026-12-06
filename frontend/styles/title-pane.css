@@ -202,6 +202,29 @@
   text-overflow: ellipsis;
 }
 
+/* The filter summary beside the counts (renderTitleFilterChips), written
+   like the counts: grey text, the same size. A container's own rules lead
+   with its name in the title colour, so they read as that container's. */
+#titleFilterChips {
+  /* Reads as the rest of the counts' line: it starts with its own " • ",
+     so the 8px gap #titleBtns puts between them is taken back. */
+  margin-left: -8px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color0-secondary);
+  font-size: 12px;
+  line-height: 1.35;
+  white-space: pre;
+}
+#titleFilterChips[hidden] {
+  display: none;
+}
+.titleFilterOverrideName {
+  color: var(--color0-primary);
+  font-weight: var(--weight-medium);
+}
+
 /* Open media is totally full screen: nothing else is drawn -- no title bar
    -- and its grid row goes to zero so the media takes the whole window. (Full
    screen media used to be an option; it is now simply how the app behaves.) */

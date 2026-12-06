@@ -742,7 +742,7 @@ function renderFilesGrid(
 
 // The pane's "nothing here" message: a large icon over a line of large
 // text, centred in the pane (`.previewEmptyState`).
-function makePreviewEmptyState(text, iconKey) {
+function makePreviewEmptyState(text, iconKey, detail = "") {
   const empty = document.createElement("div");
   empty.className = "previewEmptyState";
   const icon = document.createElement("div");
@@ -752,5 +752,36 @@ function makePreviewEmptyState(text, iconKey) {
   label.className = "previewEmptyStateText";
   label.textContent = String(text || "");
   empty.append(icon, label);
+  if (detail) {
+    const line = document.createElement("div");
+    line.className = "previewEmptyStateDetail";
+    line.textContent = String(detail);
+    empty.append(line);
+  }
   return empty;
+}
+
+/* What an empty grid says. A folder with nothing in it on disk is an "Empty
+   folder"; one whose contents are all being kept off the screen says so, and
+   names the filters that are on (the same list as the top bar's chips), so
+   it never reads as if the folder had been emptied. */
+function makeFolderEmptyState(dirNode) {
+  const realChildren =
+    dirNode &&
+    ((dirNode.childrenDirs || []).some((d) => d && !d.isMissingPlaceholder) ||
+      (dirNode.childrenFiles || []).some((r) => r && !r.isMissingPlaceholder));
+  if (!realChildren) return makePreviewEmptyState("Empty folder", "folder");
+  const lines = titleFilterSummaryLines();
+  if (lines.length) {
+    return makePreviewEmptyState(
+      "Nothing here matches your filters",
+      "luFileSearch",
+      `${lines.join(" \u00b7 ")}. Library-wide filters are in Basics; a container's own are in its Overrides.`,
+    );
+  }
+  return makePreviewEmptyState(
+    "Nothing to show here",
+    "folder",
+    "Everything in this folder is hidden, in Storage or the Trash, or held by an Exclusive Tag.",
+  );
 }

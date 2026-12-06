@@ -52,6 +52,15 @@
   letter-spacing: -0.01em;
 }
 
+/* The line under it saying why (makeFolderEmptyState): body size, close
+   under the headline rather than the full gap away. */
+.previewEmptyStateDetail {
+  max-width: 46ch;
+  margin-top: -12px;
+  font-size: var(--text-body);
+  line-height: 1.45;
+}
+
 #previewBody.preview-placeholder {
   padding: 0;
   display: block;

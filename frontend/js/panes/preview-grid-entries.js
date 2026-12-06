@@ -390,7 +390,19 @@ function renderPreviewSearchResults(container) {
   if (!dirs.length && !placeholderEntry) {
     container.innerHTML = "";
     container.appendChild(
-      makePreviewEmptyState("No matching folders", "luFileSearch"),
+      makePreviewEmptyState(
+        "No matching folders",
+        "luFileSearch",
+        (() => {
+          // Say which filters are on, since they can hide a match.
+          try {
+            const lines = titleFilterSummaryLines();
+            return lines.length ? `Filters on: ${lines.join(" \u00b7 ")}.` : "";
+          } catch {
+            return "";
+          }
+        })(),
+      ),
     );
     return { count: 0 };
   }

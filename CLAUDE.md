@@ -1972,6 +1972,13 @@ only for the stranded case. It is a backstop, not the fix — but "there is no w
 to make it go away" should not depend on having enumerated every way an edit can
 be stranded.
 
+**Naming fields are solid while you type** (2026-12-06, Jo): every rename
+field (folders, files, Tags), the new-tag card's field and the preset name
+fields are drawn on the theme's opaque `--tint-base` with `--color0-primary`
+text (end of `liquid-glass.css`), not on glass, so a bright picture behind a
+card cannot wash the name out. The fields exist only while a name is typed.
+The search field shares `.tagEditInput` and is excluded.
+
 ### Spellcheck
 
 **The document opts out and prose opts in.** `<html spellcheck="false">` on
@@ -2042,6 +2049,31 @@ styling, float tags and float utility containers. **Thumbnails** (which holds
 Icon placement and Score placement) and **Display names** are top-level menu
 entries of their own, right after it; Menu placement and Select Menu are in
 Experimental.
+
+**The filter summary** (2026-12-06): after the counts, the top bar says in
+the same grey text, each item after a " • " like the counts' own, what is
+narrowing or reordering the screen. First the
+library-wide filters that are on (media filter, the Basics score filters,
+Showing hidden, "Shuffled models, sets"), then **one group per container
+whose own rules apply where you are**, led by "<name> overrides:" in the
+title colour, the name written exactly as the path's last crumb writes it
+("Glamour overrides: sorted by Score, Videos only, Sets ≥ 2, Exclusive"),
+so a container's rule never reads as a library-wide filter. The containers
+are the Tags being looked through (innermost first) and then the folders from
+where you are up to the root ("Library"); for each kind of rule (sort, media
+type, filter preset, Set score, Model score) only the first container that
+sets it is listed, the one the app obeys. Exclusive is listed for every Tag in
+context that has it. Nothing is drawn at the defaults. `titleFilterSummary`
+is the one list; `updateTitleLabel` draws it (`renderTitleFilterChips`,
+skipped when unchanged). The empty grid reads it too (`makeFolderEmptyState`,
+via `titleFilterSummaryLines`): a folder with nothing on disk is "Empty
+folder"; one whose contents are all off the screen says "Nothing here matches
+your filters" and names them, or, with none on, that its contents are hidden,
+stored, trashed or held by an Exclusive Tag. A search with no results names
+them too. The counts of a Tag's own grid count its folders and,
+at any depth, those of the Tags it holds (`getActiveTagPreviewMetricNodes`);
+with nothing to count they read "Empty" -- they used to fall back to the
+place's trimmed name, which read as a stray word after the path. A new filter or override belongs in that list.
 
 **Top bar** (`showTopBar`, on by default; `topBarEnabled`,
 `applyTopBarFromOptions`) hides `#titlePane` everywhere with

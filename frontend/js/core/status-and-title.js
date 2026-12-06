@@ -579,6 +579,23 @@ function getActiveTagPreviewMetricNodes(previewDir) {
     }
     return out;
   }
+  // A Tag: its folders, and at any depth the folders of the Tags it holds, so
+  // a Tag of Tags is counted too. (Its preview node's own childrenDirs is
+  // often empty, which left the counts showing the Tag's short name instead.)
+  if (mode === "tag") {
+    const tag = normalizeTag(previewDir._tagPreviewTag || "");
+    if (tag) {
+      try {
+        const dirs = getThumbnailSourceDirsForTagEntry({
+          kind: "tag",
+          tag,
+          label: tag,
+          originPath: String(previewDir._tagPreviewOriginPath || ""),
+        });
+        if (dirs.length) return dirs;
+      } catch {}
+    }
+  }
   return Array.isArray(previewDir.childrenDirs) ? previewDir.childrenDirs : [];
 }
 
@@ -703,7 +720,9 @@ function getCurrentTitleInfoText() {
   const context = getPreviewTitleInfoContext();
   const title = String(context?.title || "—") || "—";
   const nodes = collectUniqueTitleMetricNodes(context?.nodes || []);
-  if (!nodes.length) return title;
+  // Nothing to count: say so in the counts' own words rather than repeating
+  // the place's (trimmed) name, which read as a stray word after the path.
+  if (!nodes.length) return WS.root ? "Empty" : title;
   const scoreSegment = formatTitlePaneScoreSegment(
     getTitlePaneScoreForNodes(nodes),
   );
@@ -753,6 +772,185 @@ function updateTitleLabel() {
     titleLabel.title = text;
   }
   if (titleInfo) titleInfo.textContent = getCurrentTitleInfoText();
+  renderTitleFilterChips();
+}
+
+/* The top bar's filter summary, written like the counts beside it (grey
+   text, " · " between items), so "where did that Set go?" or "why is this in
+   that order?" has an answer without opening the menu. Two parts:
+
+   - the library-wide filters that are on (the media filter, the Basics score
+     filters, Showing hidden, the random orders);
+   - the rules of the containers you are in or looking through, one group per
+     container, led by its name in the title colour ("Glamour: sorted by
+     Score · Videos only"), so a container's own rule is never mistaken for a
+     library-wide one.
+
+   For each kind of rule only the container in charge is listed -- the same
+   one the app obeys: a Tag being looked through first (innermost first), then
+   the nearest folder from where you are up to the root. Nothing is drawn at
+   the defaults. `titleFilterSummary` is the one list; the empty grid and an
+   empty search read it too. */
+function titleFilterSummary() {
+  const out = { globals: [], overrides: [] };
+  if (!WS.meta || !WS.meta.options) return out;
+  const mode = normalizeMediaFilterMode(WS.view && WS.view.filterMode);
+  if (mode !== "all")
+    out.globals.push(mode === "images" ? "Images only" : mode === "videos" ? "Videos only" : "Text only");
+  const setGlobal = globalMinScoreFilterValue("set");
+  const modelGlobal = globalMinScoreFilterValue("model");
+  if (setGlobal != null) out.globals.push(`Sets ≥ ${setGlobal}`);
+  if (modelGlobal != null) out.globals.push(`Models ≥ ${modelGlobal}`);
+  if (showHiddenFolderEnabled()) out.globals.push("Showing hidden");
+  const shuffled = ["models", "sets", "files"].filter((k) => randomOrderOn(k));
+  if (shuffled.length) out.globals.push(`Shuffled ${shuffled.join(", ")}`);
+
+  // The containers in context, innermost first: Tags, then folders upward.
+  let node = null;
+  try {
+    node = previewLocationDirNode();
+  } catch {
+    node = null;
+  }
+  const here = node && typeof node.path === "string" ? node.path : "";
+  const containers = [];
+  const tagNames = [];
+  const addTag = (raw) => {
+    const tag = normalizeTag(raw || "");
+    if (!tag || isInternalTagName(tag) || tagNames.includes(tag)) return;
+    tagNames.push(tag);
+  };
+  if (node && node._skipTagFilters && String(node._tagPreviewMode || "") === "tag")
+    addTag(node._tagPreviewTag);
+  try {
+    scoreFilterContextTagsForDirPath(here).forEach(addTag);
+  } catch {}
+  if (WS.view && String(WS.view.tagFolderActiveMode || "") === "tag")
+    addTag(WS.view.tagFolderActiveTag);
+  // A container is named exactly as the path at the top writes it (the last
+  // crumb), so the name in a group always matches one you can see or would
+  // see by going there.
+  const lastCrumb = (text) => String(text || "").split(TITLE_PATH_SEPARATOR).pop().trim();
+  tagNames.forEach((tag) => {
+    let name = "";
+    try {
+      name = lastCrumb(buildTagContextPathText("tag", tag, tagPlacementPath(tag) || "", ""));
+    } catch {}
+    containers.push({ kind: "tag", key: `tag:${tag}`, name: name || tagDisplayName(tag), tag });
+  });
+  let dir = node && WS.dirByPath && WS.dirByPath.get(normalizeDirPathValue(here));
+  if (!dir && node === WS.root) dir = WS.root;
+  for (let cur = dir; cur; cur = cur.parent || null) {
+    const path = String(cur.path || "");
+    containers.push({
+      kind: "dir",
+      path,
+      name: cur === WS.root || !path ? "Library" : lastCrumb(dirPathTextForNode(cur)) || String(cur.name || ""),
+      depth: path ? path.split("/").length : 0,
+    });
+  }
+
+  const mediaText = (hiddenTypes) => {
+    const hidden = normalizeTagMediaFilterValue(hiddenTypes);
+    if (!hidden.length) return "";
+    const only = tagMediaFilterAxisSelection(hidden, TAG_MEDIA_FILTER_MEDIA_TYPES);
+    if (only) return `${only[0].toUpperCase()}${tagMediaFilterTypeLabel(only).slice(1)} only`;
+    return `No ${hidden.map(tagMediaFilterTypeLabel).join(" or ")}`;
+  };
+  const scoreText = (name, value) =>
+    value === "off" || value == null ? `${name}: any score` : `${name} ≥ ${value}`;
+  const rules = [
+    // Sort: what orders what is on screen.
+    (c) => {
+      const m = c.kind === "tag" ? metaGetTagContainerSortMode(c.key) : metaGetFolderContainerSortMode(c.path);
+      return m ? `sorted by ${dirSortModeLabel(m)}` : "";
+    },
+    // Media type.
+    (c) =>
+      mediaText(c.kind === "tag" ? metaGetTagMediaFilterByKey(c.key) : metaGetFolderMediaFilter(c.path)),
+    // Filter preset.
+    (c) => {
+      if (typeof APPEARANCE_FILTERS_ENABLED !== "undefined" && !APPEARANCE_FILTERS_ENABLED) return "";
+      const id = c.kind === "tag" ? metaGetTagAppearancePresetIdByKey(c.key) : metaGetFolderAppearancePresetId(c.path);
+      return id ? `${appearancePresetDisplayName(id)} filter` : "";
+    },
+    // Set score: a Tag's own, or a Model's (only Models carry one).
+    (c) => {
+      if (c.kind === "dir" && c.depth !== 1) return "";
+      const v = metaGetScoreFilterOverride(c.kind === "tag" ? c.key : `dir:${c.path}`, "set");
+      return v === undefined ? "" : scoreText("Sets", v);
+    },
+    // Model score: Tags only.
+    (c) => {
+      if (c.kind !== "tag") return "";
+      const v = metaGetScoreFilterOverride(c.key, "model");
+      return v === undefined ? "" : scoreText("Models", v);
+    },
+  ];
+  const groups = containers.map(() => []);
+  rules.forEach((rule) => {
+    for (let i = 0; i < containers.length; i++) {
+      let text = "";
+      try {
+        text = rule(containers[i]);
+      } catch {
+        text = "";
+      }
+      if (text) {
+        groups[i].push(text);
+        break; // the innermost container with this rule is the one in charge
+      }
+    }
+  });
+  // Exclusive is a Tag's own state, not a rule that one container shadows.
+  containers.forEach((c, i) => {
+    if (c.kind === "tag" && tagIsExclusive(c.tag)) groups[i].push("Exclusive");
+  });
+  containers.forEach((c, i) => {
+    if (groups[i].length) out.overrides.push({ name: c.name, kind: c.kind, items: groups[i] });
+  });
+  return out;
+}
+
+// The summary as plain lines, for the empty grid and an empty search, which
+// say why nothing shows (the random orders hide nothing, so are left out).
+function titleFilterSummaryLines() {
+  let summary;
+  try {
+    summary = titleFilterSummary();
+  } catch {
+    return [];
+  }
+  return summary.globals
+    .filter((t) => !/^Shuffled /.test(t))
+    .concat(summary.overrides.map((g) => `${g.name} overrides: ${g.items.join(", ")}`));
+}
+
+function renderTitleFilterChips() {
+  const host = document.getElementById("titleFilterChips");
+  if (!host) return;
+  let summary = { globals: [], overrides: [] };
+  try {
+    summary = titleFilterSummary();
+  } catch {}
+  const signature = JSON.stringify(summary);
+  if (host.dataset.signature === signature) return;
+  host.dataset.signature = signature;
+  // One line of text continuing the counts: " • " before the first item (it
+  // follows the counts) and between every item, as the counts themselves are
+  // separated. A container's group is its name, then its rules by commas.
+  const parts = [];
+  const sep = () => " • ";
+  summary.globals.forEach((text) => parts.push(sep(), text));
+  summary.overrides.forEach((g) => {
+    const name = document.createElement("span");
+    name.className = "titleFilterOverrideName";
+    name.textContent = `${g.name} overrides:`;
+    parts.push(sep(), name, ` ${g.items.join(", ")}`);
+  });
+  if (!(titleInfo && titleInfo.textContent.trim())) parts.shift();
+  host.replaceChildren(...parts);
+  host.hidden = !parts.length;
 }
 
 function syncMetaButtons() {

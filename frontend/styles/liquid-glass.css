@@ -503,3 +503,28 @@ input[type="search"],
   #app *::before,
   #app *::after { transition-duration: 1ms !important; }
 }
+
+/* Naming fields, while you type in them: rename (folders, files, Tags), the
+   new-tag card's field and the preset names. Solid, not glass: the theme's own
+   page colour behind the theme's text colour, so the name stays readable over
+   any picture -- the frosted pill behind a card's name lets a bright photo
+   wash out the letters. These fields only exist while a name is being typed,
+   so the card goes back to its pill the moment the edit ends. The search field
+   shares .tagEditInput and is left alone. */
+html .tagEditInput:not(#directoriesSearchInput),
+html input.renameEditInput,
+html input.dirSquareRenameInput,
+html input.tagEntryRenameInput,
+html input.previewFolderTagInput,
+html #appActionMenu .appMenuPresetRenameInput,
+html input.filterPresetRenameInput {
+  background: var(--tint-base) !important;
+  background-image: none !important;
+  color: var(--color0-primary) !important;
+  -webkit-text-fill-color: var(--color0-primary) !important;
+  caret-color: var(--color0-primary) !important;
+  text-shadow: none !important;
+  opacity: 1 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
