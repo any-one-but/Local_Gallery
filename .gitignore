@@ -15,3 +15,7 @@ dist-native/
 
 # Python bytecode from running library-ai/lg.py
 __pycache__/
+
+# Other AI tools' own files, kept on this Mac only
+AGENTS.md
+.codex/
