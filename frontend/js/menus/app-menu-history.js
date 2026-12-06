@@ -66,22 +66,25 @@ function formatAppMenuStatsScore(score) {
   return value > 0 ? `+${value}` : String(value);
 }
 
-function buildAppMenuStatsFolderButton(row, maxAbsScore) {
+function buildAppMenuStatsFolderButton(row, maxAbsScore, rank = 0) {
   const btn = document.createElement("button");
   btn.type = "button";
   const score = Number(row.score) || 0;
   const sign = score > 0 ? "positive" : score < 0 ? "negative" : "zero";
-  btn.className = `appMenuStatsRow appMenuStatsRow-${sign}`;
+  btn.className = "appMenuStatsRow";
   const widthPct = Math.max(0, Math.min(50, (Math.abs(score) / maxAbsScore) * 50));
   const leftPct = score >= 0 ? 50 : Math.max(0, 50 - widthPct);
-  btn.innerHTML = `
-    <span class="appMenuStatsName" title="${escapeHtml(row.path || "(root)")}">${escapeHtml(row.name || "(root)")}</span>
-    <span class="appMenuStatsScore">${escapeHtml(formatAppMenuStatsScore(score))}</span>
-    <span class="statsLedgerScoreBar" aria-hidden="true">
-      <span class="statsLedgerScoreFill ${sign}" style="left:${leftPct.toFixed(3)}%;width:${widthPct.toFixed(3)}%;"></span>
-    </span>
-  `;
-  // View-only: nothing can be done to a root folder from here.
+  btn.innerHTML =
+    `<span class="appMenuStatsLine">` +
+    `<span class="appMenuStatsName" title="${escapeHtml(row.path || "(root)")}">` +
+    `<span class="appMenuStatsRank">${rank ? escapeHtml(String(rank)) : ""}</span>` +
+    `${escapeHtml(row.name || "(root)")}</span>` +
+    `<span class="statsLedgerScoreBar" aria-hidden="true">` +
+    `<span class="statsLedgerScoreFill ${sign}" style="left:${leftPct.toFixed(3)}%;width:${widthPct.toFixed(3)}%;"></span>` +
+    `</span>` +
+    `<span class="appMenuStatsScore ${sign}">${escapeHtml(formatAppMenuStatsScore(score))}</span>` +
+    `</span>`;
+  // View-only: nothing can be done to a Model from here.
   btn.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -93,19 +96,14 @@ function buildAppMenuStatsFolderButton(row, maxAbsScore) {
 // walker steps straight past it onto the first folder.
 function buildAppMenuStatsSummaryEl(rows) {
   const total = rows.reduce((sum, row) => sum + (Number(row.score) || 0), 0);
+  const up = rows.filter((row) => (Number(row.score) || 0) > 0).length;
+  const down = rows.filter((row) => (Number(row.score) || 0) < 0).length;
   const el = document.createElement("div");
   el.className = "appMenuStatsSummary";
   el.setAttribute("aria-hidden", "true");
-  el.innerHTML =
-    `<span class="appMenuStatsSummaryLabel"></span>` +
-    `<span class="appMenuStatsSummaryTotal appMenuStatsScore"></span>`;
-  el.querySelector(".appMenuStatsSummaryLabel").textContent =
-    `${rows.length} folder${rows.length === 1 ? "" : "s"}`;
-  const totalEl = el.querySelector(".appMenuStatsSummaryTotal");
-  totalEl.textContent = formatAppMenuStatsScore(total);
-  totalEl.classList.add(
-    total > 0 ? "positive" : total < 0 ? "negative" : "zero",
-  );
+  el.textContent =
+    `${rows.length} Model${rows.length === 1 ? "" : "s"} \u2022 ${up} up \u2022 ` +
+    `${down} down \u2022 total ${formatAppMenuStatsScore(total)}`;
   return el;
 }
 
@@ -125,12 +123,12 @@ function buildAppMenuStatsSubmenu() {
   const submenu = createDropdownMenuSubmenu(
     "Stats",
     [buildAppMenuStatsSummaryEl(sorted)].concat(
-      sorted.map((row) => buildAppMenuStatsFolderButton(row, maxAbsScore)),
+      sorted.map((row, i) => buildAppMenuStatsFolderButton(row, maxAbsScore, i + 1)),
     ),
   );
   submenu
     ?.querySelector?.(":scope > .dropdownMenuSubmenuPanel")
-    ?.classList?.add("appMenuStatsPanel");
+    ?.classList?.add("appMenuStatsPanel", "appMenuLongListPanel");
   return submenu;
 }
 

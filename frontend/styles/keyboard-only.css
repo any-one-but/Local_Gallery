@@ -140,73 +140,68 @@
   font-style: italic;
   opacity: 0.7;
 }
+/* Stats: one ordinary menu row per Model -- the menu's own row height,
+   padding, width and highlight, nothing of its own that could shift them.
+   Inside the row, on one line: rank and name, a small bar showing the score
+   against the largest, and the score. The panel is a long list like Edit
+   tags' (height-capped, scrolls, cursor clamps at the ends). */
+/* It still scrolls (the cursor brings its row into view); no bar is drawn. */
 #appActionMenu .appMenuStatsPanel {
-  min-width: 420px;
-  max-width: 520px;
-  max-height: min(72vh, 560px);
-  overflow-y: auto;
+  scrollbar-width: none;
+}
+#appActionMenu .appMenuStatsPanel::-webkit-scrollbar {
+  display: none;
 }
 #appActionMenu .appMenuStatsSummary {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 2px 14px 10px;
-  margin-bottom: 4px;
-  font-size: 12px;
-  font-weight: 600;
+  padding: 6px 10px 4px;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  color: var(--color0-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   pointer-events: none;
   user-select: none;
 }
-#appActionMenu .appMenuStatsSummaryLabel {
-  opacity: 0.5;
-}
-#appActionMenu .appMenuStatsSummaryTotal {
-  font-size: 13px;
-  letter-spacing: 0;
-}
-#appActionMenu .appMenuStatsRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 56px;
-  grid-template-areas: "name score" "bar bar";
-  gap: 7px 12px;
-  align-items: baseline;
-  text-align: left;
-  width: 100%;
-  padding-top: 9px;
-  padding-bottom: 9px;
+#appActionMenu .appMenuStatsLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 #appActionMenu .appMenuStatsName {
-  grid-area: name;
+  flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#appActionMenu .appMenuStatsScore {
-  grid-area: score;
-  justify-self: end;
-  font-size: 14px;
+#appActionMenu .appMenuStatsRank {
+  display: inline-block;
+  min-width: 2.2em;
+  color: var(--color0-secondary);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
+}
+#appActionMenu .appMenuStatsLine .statsLedgerScoreBar {
+  flex: 0 0 64px;
+  height: 4px;
+}
+#appActionMenu .appMenuStatsScore {
+  flex: 0 0 auto;
+  min-width: 3ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 /* The number carries the same sign colour as its bar; a score of zero is a
    fact rather than a direction, so it stays in the muted body colour. */
-#appActionMenu .appMenuStatsScore.positive,
-#appActionMenu .appMenuStatsRow-positive .appMenuStatsScore {
+#appActionMenu .appMenuStatsScore.positive {
   color: var(--stats-score-positive-color);
 }
-#appActionMenu .appMenuStatsScore.negative,
-#appActionMenu .appMenuStatsRow-negative .appMenuStatsScore {
+#appActionMenu .appMenuStatsScore.negative {
   color: var(--stats-score-negative-color);
 }
-#appActionMenu .appMenuStatsScore.zero,
-#appActionMenu .appMenuStatsRow-zero .appMenuStatsScore {
-  opacity: 0.45;
-}
-#appActionMenu .appMenuStatsRow .statsLedgerScoreBar {
-  grid-area: bar;
-  width: 100%;
+#appActionMenu .appMenuStatsScore.zero {
+  color: var(--color0-secondary);
 }
 
 /* A day's page: the folders that moved that day, then the day's own actions.

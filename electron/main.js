@@ -19,7 +19,7 @@
 
 "use strict";
 
-const { app, BrowserWindow, ipcMain, Menu, shell } = require("electron");
+const { app, BrowserWindow, ipcMain, Menu, shell, webContents } = require("electron");
 const path = require("path");
 
 const commands = require("./commands");
@@ -45,6 +45,23 @@ function runInPage(js) {
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.webContents.executeJavaScript(js).catch(() => {});
   }
+}
+
+function routeUndo(kind) {
+  const focused = webContents.getFocusedWebContents();
+  const page = mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null;
+  if (!focused || focused !== page) {
+    if (focused) focused[kind]();
+    return;
+  }
+  page
+    .executeJavaScript(
+      `window.__lgUndoRoute ? window.__lgUndoRoute(${JSON.stringify(kind)}) : false`,
+    )
+    .then((handled) => {
+      if (!handled) page[kind]();
+    })
+    .catch(() => page[kind]());
 }
 
 // No Cmd+W, Cmd+R or Cmd+Shift+W here: the gallery uses all three (the folder
@@ -73,8 +90,12 @@ function installMenu() {
     {
       label: "Edit",
       submenu: [
-        { role: "undo" },
-        { role: "redo" },
+        // Not the plain roles: outside a text field ⌘Z / ⇧⌘Z undo the
+        // gallery's own changes (frontend/js/features/undo.js). The page
+        // answers false when a field is being typed in, and the field then
+        // gets the ordinary undo; Grok's and Claude's views always do.
+        { label: "Undo", accelerator: "CmdOrCtrl+Z", click: () => routeUndo("undo") },
+        { label: "Redo", accelerator: "Shift+CmdOrCtrl+Z", click: () => routeUndo("redo") },
         { type: "separator" },
         { role: "cut" },
         { role: "copy" },

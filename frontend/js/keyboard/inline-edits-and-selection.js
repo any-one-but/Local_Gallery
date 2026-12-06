@@ -856,6 +856,15 @@ function startRenameSelection() {
 
 function handleSelectionKeybindAction(action) {
   if (!action || !WS.root || VIEWER_MODE) return false;
+  if (typeof undoLabelNext === "function") {
+    const undoLabels = {
+      scoreUpSelection: "Score up",
+      scoreDownSelection: "Score down",
+      favoriteSelection: "Favorite",
+      hiddenSelection: "Hide or unhide",
+    };
+    if (undoLabels[action]) undoLabelNext(undoLabels[action]);
+  }
   switch (action) {
     case "scoreUpSelection":
       return applyFolderScoreSelectionAction(1);

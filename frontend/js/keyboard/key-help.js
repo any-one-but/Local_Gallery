@@ -33,6 +33,7 @@ const KEY_HELP_BUILT_IN_ROWS = Object.freeze([
   { label: "Search the folder list", keys: ["/", "."] },
   { label: "Open Controls from this list", keys: ["[ + ]"] },
   { label: "Back / close", keys: ["Esc"] },
+  { label: "Undo / redo", keys: ["\u2318Z", "\u21e7\u2318Z"] },
   { label: "Zoom thumbnail", keys: ["\u2318\u2191", "\u2318\u2193"] },
   { label: "Video thumbnail frame", keys: ["\u2318\u2190", "\u2318\u2192"] },
   { label: "Copy debug report", keys: ["\u2325`"] },

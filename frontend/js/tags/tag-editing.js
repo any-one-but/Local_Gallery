@@ -1295,6 +1295,8 @@ async function rebuildWorkspaceAfterStorageStateChange() {
 }
 
 async function setStorageStateForFolderPaths(paths, enable) {
+  // Undo cannot follow a change on disk (features/undo.js).
+  if (typeof undoBarrier === "function") undoBarrier();
   const list = collapseNestedFolderPaths(paths).filter(Boolean);
   if (!list.length) {
     showStatusMessage("No folders selected.");

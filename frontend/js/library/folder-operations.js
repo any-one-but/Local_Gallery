@@ -207,6 +207,8 @@ async function moveEntryWithCollisionRename(
   destDirHandle,
   outInfo,
 ) {
+  // Undo cannot follow a change on disk (features/undo.js).
+  if (typeof undoBarrier === "function") undoBarrier();
   if (!srcDirHandle || !entryHandle || !destDirHandle) return false;
   const desiredName = await uniqueDestNameInDir(destDirHandle, entryName);
   if (typeof entryHandle.move === "function") {
@@ -315,6 +317,8 @@ async function persistDirtyMetadataNow() {
 }
 
 async function moveFolderPathsToTrash(paths) {
+  // Undo cannot follow a change on disk (features/undo.js).
+  if (typeof undoBarrier === "function") undoBarrier();
   if (!WS.meta.fsRootHandle) {
     showStatusMessage("Can't move to the Trash right now: the library isn't open. Refresh the app (Tab menu, last row) and try again.");
     return false;
@@ -438,6 +442,8 @@ async function moveFolderPathsToTrash(paths) {
 }
 
 async function putBackTrashFolderPaths(paths) {
+  // Undo cannot follow a change on disk (features/undo.js).
+  if (typeof undoBarrier === "function") undoBarrier();
   if (!WS.meta.fsRootHandle) {
     showStatusMessage("Can't put back right now: the library isn't open. Refresh the app (Tab menu, last row) and try again.");
     return false;
@@ -599,6 +605,8 @@ async function putBackTrashFolderPaths(paths) {
 }
 
 async function deleteFolderPathsPermanently(paths) {
+  // Undo cannot follow a change on disk (features/undo.js).
+  if (typeof undoBarrier === "function") undoBarrier();
   if (!WS.meta.fsRootHandle) {
     showStatusMessage("Can't delete right now: the library isn't open. Refresh the app (Tab menu, last row) and try again.");
     return false;
@@ -700,6 +708,8 @@ async function deleteFolderPathsPermanently(paths) {
 }
 
 async function emptyInternalTrashPermanently() {
+  // Undo cannot follow a change on disk (features/undo.js).
+  if (typeof undoBarrier === "function") undoBarrier();
   if (!WS.meta.fsRootHandle) {
     showStatusMessage("Can't empty the Trash right now: the library isn't open. Refresh the app (Tab menu, last row) and try again.");
     return false;
@@ -1031,6 +1041,8 @@ function mergeSetFolderMetadataInto(target, mergedSources, removedSources) {
 }
 
 async function mergeSelectedSets(paths) {
+  // Undo cannot follow a change on disk (features/undo.js).
+  if (typeof undoBarrier === "function") undoBarrier();
   if (RENAME_BUSY) return false;
   if (!WS.meta.fsRootHandle) {
     showStatusMessage("Can't merge right now: the library isn't open. Refresh the app (Tab menu, last row) and try again.");

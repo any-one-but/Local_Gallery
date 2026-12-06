@@ -46,6 +46,8 @@ function metaDeleteTrashRestoreInfo(trashPath) {
 }
 
 function metaFinalizeLoadedState() {
+  // Undo cannot follow a change on disk (features/undo.js).
+  if (typeof undoBarrier === "function") undoBarrier();
   LIBRARY_SETTINGS_LOADED = true;
   syncActiveAppearancePresetSelection(WS.meta.options);
   WS.view.appearancePresetEditingId =
@@ -321,6 +323,8 @@ async function metaSaveFsNow(docIds = null) {
 
 function metaScheduleSave(...docIds) {
   if (docIds.length) metaTrackDirtyDocIds(docIds);
+  // Every change to what the library knows ends here; undo watches for it.
+  if (typeof undoNoteMetadataChange === "function") undoNoteMetadataChange();
   if (WS.meta.saveTimer) return;
   WS.meta.saveTimer = setTimeout(async () => {
     WS.meta.saveTimer = null;

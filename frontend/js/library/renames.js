@@ -75,6 +75,8 @@ async function copyDirectoryHandle(srcHandle, dstHandle) {
 }
 
 async function renameDirectoryOnDisk(oldPath, newName) {
+  // Undo cannot follow a change on disk (features/undo.js).
+  if (typeof undoBarrier === "function") undoBarrier();
   const rootHandle = WS.meta.fsRootHandle;
   if (!rootHandle) throw new Error("No writable folder loaded.");
 
@@ -109,6 +111,8 @@ async function renameDirectoryOnDisk(oldPath, newName) {
 }
 
 async function renameFileOnDisk(dirHandle, fileHandle, oldName, newName) {
+  // Undo cannot follow a change on disk (features/undo.js).
+  if (typeof undoBarrier === "function") undoBarrier();
   if (!dirHandle || !fileHandle) return false;
   if (typeof fileHandle.move === "function") {
     try {
@@ -426,6 +430,8 @@ function updateViewStatePathsForRename(oldPrefix, newPrefix) {
 }
 
 function updateMetaPathsForRename(oldPrefix, newPrefix) {
+  // Undo cannot follow a change on disk (features/undo.js).
+  if (typeof undoBarrier === "function") undoBarrier();
   WS.meta.dirScores = remapPathMapKeys(WS.meta.dirScores, oldPrefix, newPrefix);
   WS.meta.pendingDirScores = remapPathMapKeys(
     WS.meta.pendingDirScores,

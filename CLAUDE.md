@@ -1475,16 +1475,16 @@ Their panels are widened past the normal menu width and height-capped with
 scroll (`.appMenuStatsPanel`, `.appMenuCalendar`) so long lists don't run off
 the screen and days have room.
 
-- **Stats** (`buildAppMenuStatsSubmenu`): a ranked, view-only list of the
-  library's top-level folders — a `.appMenuStatsSummary` line (count + total),
-  then one `<button class="appMenuStatsRow">` each: name, score right-aligned in
-  tabular figures and tinted by sign, and a `.statsLedgerScoreBar` diverging from
-  the centre under both. The buttons are walked by the normal option cursor but
-  do nothing on activate. Trash is filtered out — it is a system location, not
-  one of the library's folders. The bar is a plain pill drawn from tokens
-  (`--ui-control-bg` track, no border and no zero tick — a hard 1px rule across
-  a rounded track reads as a seam); it used to be a bordered black slab with a
-  white hairline down it, which is why it did not survive into light.
+- **Stats** (`buildAppMenuStatsSubmenu`): the library's Models ranked by
+  score, view-only. It is built from **ordinary menu rows** (2026-12-06): the
+  menu's own row height, padding, width and highlight, and nothing of its own
+  that could shift them -- an earlier two-line grid layout with its own widths
+  pushed the highlight out of line with the rows. A summary line (a div, so the
+  cursor skips it: "24 Models • 9 up • 3 down • total +41"), then one
+  row per Model holding, on one line, rank and name, a small diverging bar
+  (`.statsLedgerScoreBar`, 64px, the score against the largest) and the score
+  tinted by sign. The panel is a long list (`appMenuLongListPanel`:
+  height-capped, scrolls, cursor clamps). Trash is filtered out.
 - **Calendar** (`buildAppMenuCalendarSubmenu`): a compact `.appMenuCalendar` month
   grid (`buildHistoryCalendarMonthsHtml`) passed as the submenu's single non-button
   item, so the normal option walker finds no options in its panel. The app-menu
@@ -1978,6 +1978,35 @@ fields are drawn on the theme's opaque `--tint-base` with `--color0-primary`
 text (end of `liquid-glass.css`), not on glass, so a bright picture behind a
 card cannot wash the name out. The fields exist only while a name is typed.
 The search field shares `.tagEditInput` and is excluded.
+
+### Undo (⌘Z / ⇧⌘Z, `features/undo.js`)
+
+Undo takes back changes to what the library knows: scores (and their
+history), favorites, hidden, Tags and everything about them (Tag in Tag,
+Exclusive, Use anywhere, Overrides kept in the tags document), thumbnail picks
+and Cmd+arrow edits, folder filter presets. It does not ask the dozens of
+places that make such changes; it watches the documents they are saved in
+(`UNDO_DOC_IDS`). `metaScheduleSave` calls `undoNoteMetadataChange`; 700ms
+after the last call the documents are read again (`metaDocObjectForId`,
+`updatedAt` dropped) and, if they differ from `UNDO.baseline`, the baseline is
+pushed as one step (40 kept). So a held score key is one step, and a change
+that touched only settings is none. A step is named by `undoLabelNext` (the
+selection keys, the pressed menu row, outside edits). Undo puts the documents
+back through `metaApplyDocLogById`, marks them dirty and redraws
+(`refreshAfterTagMetadataChange`). **Anything that changes disk calls
+`undoBarrier()`**, which forgets every step: rename and file rename on disk,
+`updateMetaPathsForRename`, Trash, Put Back, delete, empty Trash, Storage,
+merges (`moveEntryWithCollisionRename`), `resetWorkspace` and loading
+(`metaFinalizeLoadedState`). A new disk operation that moves metadata must
+call it too, or an undo would put metadata back under paths that are gone.
+Container sort lives in the general preferences and is not covered.
+
+The keys come from the Edit menu (`electron/main.js`, `routeUndo`), not a
+keydown: the menu would take ⌘Z first. It asks the page
+(`window.__lgUndoRoute`), which answers false while a text field, Variations
+or the journal has the keyboard, and the field then gets the ordinary undo;
+Grok's and Claude's views always get it. With a menu open it says to close
+it first. Listed on the hold-[ page.
 
 ### Spellcheck
 

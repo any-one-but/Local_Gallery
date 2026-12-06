@@ -216,6 +216,11 @@ async function outsideEditsCheckTagsFile() {
 }
 
 function outsideEditsApplyTagsDoc(log) {
+  // One undo step, named for where it came from (features/undo.js).
+  if (typeof undoLabelNext === "function") {
+    undoLabelNext("Tag changes made outside the app");
+    undoNoteMetadataChange();
+  }
   metaApplyTagsDocLog(log);
   if (metaPromotePendingFolderMetadata()) {
     metaMarkDirty(
