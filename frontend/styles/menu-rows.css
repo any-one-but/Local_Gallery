@@ -245,3 +245,31 @@ button.menuToggleOn > .dropdownMenuSubmenuLabelWithIcon {
 .dirMenuBtnFavorite .dirMenuFavoriteGlyph {
   color: var(--dir-tag-favorite-title-color, #ff0033);
 }
+
+/* A row's own key (decorateMenuRowKeyHints), grey at the right end as in a
+   Mac menu, after a cycler's value and before a toggle's checkmark. Drawn
+   from data-key so the row's text stays its name. */
+.menuRowHasKey {
+  flex: 1 1 auto;
+}
+button:has(> .menuRowHasKey) {
+  display: flex;
+  align-items: center;
+}
+.menuRowHasKey > .menuRowKey {
+  margin-left: auto;
+  padding-left: 16px;
+  flex: 0 0 auto;
+}
+.menuRowHasKey > .menuRowValue + .menuRowKey {
+  margin-left: 0;
+  padding-left: 10px;
+}
+.menuRowKey::before {
+  content: attr(data-key);
+  color: var(--color0-tertirary);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+}

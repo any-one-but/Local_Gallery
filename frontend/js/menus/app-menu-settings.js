@@ -533,6 +533,11 @@ function buildAppMenuAppearanceSettingsSubmenu() {
       () => setAppMenuTopBar(!topBarEnabled()),
       topBarEnabled(),
     ),
+    appMenuChoiceButton(
+      "Key hint",
+      () => setAppMenuKeyHint(!keyHintEnabled()),
+      keyHintEnabled(),
+    ),
     // Diffusion lives here rather than under Thumbnails because it is not a
     // thumbnail setting any more -- it reaches the title bar, the menus, the
     // overlays and the search field as well as the pills on each card.

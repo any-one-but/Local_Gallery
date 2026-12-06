@@ -104,6 +104,11 @@
                  each; empty (and not drawn) when everything is at its default. -->
             <div id="titleFilterChips" aria-label="Active filters"></div>
           </div>
+          <!-- The two keys everything else is found from, so the app says how
+               to reach its menu and its key list (Appearance -> Key hint). -->
+          <div id="titleKeyHint" aria-hidden="true">
+            <kbd>Tab</kbd><span>Menu</span><kbd>[</kbd><span>Hold for all keys</span>
+          </div>
         </div>
       </div>
       <input
@@ -660,6 +665,7 @@
     <script src="js/menus/select-menu.js"></script>
     <script src="js/menus/app-menu.js"></script>
     <script src="js/menus/app-menu-find.js"></script>
+    <script src="js/menus/menu-key-hints.js"></script>
     <script src="js/menus/app-menu-filters.js"></script>
     <script src="js/features/journal.js"></script>
     <script src="js/menus/app-menu-history.js"></script>

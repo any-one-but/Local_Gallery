@@ -140,11 +140,26 @@ function applyTopBarFromOptions() {
   const shown = topBarEnabled();
   const appEl = document.getElementById("app");
   if (appEl) appEl.classList.toggle("topBarHidden", !shown);
+  const hint = document.getElementById("titleKeyHint");
+  if (hint) hint.hidden = !keyHintEnabled();
   // Looked up here: this can run before the script's element constants exist.
   const input = document.getElementById("directoriesSearchInput");
   if (shown || !input) return;
   if (WS.root && directorySearchInteractionActive()) clearDirectorySearchUi();
   input.disabled = true;
+}
+
+function keyHintEnabled() {
+  const opt = WS.meta && WS.meta.options ? WS.meta.options : null;
+  return !(opt && opt.showKeyHint === false);
+}
+
+function setAppMenuKeyHint(shown) {
+  setOptionValue("showKeyHint", !!shown);
+  refreshLiveSettingsPaneFromKeyboardAction();
+  applyOptionsEverywhere(false);
+  showStatusMessage(`Key hint: ${shown ? "On" : "Off"}`);
+  return true;
 }
 
 function setAppMenuTopBar(shown) {

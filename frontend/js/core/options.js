@@ -1025,6 +1025,7 @@ function defaultOptions() {
     muteMessages: false,
     quickNavigation: true,
     showTopBar: true,
+    showKeyHint: true,
     typeIconPlacement: "name",
     cardCaptions: "below",
     mediaOpenAnimation: "zoom",
@@ -1497,6 +1498,8 @@ function normalizeOptions(o) {
         : d.quickNavigation,
     showTopBar:
       typeof src.showTopBar === "boolean" ? src.showTopBar : d.showTopBar,
+    showKeyHint:
+      typeof src.showKeyHint === "boolean" ? src.showKeyHint : d.showKeyHint,
     cardCaptions: normalizeCardCaptionsValue(src.cardCaptions, d.cardCaptions),
     mediaOpenAnimation:
       src.mediaOpenAnimation === "instant" || src.mediaOpenAnimation === "zoom"

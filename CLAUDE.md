@@ -583,6 +583,21 @@ the only loud thing. What that put in place, and what new work should follow:
   spacing.
 - **Keys are written as macOS writes them**: `keyLabel` gives ⌃⌥⇧⌘ in Apple's
   order run into the key (⇧⌘W, ⌥↑, Esc), for every list of keys.
+- **Menu rows show their own key** (`menus/menu-key-hints.js`,
+  `decorateMenuRowKeyHints`, run after each build in `openAppMenu` and
+  `refreshAppMenuContents`): a row that runs a bound control shows its key in
+  grey at the right end, after a cycler's value and before a toggle's
+  checkmark. Which row runs which control is an explicit map, by the submenu
+  the row sits in and its name (`APP_MENU_ROW_KEY_ACTIONS`;
+  `SELECT_MENU_ROW_KEY_ACTIONS` for the select menu's first page and Folder /
+  Tag options) -- add a row there when a menu row and a control do the same
+  thing. Unbound keys and menu-only actions show nothing. The key is drawn from
+  `data-key` by `::before`, so the row's text (what the rebuild cursor and
+  Find a setting read) does not change.
+- **The top bar names the two keys everything is found from**: `#titleKeyHint`
+  (Tab Menu, [ Hold for all keys) at its far right, grey, gone under 1100px.
+  `Appearance -> Key hint` (`showKeyHint`, on by default, `keyHintEnabled`)
+  turns it off; `applyTopBarFromOptions` applies it.
 - **The top bar path is Finder's breadcrumb**: every title builder joins with
   `TITLE_PATH_SEPARATOR` (" › ") and `updateTitleLabel` splits on it to draw the
   crumbs (grey, then the current one in the title colour). The search field
