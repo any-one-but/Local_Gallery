@@ -23,6 +23,13 @@
   animation-play-state: paused;
 }
 
+/* Held still under the lock screen too: Apple's Touch ID view sits in a small
+   window painted the lock screen's colour, and every repaint of that window
+   (a colour that moves) can make macOS cancel the scan under the finger. */
+:root[data-ui-prism]:has(#lockScreen.lockScreenOpen) {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root[data-ui-prism] {
     animation-play-state: paused;

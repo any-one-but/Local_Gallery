@@ -147,6 +147,17 @@ static void paintPanel(NSPanel *panel, NSColor *colour) {
   panel.backgroundColor = colour ?: NSColor.clearColor;
 }
 
+// A later colour for a panel already showing. Every repaint of the panel is a
+// moment Apple's watcher can take the view for covered and cancel the scan,
+// so it is repainted only when the colour really changed, and never turned
+// see-through once it is solid (a colour that could not be read leaves it as
+// it is).
+static void repaintPanel(NSPanel *panel, NSColor *colour) {
+  if (!colour) return;
+  if (panel.opaque && [panel.backgroundColor isEqual:colour]) return;
+  paintPanel(panel, colour);
+}
+
 static LAPolicy biometricPolicy(void) {
   if (@available(macOS 15.0, *)) return LAPolicyDeviceOwnerAuthenticationWithBiometricsOrCompanion;
   return LAPolicyDeviceOwnerAuthenticationWithBiometricsOrWatch;
@@ -290,7 +301,7 @@ static napi_value js_move(napi_env env, napi_callback_info info) {
   napi_get_cb_info(env, info, &argc, argv, NULL, NULL);
   double r[4];
   if (argc >= 4 && touchPanel && hostView && hostView.window && readRect(env, argv, r)) {
-    if (argc >= 7) paintPanel(touchPanel, readColour(env, argv + 4, 3));
+    if (argc >= 7) repaintPanel(touchPanel, readColour(env, argv + 4, 3));
     NSRect frame = centredOnScreen(hostView, r[0], r[1], r[2], r[3], touchSize);
     if (!NSEqualRects(frame, touchPanel.frame)) [touchPanel setFrame:frame display:YES];
   }
