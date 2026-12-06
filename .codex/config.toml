@@ -1,0 +1,27 @@
+[mcp_servers.AgentsRoom-MCP]
+command = "node"
+args = ["/Applications/AgentsRoom.app/Contents/Resources/app-mcp-server.cjs"]
+
+[mcp_servers.AgentsRoom-MCP.env]
+AR_PROJECT_ID = "proj-1787350454386-k0fd1k"
+AR_PROJECT_PATH = "/Users/jo/Programs/Local_Gallery"
+AR_API_BASE_URL = "https://agentsroom.dev"
+AR_SETTINGS_FILE = "/Users/jo/.agentsroom/settings.json"
+AR_BRIDGE_FILE = "/Users/jo/.agentsroom/browser-bridge.json"
+
+[mcp_servers.AgentsRoom-QA-Tester]
+command = "node"
+args = ["/Applications/AgentsRoom.app/Contents/Resources/qa-tester-mcp-server.cjs"]
+
+[mcp_servers.AgentsRoom-QA-Tester.env]
+AR_BROWSER_BRIDGE_FILE = "/Users/jo/.agentsroom/browser-bridge.json"
+AR_BROWSER_PROJECT_ID = "proj-1787350454386-k0fd1k"
+
+[mcp_servers.AgentsRoom-Test-Runner]
+command = "node"
+args = ["/Applications/AgentsRoom.app/Contents/Resources/test-runner-mcp-server.cjs"]
+
+[mcp_servers.AgentsRoom-Test-Runner.env]
+AR_BROWSER_BRIDGE_FILE = "/Users/jo/.agentsroom/browser-bridge.json"
+AR_BROWSER_PROJECT_ID = "proj-1787350454386-k0fd1k"
+AR_PROJECT_PATH = "/Users/jo/Programs/Local_Gallery"
