@@ -966,9 +966,6 @@ function defaultOptions() {
     mediaOpenAnimation: "zoom",
     mediaOpenZoomMismatch: "morph",
     scorePlacement: "corner",
-    randomOrderModels: false,
-    randomOrderSets: false,
-    randomOrderFiles: false,
     minSetScoreFilter: null,
     minModelScoreFilter: null,
     showUntaggedFolder: false,
@@ -1443,9 +1440,6 @@ function normalizeOptions(o) {
       d.scorePlacement,
     ),
     // Randomize model / set / file order. Only their own controls write them.
-    randomOrderModels: src.randomOrderModels === true,
-    randomOrderSets: src.randomOrderSets === true,
-    randomOrderFiles: src.randomOrderFiles === true,
     // The single "Score is at least" it replaced counted only folders that
     // hold media, which are the Sets, so an old value becomes the Set filter.
     minSetScoreFilter: normalizeMinScoreFilterValue(

@@ -18,14 +18,6 @@ function effectiveFilterCacheKey() {
   return `global:${String(WS?.view?.filterMode || "all")}|aspect:${aspectMode}`;
 }
 
-function getRandomOrderForDirs(dirs) {
-  const list = Array.isArray(dirs) ? dirs.slice() : [];
-  const kind = randomOrderActiveForDirs(list);
-  if (!kind) return list;
-  const parentPath = String(list.find(Boolean)?.parent?.path || "");
-  return stableRandomOrder(kind, `dir:${parentPath}`, list, randomOrderDirPath);
-}
-
 function sortDirsByMode(dirs, requestedMode) {
   const out = Array.isArray(dirs) ? dirs.slice() : [];
   const sortMode = normalizeDirSortMode(requestedMode);
@@ -81,10 +73,6 @@ function sortDirsForDisplay(dirs) {
   const out = Array.isArray(dirs) ? dirs.slice() : [];
   const parentNode = out.length ? out[0]?.parent || null : null;
   const containerSortMode = effectiveContainerSortModeForDir(parentNode);
-  // Randomize model order shuffles the root's list (the Models), Randomize
-  // set order every Model's list (its Sets); anything else keeps the sort.
-  if (!containerSortMode && out.length && randomOrderActiveForDirs(out))
-    return getRandomOrderForDirs(out);
   return sortDirsByMode(
     out,
     containerSortMode || normalizeDirSortMode(WS.meta.dirSortMode),
@@ -93,9 +81,6 @@ function sortDirsForDisplay(dirs) {
 
 function sortDirCollectionForDisplay(dirs, key = "collection") {
   const out = Array.isArray(dirs) ? dirs.slice() : [];
-  const randomKind = randomOrderActiveForDirs(out);
-  if (randomKind)
-    return stableRandomOrder(randomKind, `collection:${String(key || "collection")}`, out, randomOrderDirPath);
   return sortDirsByMode(out, normalizeDirSortMode(WS.meta.dirSortMode));
 }
 

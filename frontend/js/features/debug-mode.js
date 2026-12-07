@@ -140,7 +140,7 @@ function debugModeState() {
       menu: menuOpen ? `open (${APP_MENU_MODE})${APP_MENU_CONFIRM ? ", confirming" : ""}` : "closed",
       "inline edit": edits.join(", ") || "none",
       "multi-select": view.bulkSelectMode || bulkCount ? `${bulkCount} selected` : "none",
-      filter: `${view.filterMode || "all"}${["models", "sets", "files"].filter(randomOrderOn).map((k) => `, random ${k.slice(0, -1)} order`).join("")}`,
+      filter: String(view.filterMode || "all"),
       focus: debugModeSafe(() => {
         const a = document.activeElement;
         if (!a || a === document.body) return "page";

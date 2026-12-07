@@ -26,7 +26,6 @@ function getPreviewFileIdsForDir(dirNode, includeChildren = false) {
         WS.fileById.get(b)?.name || "",
       ),
     );
-  ids = randomOrderFileIds(dirNode, ids);
   const contextualTagFilter = contextualTagMediaFilterForDirPath(
     String(dirNode.path || ""),
   );

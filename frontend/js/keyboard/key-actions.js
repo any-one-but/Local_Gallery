@@ -35,24 +35,10 @@ function handleExtrasKeybindAction(action) {
       return toggleClaudeWindowKeybindAction();
     case "toggleVariationsWindow":
       return toggleVariationsWindowKeybindAction();
-    case "toggleRandomModelOrder":
-      return toggleRandomOrder("models");
-    case "toggleRandomFolderSort":
-      return toggleRandomOrder("sets");
-    case "toggleRandomFileOrder":
-      return toggleRandomOrder("files");
-    case "randomFileInFolderJump":
-      return randomFileJump("folder");
     case "randomFileInModelJump":
-      return randomFileJump("model");
-    case "randomFileInRootJump":
-      return randomFileJump("root");
+      return randomFileInModelJump();
     case "randomFirstFileJump":
       return randomSetJump();
-    case "randomRootSetJump":
-      return randomRootSetJump();
-    case "randomModelJump":
-      return randomModelJump();
     case "jumpToRoot":
       return jumpToLibraryRoot();
     case "toggleAnimatedFilters": {

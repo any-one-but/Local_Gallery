@@ -10,11 +10,11 @@
    model folder. From a container's own grid (a model, a Tag, a special view) it
    picks among the sets that grid shows.
 
-   Jump to random set in root picks among every model folder's sets, and Jump to
-   random model lands on a model folder's grid.
+   Jump to random file in current model opens any file of the model you are
+   in, each file about equally likely.
 
-   A candidate set has a file passing the current filters, and each jump leaves
-   out the set (or model) you are in when there is another. */
+   A candidate set has a file passing the current filters, and the set jump
+   leaves out the set you are in when there is another. */
 function setFolderForNode(node) {
   let cur = node || null;
   while (cur && cur.parent) {
@@ -109,55 +109,6 @@ function randomSetJump() {
   return true;
 }
 
-// Every Set in every Model, as the listings show them.
-function allLibrarySets() {
-  const sets = [];
-  for (const model of getChildDirsForNode(WS.root)) {
-    if (!model || isInternalTrashDirNode(model) || isStorageStubDirNode(model)) continue;
-    for (const set of getChildDirsForNode(model)) sets.push(set);
-  }
-  return sets;
-}
-
-function randomRootSetJump() {
-  if (!WS.root) return false;
-  const sets = allLibrarySets();
-  const pick = pickRandomSetWithFiles(sets, setFolderForNode(randomJumpLocationNode()));
-  if (!pick) {
-    showStatusMessage("Jump to random set in root: nothing to open.");
-    return true;
-  }
-  if (VIEWER_MODE) hideOverlay();
-  showStatusMessage(
-    landOnSetFirstFile(pick)
-      ? "Random set in root"
-      : "Jump to random set in root: could not open it.",
-  );
-  return true;
-}
-
-// Over the same list of root folders Jump to... and the root folder steps use.
-function randomModelJump() {
-  if (!WS.root) return false;
-  const models = appMenuJumpChildTargets({ kind: "dir", node: WS.root }).filter(
-    (t) => t && t.kind === "dir" && t.node && t.node.parent === WS.root,
-  );
-  const current = rootLevelFolderForNode(randomJumpLocationNode());
-  const pool = models.length > 1 ? models.filter((t) => t.node !== current) : models;
-  if (!pool.length) {
-    showStatusMessage("Jump to random model: nothing to open.");
-    return true;
-  }
-  const pick = pool[Math.floor(Math.random() * pool.length)];
-  if (VIEWER_MODE) hideOverlay();
-  showStatusMessage(
-    jumpToLocationTarget(pick, { freshGrid: true })
-      ? "Random model"
-      : "Jump to random model: could not open it.",
-  );
-  return true;
-}
-
 /* Jump to random file in current folder / current model / root. Any file, not
    the first of a set: a set is drawn weighted by how many files it holds, then
    a file in it, so every file is about as likely as any other without listing
@@ -175,35 +126,14 @@ function randomFileJumpOpenFileRecord() {
   return WS.fileById.get(String(WS.preview.fileId)) || null;
 }
 
-function setsInsideNode(node) {
-  if (!node) return [];
-  if (node === WS.root) return allLibrarySets();
-  if (node.parent === WS.root) return getChildDirsForNode(node);
-  if (node.parent && node.parent.parent === WS.root) return [node];
-  return [];
-}
-
-function randomFileJumpSets(scope) {
+// The Sets of the Model you are in: the open file's, or the place on screen's.
+function randomFileJumpSets() {
   const openRec = randomFileJumpOpenFileRecord();
   const openDir = openRec ? WS.dirByPath.get(String(openRec.dirPath || "")) || null : null;
-  if (scope === "root") return { sets: allLibrarySets() };
-  if (scope === "model") {
-    const model = rootLevelFolderForNode(openDir || randomJumpLocationNode());
-    return model && !isInternalTrashDirNode(model) && !isStorageStubDirNode(model)
-      ? { sets: getChildDirsForNode(model) }
-      : { sets: [], why: "you are not in a model" };
-  }
-  if (openDir) return { sets: setsInsideNode(setFolderForNode(openDir) || openDir) };
-  const location = previewLocationDirNode() || WS.nav.dirNode || null;
-  if (location && location._skipTagFilters) {
-    const entries = getPreviewFolderAndFileEntries(location, { includeFiles: false });
-    const sets = [];
-    for (const entry of Array.isArray(entries.folderEntries) ? entries.folderEntries : []) {
-      if (entry && entry.kind === "dir" && entry.node) sets.push(...setsInsideNode(entry.node));
-    }
-    return { sets, viaGrid: true };
-  }
-  return { sets: setsInsideNode(location || WS.root) };
+  const model = rootLevelFolderForNode(openDir || randomJumpLocationNode());
+  return model && !isInternalTrashDirNode(model) && !isStorageStubDirNode(model)
+    ? { sets: getChildDirsForNode(model) }
+    : { sets: [], why: "you are not in a model" };
 }
 
 function pickRandomFileFromSets(sets, excludeId = "") {
@@ -239,15 +169,10 @@ function pickRandomFileFromSets(sets, excludeId = "") {
   return fallback;
 }
 
-function randomFileJump(scope) {
+function randomFileInModelJump() {
   if (!WS.root) return false;
-  const name =
-    scope === "root"
-      ? "Jump to random file in root"
-      : scope === "model"
-        ? "Jump to random file in current model"
-        : "Jump to random file in current folder";
-  const { sets, why, viaGrid } = randomFileJumpSets(scope);
+  const name = "Jump to random file in current model";
+  const { sets, why } = randomFileJumpSets();
   if (!sets.length) {
     showStatusMessage(`${name}: ${why || "there are no files here"}.`);
     return true;
@@ -261,12 +186,9 @@ function randomFileJump(scope) {
   if (VIEWER_MODE) hideOverlay();
   const navIsSet = !!(WS.nav.dirNode && setFolderForNode(WS.nav.dirNode) === WS.nav.dirNode);
   let moved = false;
-  if (viaGrid && openPreviewGridSetCard(pick.set) && WS.nav.dirNode === pick.set)
-    moved = jumpToDirectoryFile(pick.set, pick.id);
   // In a set, move sideways (or stay put): the view around it and the way back
   // out stay as they are.
-  else if (scope !== "root" && navIsSet && openRec)
-    moved = jumpToDirectoryFile(pick.set, pick.id);
+  if (navIsSet && openRec) moved = jumpToDirectoryFile(pick.set, pick.id);
   if (!moved) moved = jumpToLocationTarget({ kind: "file", id: String(pick.id) });
   showStatusMessage(moved ? "Random file" : `${name}: could not open it.`);
   return true;

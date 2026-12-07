@@ -166,9 +166,6 @@ function handlePreviewPaneAction(action, inFilePreview) {
       case "nextFolder":
         viewerJumpToNextFolderFirstFile();
         return true;
-      case "toggleRandomFolderSort":
-        toggleRandomOrder("sets");
-        return true;
       case "cycleFilter":
         cycleFilterMode();
         return true;

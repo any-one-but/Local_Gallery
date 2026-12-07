@@ -168,7 +168,7 @@ function sortDirsForTagEntryContainer(dirs, entry) {
 
 function fastTagScopeSortKey() {
   const mode = normalizeDirSortMode(WS.meta && WS.meta.dirSortMode);
-  return ["fast-tag-scope", mode, randomOrderSignature()].join(":");
+  return ["fast-tag-scope", mode].join(":");
 }
 
 function fastDirSummaryForTagScope(node) {
@@ -192,9 +192,6 @@ function fastDirSummaryForTagScope(node) {
 function fastSortDirsForTagScope(dirs, key = "tag-scope") {
   const out = Array.isArray(dirs) ? dirs.slice() : [];
   if (out.length <= 1) return out;
-  const randomKind = randomOrderActiveForDirs(out);
-  if (randomKind)
-    return stableRandomOrder(randomKind, `fast-tag-scope:${String(key || "collection")}`, out, randomOrderDirPath);
   const mode = normalizeDirSortMode(WS.meta && WS.meta.dirSortMode);
   if (mode === "score" || mode === "efficiency" || mode === "size-desc" || mode === "count-recursive") {
     const summaryMemo = new Map();

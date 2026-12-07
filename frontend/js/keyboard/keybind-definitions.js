@@ -694,57 +694,15 @@ const KEYBIND_ACTIONS = [
   // order, and Jo keeps them together at the bottom (buildAppMenuControlsSubmenu
   // also holds them there below the appearance preset actions).
   {
-    id: "randomFileInFolderJump",
-    label: "Jump to random file in current folder",
-    hint: "Open a random file from the folder you are in: its own files in a set, every set's files in a model or a Tag.",
-    section: "random",
-  },
-  {
     id: "randomFileInModelJump",
     label: "Jump to random file in current model",
     hint: "Open a random file from any set in the model folder you are in.",
     section: "random",
   },
   {
-    id: "randomFileInRootJump",
-    label: "Jump to random file in root",
-    hint: "Open a random file from anywhere in the library.",
-    section: "random",
-  },
-  {
     id: "randomFirstFileJump",
     label: "Jump to random set in current model",
     hint: "Open the first file of a random set in the model folder you are in (inside a Tag, among the Tag's sets).",
-    section: "random",
-  },
-  {
-    id: "randomRootSetJump",
-    label: "Jump to random set in root",
-    hint: "Open the first file of a random set in any model folder.",
-    section: "random",
-  },
-  {
-    id: "randomModelJump",
-    label: "Jump to random model",
-    hint: "Go into a random model folder.",
-    section: "random",
-  },
-  {
-    id: "toggleRandomModelOrder",
-    label: "Randomize model order",
-    hint: "Shuffle the model folders. Each time it is turned on is a new order. Only this control turns it off.",
-    section: "random",
-  },
-  {
-    id: "toggleRandomFolderSort",
-    label: "Randomize set order",
-    hint: "Shuffle the sets inside each model folder. Each time it is turned on is a new order. Only this control turns it off.",
-    section: "random",
-  },
-  {
-    id: "toggleRandomFileOrder",
-    label: "Randomize file order",
-    hint: "Shuffle the files inside each set. Each time it is turned on is a new order. Only this control turns it off.",
     section: "random",
   },
 ];
@@ -882,14 +840,7 @@ const KEYBIND_DEFAULT_BINDINGS = Object.freeze({
   toggleVariationsWindow: "Cmd+u",
   randomFirstFileJump: "r",
   // The newer random controls ship unbound.
-  randomRootSetJump: "",
-  randomModelJump: "",
-  randomFileInFolderJump: "",
   randomFileInModelJump: "",
-  randomFileInRootJump: "",
-  toggleRandomModelOrder: "",
-  toggleRandomFolderSort: "Cmd+r",
-  toggleRandomFileOrder: "",
   cycleThumbnailSize: "",
   // Media filter is menu-only. The select menu opens with F (openAppMenu, locked).
   cycleFilter: "",

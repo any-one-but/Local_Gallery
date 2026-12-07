@@ -145,7 +145,6 @@ function galleryKeydown(e) {
         case "prevFolder":
         case "nextFolder":
         case "randomFirstFileJump":
-        case "toggleRandomFolderSort":
         case "cycleFilter":
         case "slideshow":
         case "jumpMinus50":
@@ -210,10 +209,6 @@ function galleryKeydown(e) {
       case "nextFolder":
         e.preventDefault();
         viewerJumpToNextFolderFirstFile();
-        return;
-      case "toggleRandomFolderSort":
-        e.preventDefault();
-        toggleRandomOrder("sets");
         return;
       case "cycleFilter":
         e.preventDefault();
@@ -358,10 +353,6 @@ function galleryKeydown(e) {
         e.preventDefault();
         viewerJumpToNextFolderFirstFile();
         return;
-      case "toggleRandomFolderSort":
-        e.preventDefault();
-        toggleRandomOrder("sets");
-        return;
       case "cycleFilter":
         e.preventDefault();
         cycleFilterMode();
@@ -445,10 +436,6 @@ function galleryKeydown(e) {
     case "nextFolder":
       e.preventDefault();
       jumpToNextFolderFirstFile();
-      return;
-    case "toggleRandomFolderSort":
-      e.preventDefault();
-      toggleRandomOrder("sets");
       return;
     case "cycleFilter":
       e.preventDefault();

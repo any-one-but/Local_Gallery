@@ -191,8 +191,6 @@ function getOrderedFileIdsForDir(dirNode, includeChildren = false) {
       ),
     );
   }
-  // Randomize file order outranks every other order, a kept one included.
-  ids = randomOrderFileIds(dirNode, ids);
 
   const contextualTagFilter = contextualTagMediaFilterForDirPath(
     String(dirNode.path || ""),

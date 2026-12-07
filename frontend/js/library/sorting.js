@@ -73,7 +73,7 @@ function invalidateDirMetricsCaches() {
 
 function dirSortDisplayCacheKey() {
   const mode = normalizeDirSortMode(WS.meta && WS.meta.dirSortMode);
-  return ["dirsort", mode, randomOrderSignature(), String(NAV_ENTRY_RESTORE_REVISION || 0)].join(":");
+  return ["dirsort", mode, String(NAV_ENTRY_RESTORE_REVISION || 0)].join(":");
 }
 
 function invalidateHiddenVisibilityState() {
@@ -324,126 +324,9 @@ function buildDirSortMetrics() {
   return DIR_SORT_METRICS_CACHE;
 }
 
-/* Randomize (Controls): model order, set order and file order, three
-   switches. Each is a stored option (randomOrderModels / Sets / Files) and
-   only its own control writes it -- nothing that resets the view, rebuilds the
-   workspace or reloads settings touches them. (Set order used to live in
-   WS.view, where several of those resets quietly turned it off.)
-
-   Each has its own seed, drawn fresh when it is turned on, so turning one on
-   reshuffles only its own kind. The seeds live outside WS.view too, so a
-   refresh keeps the same order. stableRandomOrder memoizes each list's order,
-   so one seen again comes back the same, and items that join later go on the
-   end rather than reshuffling the rest. */
-const RANDOM_ORDER_KINDS = Object.freeze({
-  models: Object.freeze({ option: "randomOrderModels", label: "model order" }),
-  sets: Object.freeze({ option: "randomOrderSets", label: "set order" }),
-  files: Object.freeze({ option: "randomOrderFiles", label: "file order" }),
-});
-var RANDOM_ORDER_SEEDS = { models: 0, sets: 0, files: 0 }; // `var`: read by renders that can run before this line.
-var RANDOM_ORDER_MEMO = new Map();
-
-function randomOrderOn(kind) {
-  const spec = RANDOM_ORDER_KINDS[kind];
-  const opt = WS.meta && WS.meta.options ? WS.meta.options : null;
-  return !!(spec && opt && opt[spec.option] === true);
-}
-
-function freshRandomOrderSeed() {
-  return (Math.floor(Math.random() * 0xffffffff) >>> 0) || 1;
-}
-
-function randomOrderSeed(kind) {
-  if (!RANDOM_ORDER_SEEDS[kind]) RANDOM_ORDER_SEEDS[kind] = freshRandomOrderSeed();
-  return RANDOM_ORDER_SEEDS[kind];
-}
-
-// For cache keys: which shuffles are on, and with which seed.
-function randomOrderSignature() {
-  return Object.keys(RANDOM_ORDER_KINDS)
-    .map((kind) => (randomOrderOn(kind) ? `${kind}:${randomOrderSeed(kind)}` : `${kind}:off`))
-    .join(",");
-}
-
-// Which kind a list of folders is, read off the library's shape: Models sit
-// in the root, Sets in a Model.
-function randomOrderKindForDirs(dirs) {
-  const first = Array.isArray(dirs) ? dirs.find(Boolean) : null;
-  const parent = first ? first.parent : null;
-  if (!parent || !WS.root) return "";
-  if (parent === WS.root) return "models";
-  if (parent.parent === WS.root) return "sets";
-  return "";
-}
-
-// The shuffle that applies to this list of folders, or "".
-function randomOrderActiveForDirs(dirs) {
-  const kind = randomOrderKindForDirs(dirs);
-  return kind && randomOrderOn(kind) ? kind : "";
-}
-
-function stableRandomOrder(kind, key, items, idOf) {
-  const list = Array.isArray(items) ? items.slice() : [];
-  if (list.length <= 1) return list;
-  const seed = randomOrderSeed(kind);
-  const memoKey = `${kind}:${seed}:${key}`;
-  const memo = RANDOM_ORDER_MEMO.get(memoKey);
-  if (memo) {
-    const byId = new Map(list.map((item) => [idOf(item), item]));
-    const placed = new Set();
-    const out = [];
-    for (const id of memo) {
-      if (placed.has(id) || !byId.has(id)) continue;
-      placed.add(id);
-      out.push(byId.get(id));
-    }
-    const added = list.filter((item) => !placed.has(idOf(item)));
-    if (!added.length) return out;
-    out.push(...added);
-    RANDOM_ORDER_MEMO.set(memoKey, memo.concat(added.map(idOf)));
-    return out;
-  }
-  const shuffled = shuffleWithSeed(list, (seed ^ hash32(`${kind}:${key}`)) >>> 0);
-  RANDOM_ORDER_MEMO.set(memoKey, shuffled.map(idOf));
-  return shuffled;
-}
-
-function randomOrderDirPath(node) {
-  return String(node?.path || "");
-}
-
-// A set's files in their shuffled order, when Randomize file order is on.
-function randomOrderFileIds(dirNode, ids) {
-  if (!randomOrderOn("files")) return ids;
-  return stableRandomOrder("files", `files:${String(dirNode?.path || "")}`, ids, String);
-}
-
-function toggleRandomOrder(kind) {
-  const spec = RANDOM_ORDER_KINDS[kind];
-  if (!spec || !WS.root || !WS.meta) return false;
-  const on = !randomOrderOn(kind);
-  setOptionValue(spec.option, on);
-  for (const key of Array.from(RANDOM_ORDER_MEMO.keys()))
-    if (key.startsWith(`${kind}:`)) RANDOM_ORDER_MEMO.delete(key);
-  if (on) RANDOM_ORDER_SEEDS[kind] = freshRandomOrderSeed();
-  WS.view.randomFolderCache = new Map();
-  clearTagEntryDerivedCaches();
-  invalidateDirMetricsCaches();
-  applyRandomSortModeEverywhere(true);
-  showStatusMessage(`Randomize ${spec.label}: ${on ? "On" : "Off"}`, "random-order");
-  return true;
-}
-
 // The random controls, in the order Controls and the hold-[ page list them.
 const RANDOM_CONTROL_IDS = Object.freeze([
-  "randomFileInFolderJump",
-  "randomFileInModelJump",
-  "randomFileInRootJump",
   "randomFirstFileJump",
-  "randomRootSetJump",
-  "randomModelJump",
-  "toggleRandomModelOrder",
-  "toggleRandomFolderSort",
-  "toggleRandomFileOrder",
+  "randomFileInModelJump",
 ]);
 const RANDOM_CONTROL_ID_SET = new Set(RANDOM_CONTROL_IDS);

@@ -636,8 +636,6 @@ function titleFilterSummary() {
   if (setGlobal != null) out.globals.push(`Sets ≥ ${setGlobal}`);
   if (modelGlobal != null) out.globals.push(`Models ≥ ${modelGlobal}`);
   if (showHiddenFolderEnabled()) out.globals.push("Showing hidden");
-  const shuffled = ["models", "sets", "files"].filter((k) => randomOrderOn(k));
-  if (shuffled.length) out.globals.push(`Shuffled ${shuffled.join(", ")}`);
 
   // The containers in context, innermost first: Tags, then folders upward.
   let node = null;
@@ -756,7 +754,6 @@ function titleFilterSummaryLines() {
     return [];
   }
   return summary.globals
-    .filter((t) => !/^Shuffled /.test(t))
     .concat(summary.overrides.map((g) => `${g.name} overrides: ${g.items.join(", ")}`));
 }
 

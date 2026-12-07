@@ -370,11 +370,7 @@ function actionNeedsImmediateNavigationPriority(action) {
     action === "jumpPlus10" ||
     action === "jumpPlus50" ||
     action === "randomFirstFileJump" ||
-    action === "randomRootSetJump" ||
-    action === "randomModelJump" ||
-    action === "randomFileInFolderJump" ||
-    action === "randomFileInModelJump" ||
-    action === "randomFileInRootJump"
+    action === "randomFileInModelJump"
   );
 }
 

@@ -196,7 +196,6 @@ function previewGridRecoveryKeyForDir(dirNode) {
     String(WS.view?.filterMode || "all"),
     normalizeAspectRatioFilterMode(WS.view?.aspectRatioFilterMode),
     normalizeDirSortMode(WS.meta?.dirSortMode),
-    randomOrderSignature(),
   ].join("|");
 }
 
