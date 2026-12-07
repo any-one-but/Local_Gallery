@@ -39,7 +39,96 @@ const DEBUG_MODE = {
   worstFrameMs: 0,
   renders: new Map(),
   version: "",
+  metricsTimer: 0,
+  metrics: [],
+  slowFrames: null,
 };
+
+// ---- Where the processor time goes (heat) --------------------------------
+// While debug mode is on, the app's own processes are sampled every 5 s
+// (app_metrics: each process's share of one core since the last sample, and
+// how many thumbnails were asked for and made). The report lists the last
+// three minutes, so "it runs hot" can be read as "the GPU process sat at 60%
+// while nothing moved" or "200 thumbnails were being made".
+const DEBUG_MODE_METRICS_EVERY_MS = 5000;
+const DEBUG_MODE_METRICS_KEEP = 36;
+
+function debugModeProcessLabel(p) {
+  const type = String(p.type || "");
+  if (type === "Browser") return "app";
+  if (type === "Tab") return "page";
+  if (type === "GPU") return "graphics";
+  if (type === "Utility") return /network/i.test(p.name) ? "network" : "utility";
+  return type.toLowerCase() || "other";
+}
+
+async function debugModeSampleMetrics() {
+  if (!DEBUG_MODE.on) return;
+  let m;
+  try {
+    m = await lgInvoke("app_metrics");
+  } catch {
+    return;
+  }
+  const cpu = {};
+  for (const p of m.processes || []) {
+    const key = debugModeProcessLabel(p);
+    cpu[key] = (cpu[key] || 0) + (Number(p.cpu) || 0);
+  }
+  const prev = DEBUG_MODE.metrics[DEBUG_MODE.metrics.length - 1];
+  const t = m.thumbnails || {};
+  DEBUG_MODE.metrics.push({
+    t: debugModeTime(),
+    cpu,
+    thumbsAsked: prev ? t.asked - prev.totals.asked : 0,
+    thumbsMade: prev ? t.made - prev.totals.made : 0,
+    totals: t,
+    first: !prev,
+  });
+  if (DEBUG_MODE.metrics.length > DEBUG_MODE_METRICS_KEEP)
+    DEBUG_MODE.metrics.splice(0, DEBUG_MODE.metrics.length - DEBUG_MODE_METRICS_KEEP);
+}
+
+function debugModeMetricsLine(sample) {
+  if (!sample) return "";
+  const cpu = Object.entries(sample.cpu)
+    .filter(([, v]) => v > 0)
+    .sort((a, b) => b[1] - a[1])
+    .map(([k, v]) => `${k} ${v}%`)
+    .join(", ");
+  return `${cpu || "idle"}; thumbnails asked ${sample.thumbsAsked}, made ${sample.thumbsMade}`;
+}
+
+// A frame over a quarter second is logged with the code that ran in it (the
+// browser's long-animation-frame timing), so a freeze names its cause.
+function debugModeWatchSlowFrames() {
+  if (DEBUG_MODE.slowFrames || typeof PerformanceObserver === "undefined") return;
+  try {
+    DEBUG_MODE.slowFrames = new PerformanceObserver((list) => {
+      if (!DEBUG_MODE.on) return;
+      for (const entry of list.getEntries()) {
+        if (entry.duration < 250) continue;
+        const scripts = (entry.scripts || [])
+          .slice()
+          .sort((a, b) => b.duration - a.duration)
+          .slice(0, 4)
+          .map((sc) => {
+            const where = String(sc.sourceURL || "").split("/").slice(-2).join("/");
+            const fn = sc.sourceFunctionName || sc.invoker || "?";
+            return `${fn} (${where}) ${Math.round(sc.duration)}ms`;
+          });
+        debugModeLog(
+          "slow",
+          `frame took ${Math.round(entry.duration)}ms`,
+          scripts.length ? scripts.join("; ") : `layout/paint ${Math.round(entry.duration - (entry.blockingDuration || 0))}ms`,
+        );
+      }
+    });
+    DEBUG_MODE.slowFrames.observe({ type: "long-animation-frame", buffered: false });
+  } catch {
+    DEBUG_MODE.slowFrames = null;
+  }
+}
 
 function debugModeTime() {
   const d = new Date();
@@ -226,7 +315,10 @@ function debugModeHudHtml() {
     section("Interface", Object.assign({ "last key": s.lastKey || "-" }, s.ui)) +
     section("Library", s.library) +
     section("Thumbnails", s.thumbnails) +
-    `<div class="dbgSection"><div class="dbgSectionTitle">Performance</div>${row("fps", s.performance.fps)}${row("worst frame", s.performance.worstFrame)}${row("page nodes", s.performance.domNodes)}${row("memory", s.performance.heap)}${renderRows}</div>` +
+    `<div class="dbgSection"><div class="dbgSectionTitle">Performance</div>${row("processor", debugModeSafe(() => {
+      const last = DEBUG_MODE.metrics[DEBUG_MODE.metrics.length - 1];
+      return last && !last.first ? debugModeMetricsLine(last) : "measuring…";
+    }, ""))}${row("fps", s.performance.fps)}${row("worst frame", s.performance.worstFrame)}${row("page nodes", s.performance.domNodes)}${row("memory", s.performance.heap)}${renderRows}</div>` +
     `<div class="dbgSection"><div class="dbgSectionTitle">Recent events</div><div class="dbgLog">${log || "Nothing yet."}</div></div>` +
     flash
   );
@@ -265,12 +357,20 @@ function debugModeSetEnabled(on, opts = null) {
       }, 500);
     }
     if (!DEBUG_MODE.raf) DEBUG_MODE.raf = requestAnimationFrame(debugModeFrame);
+    if (!DEBUG_MODE.metricsTimer) {
+      DEBUG_MODE.metrics = [];
+      debugModeSampleMetrics();
+      DEBUG_MODE.metricsTimer = setInterval(debugModeSampleMetrics, DEBUG_MODE_METRICS_EVERY_MS);
+    }
+    debugModeWatchSlowFrames();
     debugModeRefreshHud();
   } else {
     if (DEBUG_MODE.timer) clearInterval(DEBUG_MODE.timer);
     if (DEBUG_MODE.raf) cancelAnimationFrame(DEBUG_MODE.raf);
+    if (DEBUG_MODE.metricsTimer) clearInterval(DEBUG_MODE.metricsTimer);
     DEBUG_MODE.timer = 0;
     DEBUG_MODE.raf = 0;
+    DEBUG_MODE.metricsTimer = 0;
   }
   if (!opts?.silent)
     showStatusMessage(next ? "Debug mode on." : "Debug mode off.", "", { force: true });
@@ -295,6 +395,18 @@ function debugModeReport() {
   lines.push("## Last library open (ms)");
   lines.push("```json");
   lines.push(debugModeSafe(() => JSON.stringify(LIBRARY_OPEN_TIMINGS.last, null, 2), "null"));
+  lines.push("```");
+  lines.push("");
+  lines.push("## Processor use, every 5 s (% of one core; oldest first)");
+  lines.push("```");
+  for (const m of DEBUG_MODE.metrics) if (!m.first) lines.push(`${m.t} ${debugModeMetricsLine(m)}`);
+  const lastMetrics = DEBUG_MODE.metrics[DEBUG_MODE.metrics.length - 1];
+  if (lastMetrics) {
+    const t = lastMetrics.totals || {};
+    lines.push(
+      `Since the app started: thumbnails asked ${t.asked}, already made ${t.cached}, made ${t.made} (${Math.round((t.madeMs || 0) / 1000)} s of work; by size ${JSON.stringify(t.byEdge || {})})`,
+    );
+  }
   lines.push("```");
   lines.push("");
   lines.push(`## Recent events (oldest first, ${DEBUG_MODE_LOG.length})`);

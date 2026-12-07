@@ -204,7 +204,41 @@ async function quicklookThumb(src, out, edge) {
 
 // Mirrors thumbnail_to_cache: the cache key is path + size + mtime + edge +
 // frame, so repeat calls short-circuit and edits or a new frame regenerate.
-async function generateThumbnail({ path: src, maxEdge, outDir, frameTime }) {
+// How many thumbnails were asked for since the app started, and how many of
+// those had to be made (sips / ffmpeg / QuickLook are the expensive part).
+// Shown in the debug report.
+const THUMB_STATS = { asked: 0, cached: 0, made: 0, madeMs: 0, byEdge: {} };
+
+async function generateThumbnail(args) {
+  THUMB_STATS.asked++;
+  const startedAt = Date.now();
+  const result = await generateThumbnailInner(args);
+  if (result.cached) THUMB_STATS.cached++;
+  else {
+    THUMB_STATS.made++;
+    THUMB_STATS.madeMs += Date.now() - startedAt;
+    const edge = String(Math.min(2048, Math.max(16, Number(args && args.maxEdge) || 512)));
+    THUMB_STATS.byEdge[edge] = (THUMB_STATS.byEdge[edge] || 0) + 1;
+  }
+  return result.path;
+}
+
+// Each process's share of the processor since the last call, and the
+// thumbnail counts: what debug mode samples to show where heat comes from.
+function appMetrics() {
+  return {
+    at: Date.now(),
+    processes: app.getAppMetrics().map((m) => ({
+      type: m.type,
+      name: m.name || m.serviceName || "",
+      cpu: Math.round((m.cpu && m.cpu.percentCPUUsage) || 0),
+      memoryMB: Math.round(((m.memory && m.memory.workingSetSize) || 0) / 1024),
+    })),
+    thumbnails: { ...THUMB_STATS, byEdge: { ...THUMB_STATS.byEdge } },
+  };
+}
+
+async function generateThumbnailInner({ path: src, maxEdge, outDir, frameTime }) {
   const st = await fsp.stat(src).catch(() => null);
   if (!st || !st.isFile()) throw `not a file: ${src}`;
   const edge = Math.min(2048, Math.max(16, Number(maxEdge) || 512));
@@ -215,9 +249,9 @@ async function generateThumbnail({ path: src, maxEdge, outDir, frameTime }) {
   const base = `e${hash}-${st.size}-${Math.floor(st.mtimeMs)}-${edge}-${Math.floor(ft * 1000)}`;
   const jpg = path.join(dir, `${base}.jpg`);
   const png = path.join(dir, `${base}.png`);
-  if (await nonEmpty(jpg)) return jpg;
-  if (await nonEmpty(png)) return png;
-  return withThumbSlot(async () => {
+  if (await nonEmpty(jpg)) return { path: jpg, cached: true };
+  if (await nonEmpty(png)) return { path: png, cached: true };
+  const made = await withThumbSlot(async () => {
     const ext = path.extname(src).slice(1).toLowerCase();
     if (IMAGE_EXTS.has(ext)) {
       // sips is macOS's own image tool (ImageIO), so it reads everything the
@@ -238,6 +272,7 @@ async function generateThumbnail({ path: src, maxEdge, outDir, frameTime }) {
     await quicklookThumb(src, png, edge);
     return png;
   });
+  return { path: made, cached: false };
 }
 
 // --- the managed library ---------------------------------------------------
@@ -397,6 +432,8 @@ const COMMANDS = {
     });
     return { dirs, files };
   },
+
+  app_metrics: () => appMetrics(),
 
   // The whole library in one answer; see library-scan.js.
   scan_tree: (args) => scanTree(args),

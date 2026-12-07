@@ -706,6 +706,17 @@ remembered in `localStorage` (`lgDebugMode`).
   (`[data-broken-thumb]`) red and still-waiting slots (`.thumbIconPending`)
   amber.
 - **`window.__lgDebug`**: `state()`, `report()`, `log`, `toggle(on)`.
+- **Processor use** (`debugModeSampleMetrics`, `app_metrics` in
+  `commands.js`): every 5 s while debug mode is on, each process's share of a
+  core (app, page, graphics, utility) and the thumbnails asked for and made
+  since the last sample; the HUD shows the latest, the report the last three
+  minutes plus totals since start (`THUMB_STATS`: asked, already made, made,
+  seconds spent making, by size). This is how heat is read from Jo's Mac.
+  Debug mode's own frame counter keeps the page drawing every frame, so the
+  graphics figure includes a little of that.
+- **Slow frames name their code** (`debugModeWatchSlowFrames`): a
+  long-animation-frame over 250 ms is logged as `slow` with the four longest
+  scripts in it (function, file, ms).
 
 It only observes. The render timings work by reassigning the top-level
 function names (`window[name] = wrapper`), which replaces them for every caller;
