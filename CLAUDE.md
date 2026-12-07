@@ -424,9 +424,8 @@ the *same builders* still populate the app menu's section rather than a
 reimplementation that could drift.
 
 Menu order is fixed: title, `Jump to...` **always first**, `Basics`, Filters,
-Appearance, Thumbnails, Display names, Music, History, Controls, Lock, Experimental,
-the two exports, Refresh app **always last**. Thumbnails and Display names
-were inside Appearance until 2026-10-23.
+Appearance, Thumbnails, Music, History, Controls, Lock, Experimental,
+the two exports, Refresh app **always last**.
 Each of those top-level rows carries a lucide icon left of its name, attached
 in one place by `withAppMenuSectionIcon` from `APP_MENU_SECTION_ICON_KEYS`
 (label → key into `APP_ICON_SVGS`) — renaming a section means updating that
@@ -1843,7 +1842,7 @@ for mp3 files dropped into `<library>/__LOCAL_GALLERY_MUSIC__`
 appears in the app and nothing can reveal it -- unlike the Trash. It is
 created the first time the Music section is shown.
 
-- **It is a section of the settings menu** (Music, after Display names,
+- **It is a section of the settings menu** (Music, after Thumbnails,
   `buildAppMenuMusicSubmenu`): a now-playing line (`.appMenuMusicNow`, not a
   button -- the song, a progress line and the time, updated in place by
   `renderMusicProgress`), then Play / Pause, Next song, Previous song, Shuffle
@@ -2044,18 +2043,20 @@ on screen in place. How:
 - A card with **no** name pill (titles off for that card, a rename field in its
   place) keeps its bubble and badge as built; the stylesheet puts a lone icon
   bubble bottom-left in the In name placement (and hides it while a rename
-  field is up). With Show file names off the name text is hidden, not the
-  pill, so a file card shows an icon-only pill (with Corner, the whole pill
-  goes), and a score in the pill is hidden like the corner one.
+  field is up).
 - The strip is `top: 0` -- it covers the whole card, its pills held down by
   `align-items: flex-end` -- which is what gives a lone bubble a positioning
   context the size of the card.
 
 **`Appearance`** holds Theme, Theme color, Accent color, Top bar, bubble
 styling, float tags and float utility containers. **Thumbnails** (which holds
-Icon placement and Score placement) and **Display names** are top-level menu
-entries of their own, right after it; Menu placement and Select Menu are in
+Icon placement, Score placement and Trim before last dash) is a top-level menu
+entry of its own, right after it; Menu placement and Select Menu are in
 Experimental.
+
+**Displayed names** follow fixed rules (`applyDisplayNameRules`,
+`fileDisplayName`): title caps, no file extensions, no position numbers. The
+one switch is Trim before last dash (`hideBeforeLastDashInFileNames`).
 
 **The filter summary** (2026-12-06): after the counts, the top bar says in
 the same grey text, each item after a " • " like the counts' own, what is
@@ -2363,7 +2364,7 @@ of a folder's Tags.
 **Rules worth keeping:**
 
 - **A Tag's card name follows the folder name rules** (Trim before last dash,
-  Force title caps -- `tagCardDisplayLabel`, used by both card builders);
+  title caps -- `tagCardDisplayLabel`, used by both card builders);
   everywhere else (menus, the title, messages, the rename field) a Tag shows
   its real name. So **Create inverse puts "inverse of" after the last
   " - "** (`inverseTagNameFor`: "studio - glamour" -> "studio - inverse of

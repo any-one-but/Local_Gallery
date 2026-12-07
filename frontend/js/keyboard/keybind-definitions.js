@@ -310,10 +310,7 @@ const APP_ITEM_MENU_ACTION_KEYBIND_IDS = new Set([
   // toggleVariationsWindow are deliberately absent: none has a menu entry, so
   // their keybinds are the only way in.
   "refreshWorkspace",
-  "toggleShowPositionNumbers",
   "toggleHideBeforeLastDash",
-  "toggleHideFileExtensions",
-  "toggleShowFileNames",
   "cycleAppTheme",
 ]);
 
@@ -523,28 +520,10 @@ const KEYBIND_ACTIONS = [
     hiddenInUi: true,
   },
   {
-    id: "toggleShowFileNames",
-    label: "Show file names",
-    hint: "Toggle the name and score bubbles on file thumbnails.",
-    section: "filenames",
-  },
-  {
-    id: "toggleShowPositionNumbers",
-    label: "Position number prefixes",
-    hint: "Toggle position-number prefixes on displayed names.",
-    section: "filenames",
-  },
-  {
     id: "toggleHideBeforeLastDash",
     label: "Trim before last dash",
     hint: "Toggle trimming before the last dash.",
-    section: "filenames",
-  },
-  {
-    id: "toggleHideFileExtensions",
-    label: "Hide file extensions",
-    hint: "Toggle showing the .jpg / .mp4 on displayed file names.",
-    section: "filenames",
+    section: "thumbnails",
   },
   {
     id: "cycleAppTheme",

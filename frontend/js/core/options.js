@@ -350,22 +350,6 @@ function buildDefaultThumbnailVisibilityOptions() {
 const THUMB_STRIP_LIVE_FIELDS = new Set(["title", "menuButton"]);
 
 // Thumbnail title strip frosting. Two independent Settings > Thumbnails
-/* Names off strips a *file* card back to its type bubble: no title, no score.
-   Folders keep theirs -- a folder with no name is not identifiable by anything
-   else on the card, whereas a photograph is its own label. Default on. */
-function showFileNamesEnabled(opt = null) {
-  const src = opt || (WS.meta && WS.meta.options ? WS.meta.options : null);
-  if (!src) return true;
-  return src.showFileNames !== false;
-}
-
-function applyShowFileNamesFromOptions() {
-  const root = document.documentElement;
-  if (!root) return;
-  if (showFileNamesEnabled()) root.removeAttribute("data-hide-file-names");
-  else root.setAttribute("data-hide-file-names", "1");
-}
-
 /* Where a card's type icon sits (Appearance -> Icon placement): in the name's
    pill, before the name, or in its own bubble in the card's top-left corner.
    Written onto the root for the stylesheet, and the cards already on screen
@@ -947,7 +931,6 @@ function defaultOptions() {
     appMenuHeight: APP_MENU_HEIGHT_DEFAULT,
     appMenuPlacement: APP_MENU_PLACEMENT_DEFAULT,
     bubbleTint: BUBBLE_TINT_DEFAULT,
-    showFileNames: true,
     leftPaneWidthPct: 0.24421296296296297,
     menuPaneWidthPx: 422,
     thumbnailSize: "medium",
@@ -994,11 +977,8 @@ function defaultOptions() {
     defaultThumbnailsOnly: false,
     appMenuSidebar: "off",
     selectMenuSidebar: "off",
-    forceTitleCaps: true,
-    showPositionNumbersInNames: false,
     showTagFolderSpacerRow: true,
     showSpecialContainerSpacerRow: false,
-    hideFileExtensionsInFileNames: true,
     hideUnderscoresInFileNames: true,
     hideBeforeLastDashInFileNames: true,
     hideAfterFirstUnderscoreInFileNames: true,
@@ -1315,8 +1295,6 @@ function normalizeOptions(o) {
     appMenuHeight: normalizeAppMenuHeightValue(src.appMenuHeight, d.appMenuHeight),
     appMenuPlacement: normalizeAppMenuPlacementValue(src.appMenuPlacement, d.appMenuPlacement),
     bubbleTint: normalizeBubbleTintValue(src.bubbleTint, d.bubbleTint),
-    showFileNames:
-      typeof src.showFileNames === "boolean" ? src.showFileNames : d.showFileNames,
     menuPaneWidthPx: (function () {
       const v = parseFloat(src.menuPaneWidthPx);
       if (Number.isFinite(v)) return Math.max(280, Math.min(720, v));
@@ -1428,14 +1406,6 @@ function normalizeOptions(o) {
     previewMediaUsePaneBackground: false,
     imageThumbSize: "placeholder",
     videoThumbSize: "placeholder",
-    forceTitleCaps:
-      typeof src.forceTitleCaps === "boolean"
-        ? src.forceTitleCaps
-        : d.forceTitleCaps,
-    showPositionNumbersInNames:
-      typeof src.showPositionNumbersInNames === "boolean"
-        ? src.showPositionNumbersInNames
-        : d.showPositionNumbersInNames,
     showTagFolderSpacerRow:
       typeof src.showTagFolderSpacerRow === "boolean"
         ? src.showTagFolderSpacerRow
@@ -1444,10 +1414,6 @@ function normalizeOptions(o) {
       typeof src.showSpecialContainerSpacerRow === "boolean"
         ? src.showSpecialContainerSpacerRow
         : d.showSpecialContainerSpacerRow,
-    hideFileExtensionsInFileNames:
-      typeof src.hideFileExtensionsInFileNames === "boolean"
-        ? src.hideFileExtensionsInFileNames
-        : d.hideFileExtensionsInFileNames,
     hideUnderscoresInFileNames:
       typeof src.hideUnderscoresInFileNames === "boolean"
         ? src.hideUnderscoresInFileNames

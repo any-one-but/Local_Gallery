@@ -133,10 +133,7 @@ function displayName(name) {
 }
 
 function displayTagFolderLabel(name) {
-  const opt = WS.meta && WS.meta.options ? WS.meta.options : null;
-  let out = String(name || "");
-  if (opt && opt.forceTitleCaps) out = toTitleCaps(out);
-  return out;
+  return toTitleCaps(String(name || ""));
 }
 
 // A Tag's name on its own card: the folder rules, Trim before last dash
@@ -185,7 +182,7 @@ function applyDisplayNameRules(name, opt, ctx = null) {
     const idx = out.indexOf("_");
     if (idx >= 0) out = out.slice(0, idx);
   }
-  if (opt && opt.forceTitleCaps) out = toTitleCaps(out);
+  out = toTitleCaps(out);
   return out;
 }
 

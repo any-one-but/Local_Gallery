@@ -151,38 +151,10 @@ function handleExtrasKeybindAction(action) {
       showStatusMessage(`Quick navigation: ${next ? "On" : "Off"}`, "quick-navigation");
       return true;
     }
-    case "toggleForceTitleCaps": {
-      const next = toggleOptionValue("forceTitleCaps");
-      applyOptionsEverywhere(false);
-      showStatusMessage(`Force title caps: ${next ? "On" : "Off"}`);
-      return true;
-    }
-    case "toggleShowPositionNumbers": {
-      const next = toggleOptionValue("showPositionNumbersInNames");
-      applyOptionsEverywhere(false);
-      showStatusMessage(`Position number prefixes: ${next ? "On" : "Off"}`);
-      return true;
-    }
     case "toggleHideBeforeLastDash": {
       const next = toggleOptionValue("hideBeforeLastDashInFileNames");
       applyOptionsEverywhere(false);
       showStatusMessage(`Trim before last dash: ${next ? "On" : "Off"}`);
-      return true;
-    }
-    case "toggleHideFileExtensions": {
-      /* `hideFileExtensionsInFileNames` already existed and already worked --
-         `fileDisplayName` has always consulted it -- but nothing ever exposed
-         it, so it sat on its `true` default and extensions were unconditionally
-         hidden. This is the switch it never had, not a new feature. */
-      const next = toggleOptionValue("hideFileExtensionsInFileNames");
-      applyOptionsEverywhere(false);
-      showStatusMessage(`Hide file extensions: ${next ? "On" : "Off"}`);
-      return true;
-    }
-    case "toggleShowFileNames": {
-      const next = toggleOptionValue("showFileNames");
-      applyOptionsEverywhere(false);
-      showStatusMessage(`Show file names: ${next ? "On" : "Off"}`);
       return true;
     }
     case "cycleAppTheme": {

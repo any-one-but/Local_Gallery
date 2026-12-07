@@ -27,12 +27,9 @@ const APP_MENU_ROW_KEY_ACTIONS = Object.freeze({
     "Float tags": "toggleFloatTags",
     "Float utility containers": "toggleFloatSpecialContainers",
   }),
-  Thumbnails: Object.freeze({ "Thumbnail size": "cycleThumbnailSize" }),
-  "Display names": Object.freeze({
-    "Show file names": "toggleShowFileNames",
-    "Position number prefixes": "toggleShowPositionNumbers",
+  Thumbnails: Object.freeze({
+    "Thumbnail size": "cycleThumbnailSize",
     "Trim before last dash": "toggleHideBeforeLastDash",
-    "Hide file extensions": "toggleHideFileExtensions",
   }),
   Music: Object.freeze({
     Play: "musicPlayPause",

@@ -103,10 +103,7 @@ function buildAppMenuItems() {
       buildAppMenuBasicsSubmenu(),
       buildAppMenuAppearanceSubmenu(),
       buildAppMenuAppearanceSettingsSubmenu(),
-      // Thumbnails and Display names were inside Appearance; they are loose
-      // here now, right after it.
       buildAppMenuThumbnailsSubmenu(),
-      buildAppMenuFilenameSubmenu(),
       // The music player is a section of the menu (features/music-player.js).
       buildAppMenuMusicSubmenu(),
       buildAppMenuHistorySubmenu(),

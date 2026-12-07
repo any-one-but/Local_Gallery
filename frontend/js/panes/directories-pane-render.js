@@ -184,9 +184,7 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
     searchResultsDirectCount > 0 &&
     searchResultsDirectCount <
       (Array.isArray(WS.view.searchResults) ? WS.view.searchResults.length : 0);
-  const navDisplayPositions = displayPositionNumbersInNamesEnabled()
-    ? buildDisplayPositionMapsForNavEntries(WS.nav.entries)
-    : { dirPositions: new Map(), filePositions: new Map() };
+  const navDisplayPositions = { dirPositions: new Map(), filePositions: new Map() };
   const floatSpacerBefore = makeFloatLayerSpacerGate();
   // A virtualized window starts part way down; the layers above it still count.
   for (let idx = 0; idx < entryStart; idx++)

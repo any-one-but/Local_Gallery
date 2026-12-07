@@ -43,8 +43,8 @@ function itemInfoRowsForTarget(target) {
     const path = String(node.path || "");
     const tags = metaGetUserTags(path);
     return [
-      // Info, not display: the full real name, whatever the Display names
-      // settings do to it elsewhere. Only the root drops its hiding dot.
+      // Info, not display: the full real name, whatever the name trimming
+      // does to it elsewhere. Only the root drops its hiding dot.
       [
         "Name",
         (node === WS.root

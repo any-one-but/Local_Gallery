@@ -413,7 +413,6 @@ function applyLoadedOptionsToDocument() {
   applyGlassDiffusionFromOptions();
   applyBubbleTintFromOptions();
   applyTopBarFromOptions();
-  applyShowFileNamesFromOptions();
   applyTypeIconPlacementFromOptions();
   applyScorePlacementFromOptions();
   applyCardCaptionsFromOptions();
@@ -437,7 +436,6 @@ function applyOptionsEverywhere(invalidateThumbs = false) {
     applyGlassDiffusionFromOptions();
   applyBubbleTintFromOptions();
   applyTopBarFromOptions();
-  applyShowFileNamesFromOptions();
   applyTypeIconPlacementFromOptions();
   applyScorePlacementFromOptions();
   applyCardCaptionsFromOptions();
@@ -465,7 +463,6 @@ function applyOptionsEverywhere(invalidateThumbs = false) {
   applyGlassDiffusionFromOptions();
   applyBubbleTintFromOptions();
   applyTopBarFromOptions();
-  applyShowFileNamesFromOptions();
   applyTypeIconPlacementFromOptions();
   applyScorePlacementFromOptions();
   applyCardCaptionsFromOptions();

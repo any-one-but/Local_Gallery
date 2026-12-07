@@ -394,35 +394,11 @@
   ) {
   display: none !important;
 }
-:root[data-hide-file-names="1"] :is(.fileCard, .dirRow.fileRow) .thumbnailTitleWithIcon > .dirMenuBtn {
-  display: none !important;
-}
 /* Icon placement: Corner. Every card keeps its bubble, in the top-left corner
    on the same 10px inset as the name below it and the score opposite. */
 :root[data-type-icon-place="corner"] :is([data-preview-item-key], .dirRow) .thumbnailTypeIconBubble {
   top: 10px;
   bottom: auto;
-}
-
-/* Names off. A file card keeps only its type icon -- the name pill shrinks to
-   the glyph -- and the score goes. Scoped to file cards on purpose -- a folder with no name is not
-   identifiable by anything else on its card, whereas a photograph is its own
-   label.
-
-   `.fileCard` covers the preview grid and `.dirRow.fileRow` the file pane, so
-   both surfaces agree. Hidden rather than removed from the markup: the state
-   is a view, the elements still carry the rename inputs and the selection
-   plumbing, and toggling it back has nothing to rebuild. */
-:root[data-hide-file-names="1"] :is(.fileCard, .dirRow.fileRow) :is(
-  .thumbnailTitleText,
-  .dirMenu,
-  .previewThumbOverlayBottomLine
-) {
-  display: none !important;
-}
-/* With the icon in the corner the pill has nothing left to hold. */
-:root[data-hide-file-names="1"][data-type-icon-place="corner"] :is(.fileCard, .dirRow.fileRow) .thumbnailTitleWithIcon {
-  display: none !important;
 }
 
 /* ── Overlays ────────────────────────────────────────────────────────────

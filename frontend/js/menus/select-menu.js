@@ -680,7 +680,6 @@ const APP_MENU_SECTION_ICON_KEYS = Object.freeze({
   Filters: "menuFilters",
   Appearance: "menuAppearance",
   Thumbnails: "luImage",
-  "Display names": "luType",
   History: "menuHistory",
   Controls: "menuControls",
   Lock: "menuPasscode",
@@ -865,19 +864,13 @@ const APP_MENU_NESTED_ICON_KEYS = Object.freeze({
     "Float tags": "luTags",
     "Float utility containers": "luPanelTop",
   }),
-  "Display names": Object.freeze({
-    "Show file names": "luCaseSensitive",
-    "Force title caps": "luCaseUpper",
-    "Position number prefixes": "luListOrdered",
-    "Trim before last dash": "luScissors",
-    "Hide file extensions": "luFileMinus",
-  }),
   Thumbnails: Object.freeze({
     "Media thumbnails": "luImage",
     "Thumbnail size": "luScaling",
     "Full resolution": "luMaximize",
     "Icon placement": "luMove",
     "Score placement": "luListOrdered",
+    "Trim before last dash": "luScissors",
   }),
   Experimental: Object.freeze({
     "Thumbnail edits": "luCrop",

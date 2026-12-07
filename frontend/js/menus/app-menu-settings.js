@@ -178,6 +178,11 @@ function buildAppMenuThumbnailsSubmenu() {
       scorePlacement(),
       setAppMenuScorePlacement,
     ),
+    appMenuChoiceButton(
+      "Trim before last dash",
+      () => handleExtrasKeybindAction("toggleHideBeforeLastDash"),
+      !!options.hideBeforeLastDashInFileNames,
+    ),
   ]);
 }
 
@@ -588,40 +593,6 @@ function buildAppMenuSlideshowRows() {
       setSlideshowDuration,
     ),
   ];
-}
-
-function buildAppMenuFilenameSubmenu() {
-  const options = WS.meta?.options || {};
-  return createDropdownMenuSubmenu("Display names", [
-    /* First, because it governs whether the rest of the section applies at
-       all: with names off there is nothing for the formatting rules below to
-       format. */
-    appMenuChoiceButton(
-      "Show file names",
-      () => handleExtrasKeybindAction("toggleShowFileNames"),
-      showFileNamesEnabled(options),
-    ),
-    appMenuChoiceButton(
-      "Force title caps",
-      () => handleExtrasKeybindAction("toggleForceTitleCaps"),
-      !!options.forceTitleCaps,
-    ),
-    appMenuChoiceButton(
-      "Position number prefixes",
-      () => handleExtrasKeybindAction("toggleShowPositionNumbers"),
-      !!options.showPositionNumbersInNames,
-    ),
-    appMenuChoiceButton(
-      "Trim before last dash",
-      () => handleExtrasKeybindAction("toggleHideBeforeLastDash"),
-      !!options.hideBeforeLastDashInFileNames,
-    ),
-    appMenuChoiceButton(
-      "Hide file extensions",
-      () => handleExtrasKeybindAction("toggleHideFileExtensions"),
-      !!options.hideFileExtensionsInFileNames,
-    ),
-  ]);
 }
 
 function currentOpenMediaFileRecordForAppMenu() {

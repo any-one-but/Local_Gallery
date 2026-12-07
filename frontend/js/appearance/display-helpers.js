@@ -6,12 +6,7 @@ function fileDisplayName(name) {
   const opt = WS.meta && WS.meta.options ? WS.meta.options : null;
   const parts = splitNameExt(name || "");
   const base = applyDisplayNameRules(parts.base || "", opt, { isFile: true });
-  return `${base}${opt && opt.hideFileExtensionsInFileNames ? "" : parts.ext || ""}`;
-}
-
-function displayPositionNumbersInNamesEnabled() {
-  const opt = WS.meta && WS.meta.options ? WS.meta.options : null;
-  return !!(opt && opt.showPositionNumbersInNames);
+  return base;
 }
 
 function showTagFolderSpacerRowEnabled() {
@@ -59,19 +54,12 @@ function makeFloatLayerSpacerGate() {
   };
 }
 
-function displayPositionPrefix(position) {
-  const n = Number(position);
-  if (
-    !displayPositionNumbersInNamesEnabled() ||
-    !Number.isFinite(n) ||
-    n < 1
-  )
-    return "";
-  return `${Math.floor(n)}. `;
+function displayPositionPrefix() {
+  return "";
 }
 
-function prefixDisplayLabelWithPosition(label, position) {
-  return `${displayPositionPrefix(position)}${String(label || "")}`;
+function prefixDisplayLabelWithPosition(label) {
+  return String(label || "");
 }
 
 function shouldNumberDisplayDirNode(node) {
@@ -99,29 +87,6 @@ function buildDisplayPositionMapsForFolderAndFileEntries(
     if (!id || !WS.fileById.has(id)) continue;
     position++;
     filePositions.set(id, position);
-  }
-  return { dirPositions, filePositions };
-}
-
-function buildDisplayPositionMapsForNavEntries(entries) {
-  const dirPositions = new Map();
-  const filePositions = new Map();
-  let position = 0;
-  const list = Array.isArray(entries) ? entries : [];
-  for (let i = 0; i < list.length; i++) {
-    const entry = list[i];
-    if (!entry) continue;
-    if (entry.kind === "dir" && shouldNumberDisplayDirNode(entry.node)) {
-      position++;
-      dirPositions.set(String(entry.node?.path || ""), position);
-      continue;
-    }
-    if (entry.kind === "file") {
-      const id = String(entry.id || "");
-      if (!id || !WS.fileById.has(id)) continue;
-      position++;
-      filePositions.set(id, position);
-    }
   }
   return { dirPositions, filePositions };
 }

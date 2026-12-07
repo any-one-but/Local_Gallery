@@ -93,8 +93,6 @@ const META_PREFERENCE_SECTION_OPTION_KEYS = Object.freeze({
     ].concat(thumbnailVisibilityOptionKeys()),
   ),
   filenames: Object.freeze([
-    "forceTitleCaps",
-    "showPositionNumbersInNames",
     "showTagFolderSpacerRow",
     "showSpecialContainerSpacerRow",
     "appTheme",
@@ -104,8 +102,6 @@ const META_PREFERENCE_SECTION_OPTION_KEYS = Object.freeze({
     "appMenuHeight",
     "appMenuPlacement",
     "bubbleTint",
-    "showFileNames",
-    "hideFileExtensionsInFileNames",
     "hideUnderscoresInFileNames",
     "hideBeforeLastDashInFileNames",
     "hideAfterFirstUnderscoreInFileNames",
