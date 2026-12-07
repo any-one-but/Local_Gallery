@@ -130,6 +130,7 @@ function tagContextLabel(mode, tag) {
   if (normalizedMode === "favorites") return "Favorites";
   if (normalizedMode === "untagged") return "Untagged";
   if (normalizedMode === "hidden") return "Hidden";
+  if (normalizedMode === "storage") return STORAGE_UI_LABEL;
   // By its label: a utility container's stored name is an internal key.
   return displayTagFolderLabel(tagDisplayName(String(tag || "").trim())) || "Tag";
 }

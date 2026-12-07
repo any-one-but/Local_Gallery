@@ -553,6 +553,7 @@ function tagThumbnailLabelForKey(tagKey) {
   }
   if (key === "special:favorites") return "Favorites";
   if (key === "special:hidden") return "Hidden";
+  if (key.startsWith("special:storage")) return STORAGE_UI_LABEL;
   if (key === "special:untagged") return "Untagged";
   if (key.startsWith("special:")) return toTitleCaps(key.slice(8) || "tag");
   return key;
@@ -879,7 +880,7 @@ function makeTagPreviewNodeForContext(mode, tag, originPath) {
         : mode === "hidden"
           ? "Hidden"
           : mode === "storage"
-            ? "Storage"
+            ? STORAGE_UI_LABEL
             : "Untagged";
   } else if (mode === "tag") {
     entry.tag = String(tag || "");

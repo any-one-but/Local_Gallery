@@ -328,7 +328,7 @@ async function runFolderActionFromMenu(action, dirNode, options = {}) {
   if (action === "send-to-storage") {
     if (isRootNode || !p) return true;
     const name = node.name || "this folder";
-    if (!(await showAppMenuConfirm(`Store '${name}'?`, { danger: false })))
+    if (!(await showAppMenuConfirm(`Hide '${name}'?`, { danger: false })))
       return true;
     await setStorageStateForFolderPaths([p], true);
     return true;

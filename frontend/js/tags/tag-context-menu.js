@@ -14,7 +14,11 @@ function openTagContextMenu(context) {
     context.special === "favorites" || (!context.special && !!tag);
   const canHide = TAGS_CAN_BE_HIDDEN && !context.special && !!tag;
   const isFavorites = context.special === "favorites";
-  const canCreateInverse = isFavorites || (!!tag && !context.special);
+  // The Hidden container's menu is Hidden options -> Create inverse, and
+  // nothing else.
+  const isHiddenContainer = context.special === "storage";
+  const canCreateInverse =
+    isFavorites || isHiddenContainer || (!!tag && !context.special);
   const preferPane =
     anchor && anchor.closest && anchor.closest("#previewBody")
       ? "preview"
@@ -58,15 +62,19 @@ function openTagContextMenu(context) {
     closeActionMenus();
   }
   const menu = hostContainer || tagActionMenuEl;
-  const infoDropdown = createItemInfoDropdown({
-    kind: "tag",
-    entry: tagEntryForThumb,
-  });
+  const infoDropdown = isHiddenContainer
+    ? null
+    : createItemInfoDropdown({
+        kind: "tag",
+        entry: tagEntryForThumb,
+      });
   if (infoDropdown) menu.appendChild(infoDropdown);
-  const sortEntry = createContainerSortCycleButton({
-    kind: "tag",
-    entry: tagEntryForThumb,
-  });
+  const sortEntry = isHiddenContainer
+    ? null
+    : createContainerSortCycleButton({
+        kind: "tag",
+        entry: tagEntryForThumb,
+      });
   if (tag && !context.special) {
     const addToTagRow = createSelectMenuAddToTagRow(
       createTagMenuButton("Tag", () => {
@@ -79,9 +87,11 @@ function openTagContextMenu(context) {
   }
   // A real Tag gathers its own settings under "Tag options": Rename first,
   // then its switches; its Overrides are added once they are built below.
-  // Favorites does the same under "Favorite options". Anything else keeps
+  // Favorites does the same under "Favorite options", and the Hidden
+  // container under "Hidden options". Anything else keeps
   // Rename at the top level.
-  const useTagOptions = !!(tag && !context.special) || isFavorites;
+  const useTagOptions =
+    !!(tag && !context.special) || isFavorites || isHiddenContainer;
   const tagOptionsItems = [];
   if (canRename) {
     // The naming field takes the keyboard, so the menu closes first rather
@@ -176,7 +186,11 @@ function openTagContextMenu(context) {
   );
   if (useTagOptions) {
     const tagOptionsSubmenu = createDropdownMenuSubmenu(
-      isFavorites ? "Favorite options" : "Tag options",
+      isFavorites
+        ? "Favorite options"
+        : isHiddenContainer
+          ? "Hidden options"
+          : "Tag options",
       tagOptionsItems.concat(overridesSubmenu ? [overridesSubmenu] : []),
     );
     if (tagOptionsSubmenu) tagOptionsSlot.replaceWith(tagOptionsSubmenu);
@@ -184,7 +198,7 @@ function openTagContextMenu(context) {
   } else if (overridesSubmenu) {
     menu.appendChild(overridesSubmenu);
   }
-  if (tagKey) {
+  if (tagKey && !isHiddenContainer) {
     const tagThumbnailButtons = [];
     const hasTagThumbPreset = metaHasTagThumbnailPresetByKey(tagKey);
     const tagThumbDefault = defaultRotatingThumbnailMode();

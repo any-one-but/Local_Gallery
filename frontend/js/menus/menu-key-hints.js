@@ -11,7 +11,7 @@ const APP_MENU_ROW_KEY_ACTIONS = Object.freeze({
     Sort: "cycleFolderSort",
     "Media filter": "cycleFilter",
     "Quick navigation": "toggleQuickNavigation",
-    Hidden: "toggleShowHiddenFolder",
+    "Reveal hidden items": "toggleShowHiddenFolder",
     "Utility containers": "toggleUtilityContainers",
     Untagged: "toggleUntaggedContainer",
     Slideshow: "slideshow",
@@ -56,6 +56,7 @@ const SELECT_MENU_ROW_KEY_SECTIONS = new Set([
   "Folder options",
   "Tag options",
   "Favorite options",
+  "Hidden options",
 ]);
 
 // A row's own name: its label's text without the icon, a cycler's value, or a

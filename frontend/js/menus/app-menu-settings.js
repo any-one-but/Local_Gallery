@@ -512,7 +512,7 @@ const APP_MENU_BASICS_ICON_KEYS = Object.freeze({
   Sort: "listSort",
   "Media filter": "mediaType",
   "Quick navigation": "quickNav",
-  Hidden: "hidden",
+  "Reveal hidden items": "hidden",
   "Utility containers": "storage",
   Untagged: "untagged",
   Slideshow: "slideshow",
@@ -540,7 +540,7 @@ function buildAppMenuBasicsSubmenu() {
         quickNavigationEnabled(),
       ),
       appMenuChoiceButton(
-        "Hidden",
+        "Reveal hidden items",
         () => handleExtrasKeybindAction("toggleShowHiddenFolder"),
         showHiddenFolderEnabled(),
       ),

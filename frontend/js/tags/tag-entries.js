@@ -365,6 +365,7 @@ function inverseTagNameFor(tag) {
 function createInverseTagForEntry(entry) {
   if (!entry || entry.kind !== "tag") return false;
   if (entry.special === "favorites") return createInverseOfFavorites(entry);
+  if (entry.special === "storage") return createInverseOfHidden(entry);
   if (entry.special) return false;
   const tag = normalizeTag(entry.tag || "");
   if (!tag) return false;
@@ -416,6 +417,26 @@ function createInverseOfFavorites(entry) {
   let inverseName = inverseTagNameFor("Favorites");
   for (let n = 2; tagNameExists(inverseName); n++)
     inverseName = `${inverseTagNameFor("Favorites")} ${n}`;
+  metaAddUserTagsBulk(inversePaths, [inverseName]);
+  showStatusMessage(`Created tag '${inverseName}'.`);
+  return true;
+}
+
+// The folders beside the Hidden card that are not hidden, as a new Tag.
+function createInverseOfHidden(entry) {
+  const originPath = String(entry.originPath || "");
+  const baseNode = WS.dirByPath.get(originPath) || WS.nav.dirNode || WS.root;
+  const candidates = baseNode ? getChildDirsForNodeBase(baseNode) : [];
+  const inversePaths = candidates
+    .map((node) => String(node?.path || ""))
+    .filter((path) => path && !folderPathHasOwnHiddenMark(path));
+  if (!inversePaths.length) {
+    showStatusMessage("Every folder here is already hidden.");
+    return false;
+  }
+  let inverseName = inverseTagNameFor(STORAGE_UI_LABEL);
+  for (let n = 2; tagNameExists(inverseName); n++)
+    inverseName = `${inverseTagNameFor(STORAGE_UI_LABEL)} ${n}`;
   metaAddUserTagsBulk(inversePaths, [inverseName]);
   showStatusMessage(`Created tag '${inverseName}'.`);
   return true;

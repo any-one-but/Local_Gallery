@@ -307,6 +307,7 @@ function isSelectMenuTopLevelElement(el) {
       label === EDIT_TAGS_LABEL ||
       lower === "tag options" ||
       lower === "favorite options" ||
+      lower === "hidden options" ||
       lower === "folder options" ||
       lower === "overrides" ||
       lower === "thumbnail" ||
@@ -520,7 +521,8 @@ function organizeSelectMenuItems(items, target) {
       return (
         label === "Folder options" ||
         label === "Tag options" ||
-        label === "Favorite options"
+        label === "Favorite options" ||
+        label === "Hidden options"
       );
     })
     .map((el) => el.querySelector(":scope > .dropdownMenuSubmenuPanel"))
@@ -691,6 +693,7 @@ const SELECT_MENU_ITEM_ICON_KEYS = Object.freeze({
   Rename: "selectRename",
   "Tag options": "selectTagOptions",
   "Favorite options": "selectTagOptions",
+  "Hidden options": "selectTagOptions",
   "Folder options": "selectTagOptions",
   Overrides: "selectOverrides",
   Thumbnail: "selectThumbnail",
@@ -768,6 +771,7 @@ const SELECT_MENU_NESTED_ICON_KEYS = Object.freeze({
     "Create inverse": "tagInverse",
     Overrides: "selectOverrides",
   }),
+  "Hidden options": Object.freeze({ "Create inverse": "tagInverse" }),
   ALTs: Object.freeze({ "*": "luLayers" }),
   Thumbnail: Object.freeze({
     ...SELECT_MENU_THUMBNAIL_OWN_ICON_KEYS,

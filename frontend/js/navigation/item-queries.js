@@ -230,7 +230,10 @@ function currentFilePreviewContextDir() {
     const mode = String(WS.view.tagFolderActiveMode || "");
     const entry = {
       special:
-        mode === "favorites" || mode === "hidden" || mode === "untagged"
+        mode === "favorites" ||
+        mode === "hidden" ||
+        mode === "untagged" ||
+        mode === "storage"
           ? mode
           : "",
       tag: mode === "tag" ? String(WS.view.tagFolderActiveTag || "") : "",
@@ -239,9 +242,11 @@ function currentFilePreviewContextDir() {
           ? "Favorites"
           : mode === "hidden"
             ? "Hidden"
-            : mode === "untagged"
-              ? "Untagged"
-              : String(WS.view.tagFolderActiveTag || "Tag"),
+            : mode === "storage"
+              ? STORAGE_UI_LABEL
+              : mode === "untagged"
+                ? "Untagged"
+                : String(WS.view.tagFolderActiveTag || "Tag"),
     };
     return makeTagPreviewNode(entry) || WS.nav.dirNode || WS.root || null;
   }
@@ -491,6 +496,7 @@ function tagItemTypeLabelForEntry(entry) {
       .toLowerCase();
     if (special === "favorites") return "Favorites";
     if (special === "hidden") return "Hidden";
+    if (special === "storage") return STORAGE_UI_LABEL;
     if (special === "untagged") return "Untagged";
     return toTitleCaps(special || "Tag");
   }

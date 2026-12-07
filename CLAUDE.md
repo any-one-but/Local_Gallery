@@ -374,14 +374,17 @@ which list to build.
   Overrides; its Thumbnail stays at the top level. **Favorites** gets the same
   under **Favorite options**: Create inverse (a new Tag on the folders beside
   its card that are not favorites, `createInverseOfFavorites`) and Overrides
-  (Sort, Filters, Media type). Its settings are keyed
+  (Sort, Filters, Media type). The **Hidden** utility container's select
+  menu is **Hidden options** with Create inverse in it and nothing else (no
+  Info, Overrides or Thumbnail): a new Tag on the folders beside its card that
+  are not hidden (`createInverseOfHidden`). Favorites' settings are keyed
   `special:favorites:<scope>` (`favoritesSettingsKey`) and apply wherever its
   view is open (`tagFolderActiveMode === "favorites"` and its tag-view frames).
   The hide switch reads **Hide** while the items are shown and **Unhide**
   while they are hidden (`createSelectMenuHideButton`). A Tag's Rename closes the
   menu before opening the naming field, which would otherwise sit under it.
   `isSelectMenuTopLevelElement` must name every top-level row, or
-  `organizeSelectMenuItems` moves it into Folder options / Tag options / Favorite options. Other special buckets keep Overrides
+  `organizeSelectMenuItems` moves it into Folder options / Tag options / Favorite options / Hidden options. Other special buckets keep Overrides
   at the top level. The select menu **rebuilds itself after any option**
   (the document capture click listener schedules `refreshAppMenuContents`
   unless the option already rebuilt it, tracked by
@@ -405,8 +408,8 @@ under Utility containers. A library
 from before it seeds the switch from `showUtilityContainers`, so nothing
 changed on screen. There is no Reveal... /
 Special containers submenu any more. Favorites is not a utility container --
-it shows whenever something is favourited. Hidden (reveal hidden items) sits
-in Basics beside it, after Quick navigation. `Random actions` is
+it shows whenever something is favourited. Reveal hidden items (the same name
+as its Controls action) sits in Basics beside it, after Quick navigation. `Random actions` is
 gone from the menu -- its jump weighting was removed outright and its sort
 toggles are ordinary Controls; the builder is still in the file.
 
@@ -767,7 +770,8 @@ Hidden is a state of a **folder only**, never of a file or a Tag
 (`TAGS_CAN_BE_HIDDEN = false` in `tags/container-settings.js`; old hidden-Tag
 entries in `hiddenTagByKey` are kept on disk and ignored). It replaced both the
 old Hidden and Storage (2026-12); the code still says "storage"/"stored" for
-it. The mark is the folder's own `STORAGE_TAG`. Only a
+it, but nothing the user sees does: every label for the special `"storage"`
+reads `STORAGE_UI_LABEL` ("Hidden"). The mark is the folder's own `STORAGE_TAG`. Only a
 folder's own mark hides it; `setStorageStateForFolderPaths` is the one writer.
 
 - **It keeps its place.** A hidden folder is left out of the scan
