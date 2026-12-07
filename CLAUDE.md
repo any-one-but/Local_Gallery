@@ -38,26 +38,26 @@ git history before then. Do not bring back a WebKit app without asking.
 
 ## The Electron app
 
-`electron/` is a shell around the page. The page, `tauri-bridge.js` and
-`tauri-fs-shim.js` were written for the Tauri app and run here as they are
-(hence their names): the page takes its app paths (`LG_HOST_IS_APP`) and calls
-`window.__TAURI__.core.invoke`, which here reaches the main process.
+`electron/` is a shell around the page. The page reaches the main process
+through one call, `lgInvoke(cmd, args)` (`frontend/js/native.js`, over
+`window.__lgIpc` from `preload.js`), which resolves with the command's value or
+rejects with its error as a plain string.
 
 - `main.js` -- the window (fullscreen), the menu, the IPC route, crash reloads.
   The menu deliberately has **no Cmd+W, Cmd+R or Shift+Cmd+W**: the gallery
   uses all three and a menu accelerator would take them first.
 - `media.js` -- two protocols. `lgapp://local/` serves `frontend/` and writes
-  the bridge, both shims and (dev) a test script into the head of every HTML
-  page -- Tauri's initialization scripts, done as page text. `lgmedia://localhost/<encoded path>`
+  the remembered look (`window.__LG_REMEMBERED_LOOK`) and, in development, a
+  test script into the head of every HTML page, ahead of the page's own
+  scripts. `lgmedia://localhost/<encoded path>`
   serves library media from folders granted by `allow_media_scope`, with range
   requests. **An open-ended range is answered to the end of the file**: capped
   at 4 MB (as the Tauri app's server did) Chromium failed every video larger than the cap.
-  `__LG_VIDEO_HTTP` is empty, so videos use `lgmedia` too; there is no
-  loopback server.
-- `commands.js` -- every command the page invokes, same names, arguments and
-  result shapes as the Tauri app's Rust ones (each notes which it mirrors;
-  the Rust is in git history before Checkpoint 0230). Errors reject
-  with a plain string, as Tauri's do. Thumbnails: `sips` for images (shrink
+  Videos use `lgmedia` too; there is no loopback server.
+- `commands.js` -- every command the page invokes. Names, arguments and
+  result shapes date from the Tauri app's Rust ones (a command notes which it
+  mirrors; the Rust is in git history before Checkpoint 0230). File contents
+  travel as bytes (`Uint8Array` / `Buffer`) both ways. Thumbnails: `sips` for images (shrink
   only, JPEG quality 90), the bundled ffmpeg for video frames, QuickLook as the
   fallback. Archives use `ditto`.
 - **Full resolution thumbnails are 2048px copies, not originals**
@@ -98,6 +98,12 @@ git history before then. Do not bring back a WebKit app without asking.
   page's own suppressors `preventDefault` everywhere but text fields, which
   stops Chromium asking, so the gallery itself still has no menu.
 - `session.js` -- the unlock-survives-a-reload state and the watchdog.
+- `library-cleanup.js` -- `retire_library_ai`: when a library opens
+  (`retireLibraryAiFiles`, end of `metaInitForCurrentWorkspaceFs`), deletes the
+  files earlier versions wrote there for AI tools (`AI-INSTRUCTIONS.md`,
+  `ai/lg.py`, `ai/app-status.json`, two old `CLAUDE.md`s), each only while its
+  opening lines are still the app's own. Everything else in `.local-gallery/ai/`
+  is left alone.
 - `system-auth.js` -- the macOS prompt behind the lock (Touch ID or the Mac
   password) and the focus handling around it; see "The app lock".
 - `dev.js` -- the development switches (`LG_DEV_WINDOWED`, `LG_DEV_SCRIPT`,
@@ -107,7 +113,11 @@ git history before then. Do not bring back a WebKit app without asking.
   `LG_DEV=1 LG_DEV_WINDOWED=1 LG_DEV_SCRIPT=probe.js "dist-electron/mac-arm64/Local Gallery.app/Contents/MacOS/Local Gallery"`.
   `LG_DEV_USER_DATA=<dir>` runs it on a throwaway profile (so a test never
   touches the real app's remembered look or sessions) and `LG_DEV_HIDDEN=1`
-  never shows the window; `scripts/check-look.js` uses both.
+  never shows the window; `scripts/check-look.js` uses both. On Linux (a
+  cloud container) the same runs under `xvfb-run` with `--no-sandbox` (or
+  `ELECTRON_DISABLE_SANDBOX=1` for `check-look.js`), with the system ffmpeg; the
+  Mac-only parts (the lock's helper, `sips`, QuickLook, `ditto`) are what it
+  cannot reach.
 
 Packaging is electron-builder (`build` in `package.json`): ad-hoc signed, no
 hardened runtime (ad-hoc signing with it fails library validation), ffmpeg
@@ -135,8 +145,8 @@ and Trash are views over this tree, not extra levels of it.
 ## Architecture
 
 The gallery is one page, run inside the Mac app, which reads the library
-through directory handles that `tauri-fs-shim.js` provides over the main
-process. Variations, the prompt composer, is part of the same page (see
+through folder and file handles (`LgDirHandle`, `LgFileHandle` in
+`js/native.js`) over the main process's commands. Variations, the prompt composer, is part of the same page (see
 "Variations"); there is no second page.
 
 The page used to be a single ~86k-line `index.html` (one inline `<style>`, one
@@ -149,17 +159,22 @@ verbatim, and served by `lgapp://local/` like the page itself:
   and linked in the original cascade order (`tokens.css` first,
   `liquid-glass.css` last, then `keyboard-only.css` and `media-zoom.css`, which
   were the two separate `<style>` blocks).
+- `frontend/js/native.js` -- loaded first: `lgInvoke`, the handles, the
+  media URLs (`lgMediaUrl`, `window.__lg.assetUrl` / `videoUrl`), thumbnail
+  requests (`window.__lg.requestThumb`) and the library's folders
+  (`window.__lg.rootPath` / `metaPath`, `getAppMediaDirectoryHandle`,
+  `getAppMetaDirectoryHandle`).
 - `frontend/js/theme-boot.js` -- the tiny `<head>` script that paints the
   remembered look before anything else.
 - `frontend/js/<area>/*.js` -- the gallery script, by feature: `core/` (host
   detection, names and paths, ALT folders, options, `WS`, UI references,
   status, dialogs), `appearance/` (colour schemes, theme, filters, the filter
   engine, icons and card pills), `metadata/` (the log documents, scores,
-  loading, saving, never forgetting), `tags/`, `library/` (storage, catalog,
-  building the tree, renames, sorting, filters, file order, folder
+  loading, saving, never forgetting), `tags/`, `library/` (storage, loading
+  folders, building the tree, renames, sorting, filters, file order, folder
   operations), `navigation/`, `menus/`, `panes/`, `media/`, `thumbnails/`,
-  `keyboard/`, `settings/` (the retired Settings pane), `features/` (app
-  lock, journal, app volume, music player, debug mode), and `boot.js` last.
+  `keyboard/`, `settings/` (keybinds, history), `features/` (app lock,
+  journal, app volume, music player, debug mode, undo), and `boot.js` last.
   Each file starts with a two-line comment saying what it holds; the old
   `/* ===== Section ===== */` banners are still in the code. `grep -rn` over
   `frontend/js` finds a function the way searching the one file used to --
@@ -169,9 +184,6 @@ verbatim, and served by `lgapp://local/` like the page itself:
 - `frontend/js/variations/*.js` and `frontend/styles/variations.css` --
   Variations, the one **ES module** graph in the page (see "Variations").
 - `frontend/icons/` -- the favicons that used to be inline data URLs.
-- `library-ai/` -- not part of the page: the AI instructions and tool the
-  app writes into each library's `.local-gallery/` (see "Editing from outside
-  the app").
 
 ### Load order (read this before adding, moving or reordering a script)
 
@@ -195,8 +207,7 @@ their feature's file for exactly this reason, and must stay early:
 
 - `appearance/ui-color-schemes.js` (the colour scheme lists, their `var`
   caches, and the theme/tint/highlight normalisers) and
-  `normalizeMinScoreFilterValue` / `normalizeAppVolumeValue` at the end of
-  `core/options.js` -- `normalizeOptions` runs at load (for
+  `normalizeAppVolumeValue` at the end of `core/options.js` -- `normalizeOptions` runs at load (for
   `META_GENERAL_PREFERENCE_OPTION_KEYS` and `WS`) and calls them.
 - `currentThumbWorkerCpuBudget` in `core/runtime-state.js` (a constant is
   computed from it).
@@ -227,15 +238,15 @@ log). The split was verified by tracing every function called and every `var`
 read while the original page loaded, plus a static pass over every top-level
 statement; a throwaway script, not kept in the repo.
 
-**Media** is served by the app's `lgmedia` protocol (`ensureMediaUrl`); the
-blob-URL and non-native thumbnail paths left in the file are the old
-browser-era fallbacks and do not run in the app. **Persistence** is `<library>/.local-gallery/*.log.json`,
-written through the same directory handles.
+**Media** is served by the app's `lgmedia` protocol (`ensureMediaUrl`,
+`lgMediaUrl`). **Persistence** is `<library>/.local-gallery/*.log.json`,
+written through the same handles (`WS.meta.storageMode === "fs"`). If the data
+folder cannot be opened, `storageMode` is `"none"`: the library opens with
+nothing saved, nothing is written, and a message says so.
 
 ### Host detection
 
-`LG_HOST_IS_APP` (from `window.electronAPI` / `window.__TAURI__`, which the
-Electron app sets) is still computed and read in a few places; it is always
+`LG_HOST_IS_APP` (`!!window.__lgIpc`) is read in a few places; it is always
 true in the app. The page opens the managed library directly
 (`openFixedAppMediaFolder`, at boot and after Lock now) and serves media
 through `window.__lg.assetUrl` / `videoUrl`. Every Cmd/Ctrl chord the app has
@@ -246,10 +257,10 @@ a binding for is `preventDefault`ed before Chromium sees it
 
 The `WS` object (`const WS = {`, in `js/core/workspace-state.js`) is the single global workspace state:
 
-- `WS.root` / `WS.dirByPath` — directory tree. Nodes are `DirNode` objects created by `makeDirNode()`. The tree is built from file handles obtained via the File System Access API.
+- `WS.root` / `WS.dirByPath` — directory tree. Nodes are `DirNode` objects created by `makeDirNode()`. The tree is built by walking the library's folder handles (`js/native.js`).
 - `WS.altSourcePaths` — the on-disk paths of folded-away ALT folders, so records still sitting under one can be filtered out of every listing. See "ALT folders".
 - `WS.fileById` — `Map<id, FileRecord>`. Each `FileRecord` holds `{ id, file, name, relPath, dirPath, ext, type, url, thumbUrl, videoThumbUrl, ... }`. Object URLs are created on demand and revoked when the workspace resets.
-- `WS.catalog` — on-disk catalog for deferred loading of large libraries (stored as sharded JSON in `.local-gallery/catalog/`).
+- `WS.catalog` — the switch for deferred folder loading (`WS.catalog.enabled`); it is always off, and the library is read whole at open. A `.local-gallery/catalog/` folder in an older library is left over and unused.
 - `WS.meta` — user preferences, scores, tags, keybinds, appearance presets. Persisted to `.local-gallery/` as one JSON log file per document; `META_DOC_FILE_NAMES` is the authoritative list (`scores.log.json`, `score-history.log.json`, `tags.log.json`, `tag-albums.log.json`, `custom-thumbnails.log.json`, the seven `preferences.*.log.json` sections, `keyboard-configuration.log.json`, …). An old `tabs.log.json` may still sit in the folder from when the app had tabs; nothing reads or writes it.
 - `WS.view` — transient UI state (filter mode, slideshow, bulk select, search, navigation history, active pane, etc.).
 - `WS.nav` — the currently listed directory and its `entries[]` (mixed `{kind:"dir"}` / `{kind:"file"}` list) used for the List Pane.
@@ -265,11 +276,8 @@ Three panes rendered via CSS grid in `#app`:
 **There is no Settings pane.** Its markup was removed from the document —
 `#menuOverlay`, `#optionsBody`, `#keybindsBody`, `#menuTitleBar` and
 `#calendarBody` are all gone, and so is the code that drew them (see "Dead code
-is removed, not kept"). `renderOptionsUi()`, `renderKeybindsUi()` and
-`renderCalendarUi()` are left as empty functions because callers still ask for a
-re-render; `openMenu()` / `closeMenu()` are inert,
-`initSettingsFloatingWindow()` no-ops on the missing node, and
-`toggleSettingsWindow()` opens the **app menu** instead.
+is removed, not kept"). The Electron menu's "App Menu…" item calls
+`window.__lgToggleSettings`, which opens the **app menu**.
 
 **The app menu is the only settings surface** — see the section below.
 `buildAppMenuThumbnailsSubmenu()` and friends are where a new control has to go
@@ -283,9 +291,6 @@ and ignored at runtime by `keybindActionFor()`. Stored binding assignments are
 left untouched, so flipping the flag to `false` restores them. A few actions are intentionally
 *absent* from that set — favorite selection and the random jumps are worth a
 direct key even though the menu also offers them.
-
-The separate Settings window (a second app webview) is gone, and so is the
-page's `IS_SETTINGS_WINDOW` flag and its branches.
 
 `renderPreviewPane()` is the main re-render entry point for the preview side. The directories/file list side is rebuilt through `rebuildDirectoriesEntries()` and related helpers.
 
@@ -357,9 +362,7 @@ which list to build.
   process's `copy_text`, or the folder itself as Finder's Copy puts it,
   pasted with Cmd+V or moved with Option+Cmd+V, through `copy_folder`, which
   asks AppKit via osascript since Electron's clipboard cannot hold a file),
-  Favorite, Hidden, Overrides and Thumbnail, then the file-order
-  actions (Reverse file order, Reset order, Index, and Merge folders for
-  several Sets; see "Reordering files").
+  Favorite, Hidden, Overrides and Thumbnail.
   **There is no Other submenu** when the selection has Folder options or Tag
   options: whatever `isSelectMenuTopLevelElement` does not name is put at the
   end of that submenu instead, and Other is built only for a selection with
@@ -433,8 +436,8 @@ Tag options, Folder options,
 Overrides, Thumbnail, Other, ALTs, Empty Trash, Remove from Trash, Unhide,
 Check out); the removal row is matched by its
 `data-action` (`move-to-trash` / `delete`) instead, since its label names the
-selection. `Basics` holds the everyday view controls (sort, media filter, score is at
-least, quick navigation, Hidden, Slideshow and Slideshow duration), each with an icon from `APP_MENU_BASICS_ICON_KEYS`;
+selection. `Basics` holds the everyday view controls (sort, media filter, quick
+navigation, Hidden, Slideshow and Slideshow duration), each with an icon from `APP_MENU_BASICS_ICON_KEYS`;
 float tags lives under Appearance. Full screen media is no longer an option, and
 it is an overarching rule: **open media is totally full screen**. While
 `#app.preview-media-mode` is set (`syncPreviewMediaModeClass`, fixed on) the
@@ -738,8 +741,8 @@ the exit's saved way back (`navWatchBridgeSummary`), a timeline of keys,
 landings and the navigation calls that ran (`NAV_WATCH_CALLS`, wrapped like
 debug mode's renders; `syncPreviewToSelection` only when it moved
 something), and the debug report. A test can replace `navWatchSave` to keep
-reports out of Downloads -- `window.__TAURI__` is frozen, so stubbing
-`invoke` does not work. Its first report found the bug (see "Stepping up to a
+reports out of Downloads; stubbing `lgInvoke` would catch every other
+command too. Its first report found the bug (see "Stepping up to a
 folder an Exclusive Tag holds"); it stays on to catch any other cause.
 
 ### Jump to... (the library as a tree in the menu)
@@ -833,8 +836,8 @@ folder's own mark hides it; `setStorageStateForFolderPaths` is the one writer.
 - **Search** finds hidden folders, stubs included, while hidden items are
   shown (`computeDirectorySearchResults`).
 - **Filters pass a hidden card.** Nothing about its contents is loaded, so
-  the score filters (`dirPassesScoreFilter`) and media filters
-  (`dirCanAppearUnderCurrentContentFilters`) always let it through; with `h`
+  the media filters (`dirCanAppearUnderCurrentContentFilters`) always let it
+  through; with `h`
   on it shows whatever the filters are. A Model's "all its Sets fail" check
   leaves its hidden Sets out.
 - **Counted nowhere.** Stats, Calendar rows, All Models / All Sets, random
@@ -1220,7 +1223,7 @@ Downloads (`write_download_file`), the JSON carrying `exportedAt` /
 
 **The look** is written entirely against the gallery's tokens (ink, page and
 surface colours, `--accent`, the radii, the UI face), so Theme, Theme
-color and Accent color, Prism included, reach it with nothing to keep in
+color and Accent color reach it with nothing to keep in
 step. One accent: it means "this is the pick" (the active variant, version,
 arrangement, view, take) and the focused block's ring. Families are told
 apart by place and weight, not hue: variants and arrangements fill with the
@@ -1462,11 +1465,6 @@ skips what is held off, so the keys move between the chips you could have
 clicked. `normalize()` coerces a missing `conditions` to `[]`, and
 `remapConditions()` re-points every id when a project or a block is duplicated.
 
-The old standalone background context menu (Add folders/files, Reverse file
-order) was folded into the app menu. Add items (a native import) went with the
-desktop app; `Reverse file order` acts on the selected folder from the select
-menu.
-
 ### Keyboard-only interaction
 
 The app is being moved off the cursor. A `#keyboardOnlyModeStyles` block sets
@@ -1485,10 +1483,9 @@ pointer movement over a playing video and was all buttons, a draggable scrubber
 and a draggable frame -- the legacy viewer's `#closeBtn`, the retired shortcuts
 overlay's `#keybindHelpCloseBtn` and the legacy `.voteBtn` score arrows. Their
 markup and script stay, so nothing that looks them up breaks. The confirm
-dialog's Yes / No stay, because they label the keys that answer it. Removed cursor features: the mouse thumbnail **crop-editor window**
-(`openThumbnailCropEditor` only returns false; keyboard Cmd+arrow editing
-stays — see below — and the "Edit thumbnail" menu entries are gone) and the
-four-video **quad/gallery playback** (removed outright).
+dialog's Yes / No stay, because they label the keys that answer it. Removed cursor features: the mouse thumbnail **crop-editor window** (removed
+outright; keyboard Cmd+arrow editing stays, see below) and the four-video
+**quad/gallery playback** (removed outright).
 
 ### Cursor zoom on open media (the one thing added back for the mouse)
 
@@ -1730,8 +1727,8 @@ restore — otherwise it yanks the cursor back after the user has moved on.
 ### Thumbnail editing from the keyboard
 
 Reserved `Cmd`-arrow shortcuts edit the selected item's thumbnail in place
-(`handleThumbnailViewportArrowKey`, which bails while a menu is open, a text
-input is focused, or the crop editor is up):
+(`handleThumbnailViewportArrowKey`, which bails while a menu is open or a text
+input is focused):
 
 - `Cmd+↑/↓` — zoom the thumbnail viewport (`zoomSelectedThumbnailViewport`).
 - `Cmd+←/→` — step the **video** thumbnail frame. Images do nothing, but the
@@ -1749,30 +1746,13 @@ seeks.
 
 ### Randomizing (the Random controls)
 
-Nine bindable controls, named for the library's shape. They are the **last
-rows of Controls** (the end of `KEYBIND_ACTIONS`, and
-`buildAppMenuControlsSubmenu` sorts `RANDOM_CONTROL_IDS` below the appearance
-preset actions too) and the last group, "Random", on the hold-`[` page. All
-are dispatched from `handleExtrasKeybindAction`, which the global keydown
-listener tries before anything else.
+Two bindable controls, named for the library's shape. They are the **last
+rows of Controls** (`RANDOM_CONTROL_IDS`, at the end of `KEYBIND_ACTIONS`;
+`buildAppMenuControlsSubmenu` sorts them below the appearance preset actions
+too) and the last group, "Random", on the hold-`[` page. Both are dispatched
+from `handleExtrasKeybindAction`, which the global keydown listener tries
+before anything else. Both end on an open file.
 
-**Jumps.** Every jump but the model one ends on an open file.
-
-- **Jump to random file in current folder / current model / root**
-  (`randomFileInFolderJump`, `randomFileInModelJump`, `randomFileInRootJump`,
-  unbound) -- `randomFileJump(scope)`. Any file, not a set's first:
-  `pickRandomFileFromSets` draws a set weighted by its `recursiveFileCount`,
-  then a file in it, so files are about equally likely without listing the
-  library; a set whose files the filters hide is passed over, and the open file
-  is left out when there is another. *Current folder* is the set an open file
-  is in; with nothing open, the folder on screen (a set, a model's sets, the
-  sets a Tag's or special view's grid shows, or the root) --
-  `randomFileJumpSets`. *Current model* is the model around you (none at the
-  root, and it says so). Landing keeps the view: from a Tag's grid the set is
-  opened through the Tag (`openPreviewGridSetCard`) and then the file in place;
-  inside a set it moves sideways with `jumpToDirectoryFile(set, id)` (the
-  general form of `jumpToDirectoryFirstFile`); otherwise
-  `jumpToLocationTarget({ kind: "file" })`.
 - **Jump to random set in current model** (`randomFirstFileJump`, `r` -- the
   id predates the rename) -- `randomSetJump()`. Picks among the sets of the
   **container you are in** and opens the first file of the one it lands on. The container is the
@@ -1785,42 +1765,21 @@ listener tries before anything else.
   `jumpToLocationTarget`, and a Tag's or special view's grid opens the picked
   card as the open key would (`openPreviewGridSetCard`), so the set is entered
   *through* the Tag. At the root there is no container of sets, and it says so.
-- **Jump to random set in root** (`randomRootSetJump`, unbound) -- any model's
-  sets (`allLibrarySets`), landed through `jumpToLocationTarget({ kind: "file" })`.
-- **Jump to random model** (`randomModelJump`, unbound) -- lands *at* a random
-  model folder, its grid showing, over the same root list Jump to... and the
-  root folder steps use (`appMenuJumpChildTargets`).
+  A candidate set has a file passing the current filters
+  (`pickRandomSetWithFiles` tries a shuffled pool and stops at the first with
+  one), and the set you are in is left out when there is another.
+- **Jump to random file in current model** (`randomFileInModelJump`,
+  unbound). Any file of the model around you -- the open file's, or the place
+  on screen's (`randomFileJumpSets`); none at the root, and it says so. Not a
+  set's first: `pickRandomFileFromSets` draws a set weighted by its
+  `recursiveFileCount`, then a file in it, so files are about equally likely
+  without listing the model; a set whose files the filters hide is passed
+  over, and the open file is left out when there is another. Inside a set it
+  moves sideways with `jumpToDirectoryFile(set, id)` (the general form of
+  `jumpToDirectoryFirstFile`), keeping the view around it; otherwise
+  `jumpToLocationTarget({ kind: "file" })`.
 
-A candidate set has a file passing the current filters
-(`pickRandomSetWithFiles` tries a shuffled pool and stops at the first with
-one), and the set jumps leave out the set you are in, the model jump the model
-you are in, when there is another.
-
-**Order switches.** **Randomize model order** (`toggleRandomModelOrder`,
-unbound), **Randomize set order** (`toggleRandomFolderSort`, `Cmd+r`, the old
-id) and **Randomize file order** (`toggleRandomFileOrder`, unbound), all
-`toggleRandomOrder(kind)`. Model order shuffles the root's listing, set order
-every model's, file order every set's files (outranking a kept order; Index
-still writes the kept order, never the shuffle).
-
-**Only the control turns one off.** Each is a stored general option
-(`randomOrderModels` / `randomOrderSets` / `randomOrderFiles`, read by
-`randomOrderOn(kind)`), written by `toggleRandomOrder` and nothing else, so it
-survives refreshes, rebuilds, settings reloads and relaunches. Set order used
-to be `WS.view.randomFolderMode`, which `applyDefaultViewFromOptions`
-(on every settings load and workspace build), `resetWorkspace` and the refresh
-snapshot all wrote -- that was "it turns itself off". Do not put the state back
-in `WS.view`.
-
-Each kind has its own seed (`RANDOM_ORDER_SEEDS`, drawn fresh when it is
-turned on, kept outside `WS.view` so a refresh keeps the order; a relaunch
-draws a new one). `stableRandomOrder` memoizes each list's order
-(`RANDOM_ORDER_MEMO`), so a list seen again comes back the same and items that
-join later go on the end. `randomOrderKindForDirs` reads which kind a list is
-off the shape (parent is the root: models; parent's parent: sets), and
-`sortDirsForDisplay`, `sortDirCollectionForDisplay` and
-`fastSortDirsForTagScope` shuffle only when that kind is on.
-`randomOrderSignature()` is in the listing cache keys.
+Listings are never shuffled: models, sets and files show in their sort order.
 
 ### Video scrubbing (hold the skip keys)
 
@@ -1950,62 +1909,14 @@ created the first time the Music section is shown.
   unbound, in the playback group of Controls and a "Music" group on the
   hold-[ page, dispatched first thing in `handleExtrasKeybindAction`.
 
-### Reordering files (grab, reverse, reset, index)
+### File order
 
-A folder's file order is either **name order** (`compareIndexedNames`) or a
-**kept order** (`dirNode.preserveOrder`, with the list in
-`WS.view.fileOrderByDirPath` via `saveSessionFileOrderForDir`). A kept order
-lasts for the session only; **Index** is what writes it to disk, by renaming
-the files so that name order is that order.
-
-- **Grab** (`grabReorderItem`, unbound by default) lifts a file into
-  `GRAB_REORDER_STATE`; the selection keys move it and the grab key or Esc
-  sets it down (`handleBackAction` drops it before anything else, so Esc on an
-  open file sets it down without closing the file). Any other action sets it
-  down and then runs. It works in two places:
-  - **In a file grid** (`moveGrabbedPreviewFile`): the nearest file in that
-    direction, by the cursor's 2D scoring, committed through
-    `reorderFilesInDir` -- the primitive the mouse drop uses. The moved card
-    keeps the selection and `.previewCardGrabbed`.
-  - **On an open file** (`startOpenFileGrabReorder` /
-    `moveGrabbedOpenFile`). With quick navigation on, the default, a Set's
-    files are only ever seen one at a time, so a grid-only grab could never be
-    used. Left/up moves it one place earlier, right/down one later, in the list
-    the viewer steps through (`getPreviewFileIdsForDir`); the picture does not
-    change, so a message gives the position ("Moved to 3 of 6", "Already
-    first"). Only when the file is seen from its own folder
-    (`openFileGrabContext`), so earlier means what the previous key shows.
-- **Reverse file order**, **Reset order** and **Index** are the selected
-  folder's, under Folder options in that order. Reverse keeps the menu open
-  (like any option) so Reset order and Index appear for the next step. Reset
-  order is offered only when it would change something
-  (`dirFileOrderDiffersFromIndexedNameOrder`), and so is Index
-  (`dirTreeHasIndexableOrderMismatch`, over the folder and everything below).
-- **Index** renames every file in the folder and its subfolders to
-  `<folder name>_<NN>` in the current order, through temporary names so no
-  rename can collide, rolling back on any failure. Afterwards the names carry
-  the order, so the folder goes back to name order (`preserveOrder = false`,
-  session order cleared) and Reset order disappears. It is async, so
-  `runFolderActionFromMenu` rebuilds the open menu again once it finishes
-  (`refreshOpenAppMenuInPlace`); the rebuild every option gets runs too early.
-- **Merge folders** (Folder options, two or more Sets of one Model selected,
-  `mergeableSetNodesForPaths` / `mergeSelectedSets`) moves every file into the
-  Set whose name sorts first -- with date-named Sets, the earliest -- after a
-  confirm. The order is settled from the names *before* anything moves (name
-  order, a tie going to the earlier Set), since a clashing name is renamed
-  `name (2)` on the way in; then the merged Set is indexed to its own name in
-  that order, through the same plan Index uses. A Set left empty (but for
-  `.DS_Store`) is removed from disk and from the tree; its metadata stays in the
-  logs like any vanished folder's. ALT-bearing Sets are not offered it.
-  **What the Sets knew goes with their files** (`mergeSetFolderMetadataInto`,
-  2026-11-05; it used to be left behind at the removed paths, so favorites and
-  Tags of merged-away Sets vanished from view): every Tag and Favorite any Set
-  had; Hidden only when every Set going in was hidden; the scores added up
-  (votes) from the Sets that were removed; and the merged Set's own thumbnail
-  pick, filter preset and media type, or else the first Set's that had one (a
-  pick only when it names a picture now in the merged Set). It runs before
-  indexing, so a carried pick follows the renames. Each picture's crop and
-  video frame already followed it.
+A folder's files show in **name order** (`compareIndexedNames`), or by size
+when the folder's container sort says so (`effectiveContainerSortModeForDir`);
+`getOrderedFileIdsForDir` is the one place that decides. Nothing in the app
+reorders files by hand, renames them to an order, or merges folders: the only
+tools that change files on disk are Rename, Move to Trash / Put Back, Hidden
+(Check out) and the Storage moves.
 
 ### Inline edits (rename / tag) and the two rules that keep them unstuck
 
@@ -2072,19 +1983,18 @@ The search field shares `.tagEditInput` and is excluded.
 Undo takes back changes to what the library knows: scores (and their
 history), favorites, hiding and unhiding folders, Tags and everything about them (Tag in Tag,
 Exclusive, Use anywhere, Overrides kept in the tags document), thumbnail picks
-and Cmd+arrow edits, folder filter presets, and Tag changes made outside the
-app (`outsideEditsApplyTagsDoc` names that step). It does not ask the dozens of
+and Cmd+arrow edits, and folder filter presets. It does not ask the dozens of
 places that make such changes; it watches the documents they are saved in
 (`UNDO_DOC_IDS`). `metaScheduleSave` calls `undoNoteMetadataChange`; 700ms
 after the last call the documents are read again (`metaDocObjectForId`,
 `updatedAt` dropped) and, if they differ from `UNDO.baseline`, the baseline is
 pushed as one step (40 kept). So a held score key is one step, and a change
 that touched only settings is none. A step is named by `undoLabelNext` (the
-selection keys, the pressed menu row, outside edits). Undo puts the documents
+selection keys, the pressed menu row). Undo puts the documents
 back through `metaApplyDocLogById`, marks them dirty and redraws
 (`refreshAfterTagMetadataChange`). **Anything that changes disk calls
 `undoBarrier()`**, which forgets every step: rename and file rename on disk,
-`updateMetaPathsForRename`, Trash, Put Back, delete, empty Trash, merges (`moveEntryWithCollisionRename`), `resetWorkspace` and loading
+`updateMetaPathsForRename`, Trash, Put Back, delete, empty Trash, `resetWorkspace` and loading
 (`metaFinalizeLoadedState`). A new disk operation that moves metadata must
 call it too, or an undo would put metadata back under paths that are gone.
 Container sort lives in the general preferences and is not covered.
@@ -2190,8 +2100,7 @@ Experimental.
 **The filter summary** (2026-12-06): after the counts, the top bar says in
 the same grey text, each item after a " • " like the counts' own, what is
 narrowing or reordering the screen. First the
-library-wide filters that are on (media filter, the Basics score filters,
-Showing hidden, "Shuffled models, sets"), then **one group per container
+library-wide filters that are on (media filter, Showing hidden), then **one group per container
 whose own rules apply where you are**, led by "<name> overrides:" in the
 title colour, the name written exactly as the path's last crumb writes it
 ("Glamour overrides: sorted by Score, Videos only, Sets ≥ 2, Exclusive"),
@@ -2240,14 +2149,8 @@ stylesheet's graphite and system blue apply untouched; any other choice is
 written as inline custom properties on the root by `applyUiColorsFromOptions`,
 which `applyColorSchemeFromOptions` calls, so a theme change recomputes them.
 `uiTintVars` / `uiHighlightVars` read a scheme's side; `resolveUiColorChoice`
-turns **Match** ("Match accent color" on the tint, "Match theme color" on the
-accent) into the other side's scheme. **Both on Match is Prism**, the hidden
-scheme (`uiPrismVars`, `data-ui-prism` on the root): every colour is a hue
-offset from `--lg-prism`, a registered `@property` the stylesheet turns once
-every 48s, the accent at three times the speed, plus a moving sheen on the app
-menu and the hold-`[` list -- the one gradient that outranks the sheet-wide
-`background-image: none !important`. It pauses while media is open
-(`html.lgMediaOpen`, from `syncPreviewMediaModeClass`) and for reduced motion.
+turns **Match theme color** on the accent into the tint's scheme. Only the
+accent can match; the tint (Theme color) is always a scheme of its own.
 Retired ids (the old separate tint and highlight names) map to the nearest
 scheme in `uiTintRetiredIds` / `uiHighlightRetiredIds`; `inverse` is now `pure`.
 The lists and those maps are functions, not consts, because
@@ -2278,8 +2181,8 @@ building and stops on a failure. It runs the Mac app hidden in a throwaway
 profile and library (`LG_DEV_HIDDEN`, `LG_DEV_USER_DATA`) and checks the
 lock screen, the loading screens and Variations against a set scheme, with
 and without the remembered copies, and with the library back on Default.
-Both themes' values are remembered in `localStorage` (`lgUiColors`, with a
-`prism` flag) for the `<head>` boot script, like `lgAppTheme`. **The remembered theme and colors
+Both themes' values are remembered in `localStorage` (`lgUiColors`) for the
+`<head>` boot script, like `lgAppTheme`. **The remembered theme and colors
 stay in force until the library's own settings have been read**
 (`LIBRARY_SETTINGS_LOADED`, set by `metaFinalizeLoadedState`, cleared by
 `resetWorkspace`), not merely until `WS.root` exists: a library being built has
@@ -2425,56 +2328,14 @@ blurred — once per level. The reset in the `appMenuDrillDown` block clears
 `backdrop-filter` and `border-radius` alongside background/border/shadow, on a
 descendant selector, so it holds at any depth.
 
-### Set score / Model score is at least (Basics, and container Overrides)
+### Scores never hide anything
 
-Two cyclers, each acting on its own kind of folder only (`effectiveMinScoreFor`,
-kind `"set"` or `"model"`, read off the path's depth by `scoreFilterShapePaths`):
-
-- **Set score is at least** (`minSetScoreFilter`). A Set passes on its own
-  score, and its files pass with it (`recordPassesScoreFilter`, inside
-  `passesFilter`) wherever they are seen -- a Tag, All Sets, a random jump.
-- **Model score is at least** (`minModelScoreFilter`). A Model passes on its own
-  score. A Model whose Sets all fail the Set filter is hidden as well, since it
-  would be an empty folder (`dirPassesScoreFilter`).
-
-Each cycles Off, then every whole number from one above the lowest score of its
-kind to the highest (`scoreFilterCycleValues(kind)`; the Set cycle counts only
-Sets holding media, so its top can never empty every Set), then Off. Both are
-general preferences, null is Off. The old single `minScoreFilter` is read once
-as the Set filter, since it counted only media folders. The root always shows;
-the Trash and hidden cards are never filtered.
-
-**Overrides.** `WS.meta.scoreFilterOverrides` (saved as `scoreFilterOverrides`
-in `tags.log.json`) maps `dir:<Model path>` or `tag:<name>` to `{ set, model }`,
-each a number or `"off"`; a missing value means "follow Basics" (shown as
-None). A Model's Overrides hold the Set filter for its own Sets; a Tag's hold
-both (single and bulk, `scoreFilterOverrideButtonsForFolders` /
-`...ForTags`), and so does Edit tags -> Create new. What applies to a
-folder is, first found wins: a Tag asking for its own card or grid (the first of
-`passesFilter`'s `allowTags`, or `dirPassesScoreFilter`'s `askingTag`), the Tags
-it is being looked at through (innermost first,
-`scoreFilterContextTagsForDirPath`), then -- for a Set -- its Model, then Basics.
-Path renames re-key `dir:` entries, Tag rename re-keys and Tag delete drops.
-
-Three things hold it together:
-
-- **The common case costs nothing.** `scoreFilterOverrideKindsInUse` says which
-  kinds any override sets; with none, the threshold is simply the Basics value
-  and nothing looks at the view. Otherwise answers are memoized per path on
-  `SCORE_FILTER_REVISION`, `NAV_ENTRY_RESTORE_REVISION` and a signature of the
-  Tag views on screen (`scoreFilterMemo`).
-- **Catalog summaries cannot see scores.** While any score filter may apply
-  (`scoreFilterMayApply`), `dirItemCount` and `dirHasVisibleRecordForTagEntry`
-  count exactly instead of reading the summary, and while a Tag has a Set
-  override the counts are not cached (they depend on where you look from).
-- **A Tag with its own Set override is judged by its own test** in
-  `filterTagEntryDirsByVisibleRecords` (like a folder with Exclusive file
-  claims), because the plain test reads the filter of wherever it is looked at
-  from.
-
-Folder listings apply it in `getChildDirsForNodeBase`, Tag grids in
-`filterTagEntryDirsByVisibleRecords`. Any score change bumps the revision and,
-while a filter may apply, drops the listing caches.
+There is no score filter: scores rank, sort and show, but no setting hides a
+folder or file for its score. `SCORE_REVISION` (`bumpScoreRevision`, in
+`library/filters.js`) counts score changes for the memos that read scores,
+Certified fresh among them. Older settings files may still hold
+`minSetScoreFilter`, `minModelScoreFilter` or `scoreFilterOverrides`; they are
+ignored.
 
 ### Tags (the only simulated folder)
 
@@ -2999,11 +2860,10 @@ answers `isKeyWindow` with its parent's answer and re-posts the parent's
 key notifications as its own. **State when paused:** Jo found it unlocks at
 once again but **still flickers a little** -- the log still shows a false
 "occluded" about every 1.5-2 seconds (each ~15ms), cause not found. The
-likeliest cause, fixed 2026-12-06 and not yet confirmed on the Mac: the panel
-was repainted whenever the page reported a new lock screen colour, and under
-Prism that colour moves every second or so. Prism now holds still while the
-lock screen is open (`prism.css`), and `repaintPanel` repaints only on a real
-colour change and never turns a solid panel see-through. Tests of
+likeliest cause, not yet confirmed on the Mac: the panel was repainted
+whenever the page reported a new lock screen colour. No colour scheme moves
+any more, and `repaintPanel` repaints only on a real colour change and never
+turns a solid panel see-through. Tests of
 this must not run while Jo is using the Mac: a window covered by another, or
 a Space being swiped, is reported as covered for real.
 
@@ -3079,169 +2939,17 @@ native view, so `dev_capture` (the page only) does not show it;
 `screencapture -l <window id>` of a shown dev window does. `dev_capture` (dev only) saves what the page
 shows as a PNG, hidden window included.
 
-### Editing from outside the app (AI tools, `library-ai/`)
+### AI tools and the library
 
-Any AI assistant (in a sandbox with the library folder mounted, or a coding
-agent in the library folder) can categorize Sets into Tags. It does it
-through a tool, never by editing the logs, and the app keeps up with it while
-it is open. Three parts:
-
-- **`library-ai/`** holds what goes into every library: `AI-INSTRUCTIONS.md`
-  (the full instructions for an AI, written for any user and any assistant:
-  shape, what Tags do, following the library's own conventions, every
-  command, recipes, failure messages) and `lg.py`. `electron/library-ai.js`
-  (`library_ai_install`, called by the page once per opened library) writes
-  them to `<library>/.local-gallery/AI-INSTRUCTIONS.md` and
-  `<library>/.local-gallery/ai/lg.py`, only when they differ. **Nothing is
-  ever written beside the user's folders** (Jo's rule, 2026-10-25): v1.7.74
-  put a `CLAUDE.md` in the library root and one in `.local-gallery/`;
-  `RETIRED_FILES` removes them when they are still the app's own (first line
-  matches). Don't name these files after one assistant. A library always
-  carries the instructions of the app that last opened it; edit the sources
-  here, never the copies. AI tools keep their own files in
-  `.local-gallery/ai/work/`, never in the root (it would show as a Model).
-  `library-ai/skills/media-library-curator/SKILL.md` is the source of Jo's
-  claude.ai skill of that name: general media curation, with Local Gallery
-  as one case it recognises (a hidden `.local-gallery/` folder) and then works
-  through `lg.py` (bucket sorts become Tags there, never folders); it is
-  uploaded to claude.ai by hand.
-- **`lg.py`** (Python 3.8+, standard library only, so it runs in a Linux
-  sandbox too) reads and writes `tags.log.json` and nothing else in
-  `.local-gallery`. Every change is a list of "ops" (`add`, `remove`,
-  `set-tags`, `nest`, `unnest`, `flag`, `hide-media`, `contents` (only
-  `--off` now, for an old rule; making one is refused), `favorite`,
-  `move`, `moved`, and the app-only `rename-tag`, `delete-tag`,
-  `trash`, `hide` (`storage` is its old name)); each command builds ops and `apply` reads them from a
-  plan file. It mirrors the app's rules: lowercase names, reserved names,
-  no commas in new Tag names, loops in Tag-in-Tag, every Tag held to its place unless `use-anywhere`
-  (`lock_kind` / `lockers` / `lock_refuses_paths` / `lock_refuses_tag` copy
-  `tagLockKind` / `tagLockers` / `tagLockRefusesPaths` / `tagLockRefusesTag`;
-  `add` asks per folder, since an empty Tag is held from its first one, and
-  the retired `model-only` / `root-only` flags are refused with an
-  explanation), Use anywhere passing down, Tag storage taking only Tags, ALT
-  folders filed under their Original, disk names matched for case and
-  Unicode form. It refuses a new Tag whose name differs from an existing one
-  only in spaces or punctuation (`--new` overrides). All ops are checked
-  before anything is written, and the file is written only if nobody wrote
-  it since it was read (size and mtime), retried otherwise; a gzipped backup
-  goes to `ai/backups/` (40 kept) and a line to `ai/journal.jsonl`, which is
-  what `undo` uses. One run writes at a time (an OS lock on `ai/.lg.lock`,
-  which never needs deleting -- a sandbox may not be allowed to delete).
-  Writing keeps every key it does not understand and rebuilds `tagByFp` the
-  way the app does. A folder `move` renames on disk, re-keys the tags file at
-  once and queues a `folder-moved` request for the rest. After writing, when
-  the app is open it waits for the app to report the file's SHA-256 in
-  `ai/app-status.json` and re-checks its changes; if the app saved over them
-  in the same moment it applies the same ops again once (`REAPPLIABLE_OPS`).
-- **What AI assistants keep about each Model** (2026-10-26, Jo's request:
-  the Madison Kate collages and set guide made the pattern) lives in
-  `<library>/.local-gallery/ai/models/<Model>/`, never in the library tree:
-  `sheets/` (contact sheets, one or more per Set, named after the Set folder:
-  1440px wide, 6 columns, 360px cells, photos labelled p1.. in file-name
-  order and each video a row of 6 frames labelled v1 with timestamps -- the
-  same layout as the first, hand-made Madison Kate sheets), `set-guide.md`
-  (one entry per Set: a `### heading`, a `` `folder` · date · counts `` line
-  the tool writes, then `- **Field:** text` lines; the standard fields are
-  `STANDARD_FIELDS`, a guide may add its own; a `> Kept by lg.py:` status
-  line under the title), `index.json` (per Set, a signature of its media
-  names and sizes when its sheets were made and when it was described, which
-  is how new and changed Sets are found), `notes/` (free-form, the AI's own)
-  and `history/` (gzipped guides, 10 kept). `lg.py`'s knowledge commands:
-  `knowledge`, `sheets` (Pillow, plus ffmpeg for video frames, found on the
-  PATH or in the app bundle; threaded; stops starting Sets after
-  `--seconds` so a sandbox's call limit never kills it mid-write, and
-  resumes), `describe` (lists what needs an entry; `--write FILE` takes
-  `=== Model/Set` blocks, checks required fields and that every pN / vN
-  exists, inserts in Set order, regenerates the year headings and keeps the
-  preamble and anything after the entries verbatim; `--amend` sets single
-  fields), `field` (adds or `--update`s a guide field), `entry`, and `adopt`
-  (takes in sheets and a guide made elsewhere and marks them current).
-  **The app draws the same sheets** (2026-10-26): Folder options -> *Create
-  collage* on a Set, *Create collages for all sets* on a Model
-  (`features/collages.js`, `createCollageMenuButton`, added to the folder
-  menu's `after` list in `buildFolderActionMenuDom`; icon `luGrid3x3`). It
-  lists the Set from disk with `scan_dir` (the Original folder; ALTs and an
-  ALT-only Set are skipped, as lg.py does), decodes pictures in the page
-  (`fetch` of the lgmedia URL, `createImageBitmap`, which honours EXIF
-  orientation; never enlarged, like Pillow's thumbnail), takes video frames
-  and pictures Chromium cannot draw from the bundled ffmpeg
-  (`collage_frame`, JPEG bytes; durations from `probe_video_timing`), draws on
-  an `OffscreenCanvas` and writes through `write_file_bytes`, then merges its
-  record into `index.json` (read again right before writing). **The layout,
-  the sheet names, the photo order (`collageNaturalCompare` = lg.py's
-  `natural_key`) and the signature (SHA-1 of `name|size` lines, first 16 hex)
-  must match lg.py exactly**, or each would see the other's sheets as out of
-  date; both files say so. **The menu rows always redraw** (Jo, 2026-10-26:
-  they are cheap, so nothing is checked or confirmed; the Model row redraws
-  every Set) -- `makeCollagesForSets`, one Model at a time (`COLLAGE_JOB`),
-  a progress message every 1.5s, stopping if the library closes. **It is
-  background work, paced so it can never take the machine over** (2026-10-26:
-  the first collages of Ninlone70, 900 one-video Sets, ran six ffmpeg at a
-  time on every core, ~7 Sets a second, beside the gallery drawing those 900
-  thumbnails, and locked the Mac up -- no crash report; the same run hidden
-  showed no leak, just the load). Every collage ffmpeg goes through
-  `collageFfmpeg` in the main process: one decoding thread, macOS utility
-  priority (`taskpolicy -c utility`: full speed when the Mac is idle, yielding
-  to the user; the background tier `-b` measured 5x slower even idle), at most `COLLAGE_FFMPEG_AT_ONCE` (2) at a time
-  however many are asked for, killed after 30s; durations come from
-  `collage_duration` the same way. In the page, pictures are decoded at twice
-  the cell width (`createImageBitmap` `resizeWidth`), two at a time; the sheet
-  is a CPU canvas (`willReadFrequently`) let go of as soon as it is encoded;
-  and after each Set the job rests three quarters of the time the Set took,
-  at least 250ms (`collageRestAfter`). **AIs ask
-  the app instead of drawing**: `lg sheets` works out which Sets lack a
-  current sheet and queues a `collages` request (`{model, sets}`), which the
-  app runs in the background -- a request made only of collages is started
-  without waiting for the user and without holding up the requests and tag
-  reloads after it (`OUTSIDE_EDITS.running`), and its progress is in
-  `app-status.json` (`collages`). `lg sheets` refuses when the app is not
-  open (or a collage request for that Model is already waiting) and draws
-  with Pillow only with `--here`, which the instructions keep for when the
-  user cannot open the app. Tested on six real Sets: one Set in 0.7s,
-  a Model catch-up in 3.7s, output matching lg.py's, and lg.py reading the
-  app's records as current.
-  `move` / `moved` carry a Set's sheets, index record and guide entry (to
-  another Model's guide too) and rename a Model's whole folder
-  (`knowledge_follow_move`). The Madison Kate material was moved in with
-  `adopt` from `ai/work/contact-sheets/Madison Kate/` and the old
-  `Madison Kate/000000 - Set Descriptions/` folder (removed; the guide as
-  found is in its `history/`). AI-INSTRUCTIONS.md holds every instruction
-  for working in a Local Gallery library, including the full tagging,
-  bucket-sorting and merging workflows; the curator skill keeps its general
-  curation content and only points to that file for Local Gallery
-  libraries.
-- **`features/outside-edits.js`** is the app's half, a 1.5s poll started from
-  `boot.js` (`startOutsideEditsWatcher`):
-  - `stat_path` on the tags file; when its size:mtime changed and its content
-    (as `JSON.stringify(JSON.parse(...))`) is not what the app last read or
-    wrote (`outsideEditsNoteTagsDocRead` in the loaders,
-    `outsideEditsNoteTagsDocWritten` in `metaSaveFsNow`), it is applied in
-    place: `metaApplyTagsDocLog`, `metaPromotePendingFolderMetadata`,
-    `invalidateHiddenVisibilityState`, `refreshAfterTagMetadataChange`
-    (the location is kept, as for any tag edit).
-  - `outsideEditsGuardTagsSave`, called by `metaSaveFsNow` before it writes
-    the tags file: if the file holds an outside change the app has not
-    loaded, a copy goes to `ai/conflicts/` and the user is told. The app's
-    own pending change wins; the tool then re-applies its ops on top.
-  - One request file per tick from `ai/requests/`, run with the app's own
-    functions (`updateMetaPathsForRename` + promote for `folder-moved`,
-    refreshing first when the tree it holds is stale; `renameTagEverywhere`,
-    `deleteTagEverywhere`, `moveFolderPathsToTrash`,
-    `setStorageStateForFolderPaths`), the answer written to `ai/results/`
-    (200 kept). A request waiting while the app is closed runs at the next
-    open.
-  - `ai/app-status.json` every 10s and after every change: open, whether a
-    library is loaded, the tags file's SHA-256, why it is waiting, the last
-    clash. `markClosed` (main process, `before-quit`) sets it closed.
-  Nothing is applied while the user is mid-action (`outsideEditsWaitReason`:
-  a menu, an inline edit, a text field, the journal, Variations, a refresh);
-  it lands on the next tick after.
-
-Tested (2026-10-25) against a copy of the real library's tag data with the
-app running hidden: live adds, a 264-Set batch, a Set renamed with its score
-following it, Tag rename and delete, Trash, Storage on and off, a hand edit
-of the JSON, `undo`, two runs at once, and a forced clash (an app change held
-unsaved while the tool wrote) ending with both changes kept.
+The app has no AI features of its own beyond the Grok and Claude windows and
+Variations (which writes prompts and calls no model). It does not write
+instructions or tools into a library, watch for outside changes or take
+requests. Earlier versions did, and their leftovers in
+`<library>/.local-gallery/` are handled once at open by
+`electron/library-cleanup.js` (see "The Electron app"); the rest of
+`.local-gallery/ai/` (guides, backups, journals, contact sheets) belongs to
+whatever made it and is never touched. An outside tool that edits
+`tags.log.json` while the app is open is written over at the app's next save.
 
 ### Nothing moves while nothing is happening (heat)
 
