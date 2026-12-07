@@ -369,15 +369,6 @@ async function zipFolderInto(folder, downloads, archiveName) {
   return target;
 }
 
-async function exportMetadataArchive({ metadataDir, archiveFileName }) {
-  const dir = String(metadataDir || "");
-  if (!isDir(dir)) throw `metadata folder is unavailable: ${dir}`;
-  if (!(await fsp.readdir(dir)).length) throw "the metadata folder is empty";
-  const downloads = app.getPath("downloads");
-  await fsp.mkdir(downloads, { recursive: true });
-  return zipFolderInto(dir, downloads, archiveFileName);
-}
-
 async function exportJournalArchive({ entries, archiveFileName, folderName }) {
   const list = Array.isArray(entries) ? entries : [];
   if (!list.length) throw "there are no journal entries to export";
@@ -700,7 +691,6 @@ const COMMANDS = {
   },
 
   import_files: (args) => importFiles(args),
-  export_metadata_archive: (args) => exportMetadataArchive(args),
   export_journal_archive: (args) => exportJournalArchive(args),
 
   // The lock: Touch ID or the Mac's password (system-auth.js).

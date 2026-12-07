@@ -24,7 +24,5 @@
     if (vars)
       for (var name in vars)
         document.documentElement.style.setProperty(name, vars[name]);
-    if (ui && ui.prism)
-      document.documentElement.setAttribute("data-ui-prism", "");
   } catch (e) {}
 })();

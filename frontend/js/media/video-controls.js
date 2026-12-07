@@ -980,24 +980,35 @@ document.addEventListener("pointerup", (ev) => {
 window.addEventListener("resize", () => {
   applyFloatingControlPanePosition();
 });
-// The only thing in the control pane that advances on its own is video playback
-// position, so the 4Hz poll only earns its keep while a video is mounted. With no
-// video it was still doing ~15 unconditional DOM writes per tick, forever, including
-// while the window was hidden — pure background heat. Every other input it reflects
-// (nav availability, mute, skip step) changes through syncButtons(), which calls
-// syncControlPaneState() directly; the slow idle tick below is just a safety net so a
-// freshly-mounted video can't sit unsynced.
-let CONTROL_PANE_IDLE_TICKS = 0;
-if (typeof window !== "undefined") {
-  window.setInterval(() => {
-    if (typeof document !== "undefined" && document.hidden) return;
-    if (getControlPaneVideo()) {
-      CONTROL_PANE_IDLE_TICKS = 0;
-    } else {
-      CONTROL_PANE_IDLE_TICKS = (CONTROL_PANE_IDLE_TICKS + 1) % 4;
-      if (CONTROL_PANE_IDLE_TICKS !== 0) return;
-    }
+// The control pane follows the video through its own events (capture listeners
+// see every <video> on the page), so nothing runs while no video is playing.
+// Everything else it shows changes through syncButtons(), which calls
+// syncControlPaneState() directly.
+let CONTROL_PANE_SYNC_RAF = 0;
+function scheduleControlPaneSync() {
+  if (CONTROL_PANE_SYNC_RAF) return;
+  CONTROL_PANE_SYNC_RAF = requestAnimationFrame(() => {
+    CONTROL_PANE_SYNC_RAF = 0;
     syncControlPaneState();
-  }, 250);
+  });
+}
+for (const type of [
+  "loadedmetadata",
+  "durationchange",
+  "play",
+  "pause",
+  "timeupdate",
+  "seeked",
+  "ended",
+  "emptied",
+  "volumechange",
+]) {
+  document.addEventListener(
+    type,
+    (e) => {
+      if (e.target instanceof HTMLVideoElement) scheduleControlPaneSync();
+    },
+    true,
+  );
 }
 syncControlPaneState();

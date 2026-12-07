@@ -114,12 +114,6 @@ function buildAppMenuItems() {
       buildAppMenuLockSubmenu(),
       buildAppMenuExperimentalSubmenu(),
       appMenuChoiceButton(
-        "Export logs",
-        () => exportLogsArchiveFromMenu(),
-        null,
-        true,
-      ),
-      appMenuChoiceButton(
         "Export journal",
         () => exportJournalArchiveFromMenu(),
         null,

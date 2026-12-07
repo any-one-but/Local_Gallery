@@ -3,7 +3,7 @@
 
 /* Everything here is scoped to #variations and written against the gallery's
    tokens -- the ink, page and surface colours, the highlight, the radii, the UI
-   face -- so Theme, UI color tint and UI highlight color (Prism included) reach
+   face -- so Theme, UI color tint and UI highlight color reach
    it with nothing of its own to keep in step. The old page had its own paper
    palette and a Dusk switch; both are gone.
 

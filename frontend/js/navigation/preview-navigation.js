@@ -433,11 +433,6 @@ function syncPreviewMediaModeClass(mode = null) {
       ? "file"
       : "");
   appEl.classList.toggle("preview-media-mode", activeMode === "file");
-  // Prism's turning colours stop while media fills the window.
-  document.documentElement.classList.toggle(
-    "lgMediaOpen",
-    activeMode === "file",
-  );
 }
 
 function setPreviewBodyMode(mode) {

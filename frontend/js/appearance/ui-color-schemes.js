@@ -18,11 +18,8 @@ function normalizeAppThemeValue(value, fallback = "dark") {
    was drawn for. Default is no choice at all: nothing is written and the
    stylesheet's own graphite and system blue apply, exactly as before.
 
-   Each side also offers "Match": the tint can follow whatever highlight is
-   set, or the highlight whatever tint is set, so changing one changes both.
-   Both set to Match have nothing left to follow, and that is the hidden
-   scheme, Prism (`uiPrismVars`): every role on its own hue, all of them
-   turning together, the accent turning three times as fast.
+   The accent also offers "Match theme color": it follows whatever tint is
+   set, so changing the theme color changes both.
 
    They are written as inline custom properties on the root, recomputed for the
    theme in force every time applyColorSchemeFromOptions runs, and remembered in
@@ -158,7 +155,7 @@ function uiColorSchemes() {
   return UI_COLOR_SCHEMES_CACHE;
 }
 
-// Both menus list: Default, Pure, every scheme, then Match the other one.
+// Both menus list: Default, Pure and every scheme; the accent adds Match.
 // Default is the stylesheet's own blue-graphite and system blue, so it is
 // called "Blue (default)" in the list and plain "Blue" on the row outside it
 // (`cycleLabel`, read by menuCycleChoiceState and labelForCycleValue).
@@ -176,7 +173,6 @@ function uiTintPalettes() {
     UI_DEFAULT_COLOR_CHOICE,
     { value: "pure", label: "High contrast" },
     ...uiColorSchemes().map((s) => ({ value: s.value, label: s.label })),
-    { value: "match", label: "Match accent color" },
   ];
   return UI_TINT_PALETTES_CACHE;
 }

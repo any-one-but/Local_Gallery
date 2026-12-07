@@ -70,15 +70,6 @@
       });
     },
 
-    // Zips the whole .local-gallery folder into Downloads (Settings -> Export logs).
-    exportMetadataArchive: function (payload) {
-      payload = payload || {};
-      return invoke("export_metadata_archive", {
-        metadataDir: String(payload.metadataDir || ""),
-        archiveFileName: String(payload.archiveFileName || ""),
-      });
-    },
-
     // Zips every journal day as a loose .md file into Downloads (Settings -> Export journal).
     exportJournalArchive: function (payload) {
       payload = payload || {};

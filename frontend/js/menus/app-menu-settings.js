@@ -400,15 +400,6 @@ function buildAppMenuThemeButton(options) {
   );
 }
 
-// Both sides on Match: the hidden scheme is showing.
-function uiColorsArePrism() {
-  const opt = (WS.meta && WS.meta.options) || {};
-  return resolveUiColorChoice(
-    normalizeUiTintValue(opt.uiTint),
-    normalizeUiHighlightValue(opt.uiHighlight),
-  ).prism;
-}
-
 function buildAppMenuUiTintButton(options) {
   return buildAppMenuCycleButton(
     "Theme color",
@@ -418,9 +409,7 @@ function buildAppMenuUiTintButton(options) {
       setOptionValue("uiTint", normalizeUiTintValue(value));
       applyOptionsEverywhere(false);
       showStatusMessage(
-        uiColorsArePrism()
-          ? "Colors: Prism"
-          : `Theme color: ${labelForCycleValue(uiTintPalettes(), normalizeUiTintValue(value))}`,
+        `Theme color: ${labelForCycleValue(uiTintPalettes(), normalizeUiTintValue(value))}`,
       );
       return true;
     },
@@ -436,9 +425,7 @@ function buildAppMenuUiHighlightButton(options) {
       setOptionValue("uiHighlight", normalizeUiHighlightValue(value));
       applyOptionsEverywhere(false);
       showStatusMessage(
-        uiColorsArePrism()
-          ? "Colors: Prism"
-          : `Accent color: ${labelForCycleValue(uiHighlightPalettes(), normalizeUiHighlightValue(value))}`,
+        `Accent color: ${labelForCycleValue(uiHighlightPalettes(), normalizeUiHighlightValue(value))}`,
       );
       return true;
     },

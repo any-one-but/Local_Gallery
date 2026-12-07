@@ -1092,7 +1092,7 @@ function journalArchiveDownloadFileName() {
 
 // Settings -> Export journal: each journal day as its own .md file (named for
 // the day, 2026-09-15.md), loose in one folder, zipped into Downloads with the
-// same kind of name Export logs uses. Days holding only the headings a score
+// same kind of name as the library's other exports. Days holding only the headings a score
 // change adds are skipped -- the calendar does not count those as entries.
 async function exportJournalArchiveFromMenu() {
   if (!WS.root || !WS.meta) {
@@ -1135,63 +1135,6 @@ async function exportJournalArchiveFromMenu() {
     console.error("Journal export failed.", err);
     showStatusMessage("Couldn't save the journal to Downloads.", "", { force: true });
     return false;
-  }
-}
-
-function currentMetadataDirectoryPath() {
-  const metaPath = String(window.__lg?.metaPath || "").replace(/\/+$/, "");
-  if (metaPath) return metaPath;
-  const rootPath = String(window.__lg?.rootPath || "").replace(/\/+$/, "");
-  return rootPath ? `${rootPath}/.local-gallery` : "";
-}
-
-// Settings -> Export logs: the whole .local-gallery folder -- every log, the
-// catalog, the thumbnail cache -- zipped into Downloads. Pending saves are
-// flushed first so the archive holds what is on screen. There is no import.
-async function exportLogsArchiveFromMenu() {
-  if (!WS.root || !WS.meta) {
-    showStatusMessage("Open a library before exporting logs.");
-    return false;
-  }
-  const api = window.electronAPI || {};
-  if (typeof api.exportMetadataArchive !== "function") {
-    showStatusMessage("Export logs is available in the desktop app.");
-    return false;
-  }
-  const metadataDir = currentMetadataDirectoryPath();
-  if (!metadataDir) {
-    showStatusMessage("Couldn't reach the library's settings folder. Refresh the app (Tab menu, last row) and try again.");
-    return false;
-  }
-  // A big thumbnail cache takes a while to zip: cover the window until the
-  // archive lands, and always say how it ended -- even with messages disabled.
-  showBusyOverlay();
-  if (busyLabel) busyLabel.textContent = "Exporting logs";
-  try {
-    await new Promise((resolve) => {
-      requestAnimationFrame(() => setTimeout(resolve, 0));
-      setTimeout(resolve, 250);
-    });
-    await flushPendingMetadataSaveNow();
-    const path = await api.exportMetadataArchive({
-      metadataDir,
-      archiveFileName: metadataArchiveDownloadFileName(),
-    });
-    const fileName = String(path || "").split(/[\\/]/).pop();
-    showStatusMessage(
-      fileName
-        ? `Logs exported to Downloads: ${fileName}`
-        : "Logs exported to Downloads.",
-      "",
-      { force: true },
-    );
-    return true;
-  } catch (err) {
-    console.error("Log export failed.", err);
-    showStatusMessage("Couldn't save the logs to Downloads.", "", { force: true });
-    return false;
-  } finally {
-    hideBusyOverlay(true);
   }
 }
 

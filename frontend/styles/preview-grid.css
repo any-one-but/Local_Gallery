@@ -1,3 +1,23 @@
+#previewBody {
+  padding: 0;
+  overflow: auto;
+  min-height: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  /* The page places its own scroll after every re-render (kept scroll, the
+     saved scroll, settlePreviewGridLayout). Chromium's scroll anchoring would
+     then "correct" it a frame later against a card in the grid that was
+     swapped out, which is how adding the first favorite threw the grid back
+     to the top after it had been held still. */
+  overflow-anchor: none;
+}
+
+#previewBody.preview-grid {
+  padding: var(--preview-gutter);
+}
+
 /* Preview grid
    The grid, its cards, empty folders and the title strips on cards. */
 

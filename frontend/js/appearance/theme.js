@@ -1,5 +1,5 @@
 /* Theme and UI colours
-   Dark/light, UI tint and highlight, Prism, and the remembered look used
+   Dark/light, UI tint and highlight, and the remembered look used
    before the library's settings are read. The scheme lists themselves are in
    ui-color-schemes.js. */
 
@@ -89,18 +89,10 @@ function applyColorSchemeFromOptions() {
   applyUiColorsFromOptions(theme, libraryOpen);
 }
 
-// What a tint / highlight pair actually paints: each Match takes the other
-// side's scheme, and two Matches are Prism.
+// What a tint / highlight pair actually paints: an accent set to Match takes
+// the theme color's scheme.
 function resolveUiColorChoice(tint, highlight) {
-  const tintMatches = tint === "match";
-  const highlightMatches = highlight === "match";
-  if (tintMatches && highlightMatches)
-    return { tint: "prism", highlight: "prism", prism: true };
-  return {
-    tint: tintMatches ? highlight : tint,
-    highlight: highlightMatches ? tint : highlight,
-    prism: false,
-  };
+  return { tint, highlight: highlight === "match" ? tint : highlight };
 }
 
 function uiColorHsl(h, s, l, a = null) {
@@ -208,74 +200,14 @@ function uiHighlightVars(id, theme) {
   };
 }
 
-/* Prism, the scheme behind both Matches. Every colour is a hue offset from
-   `--lg-prism`, an angle the stylesheet turns once every 48 seconds
-   (`:root[data-ui-prism]`, registered with @property so it can animate), so
-   the page, the surfaces, the glass and the ink drift round the wheel
-   together, each a third of the way from the last, and the selection and
-   accent run three times as fast against them -- the colour folding back
-   through itself. The menus and the controls list carry a moving sheen on
-   top. It stops while media is open, and for reduced motion. */
-function uiPrismVars(theme) {
-  const light = theme === "light";
-  const hue = (offset, speed = 1) =>
-    `calc(var(--lg-prism) * ${speed}deg + ${offset}deg)`;
-  const c = (offset, s, l, a = null, speed = 1) =>
-    `hsl(${hue(offset, speed)} ${s}% ${l}%${a == null ? "" : ` / ${a}`})`;
-  const A = (s, l, a = null) => c(60, s, l, a, 3);
-  if (light) {
-    return {
-      "--color0-primary": c(180, 50, 18),
-      "--color0-secondary": c(150, 22, 40),
-      "--color0-tertirary": c(90, 16, 56),
-      "--color1-primary": c(0, 55, 95),
-      "--color1-primary-transparent": c(0, 55, 95, 0.72),
-      "--color1-secondary": c(120, 70, 98.5),
-      "--color1-secondary-transparent": c(120, 70, 98.5, 0.66),
-      "--color1-tertiary": c(200, 30, 84),
-      "--tint-base": c(240, 60, 98),
-      "--on-media-fg": c(180, 50, 18),
-      "--preview-pane-thumb-title-bar-fg": c(180, 50, 18),
-      "--accent": A(85, 46),
-      "--accent-strong": A(85, 39),
-      "--accent-soft": A(85, 46, 0.14),
-      "--anchor-internal-color2-primary": A(85, 46),
-      "--palette-accent-text": "#ffffff",
-      "--ui-selection-outline-soft": A(85, 46, 0.34),
-      "--ui-selection-fill": A(85, 46, 0.12),
-      "--ui-selection-fill-strong": A(85, 46, 0.2),
-    };
-  }
-  return {
-    "--color0-primary": c(180, 60, 93),
-    "--color0-secondary": c(150, 30, 72),
-    "--color0-tertirary": c(90, 20, 52),
-    "--color1-primary": c(0, 42, 6),
-    "--color1-primary-transparent": c(0, 42, 6, 0.72),
-    "--color1-secondary": c(120, 34, 11),
-    "--color1-secondary-transparent": c(120, 34, 11, 0.62),
-    "--color1-tertiary": c(200, 26, 22),
-    "--tint-base": c(240, 42, 8),
-    "--accent": A(95, 64),
-    "--accent-strong": A(95, 72),
-    "--accent-soft": A(95, 64, 0.18),
-    "--anchor-internal-color2-primary": A(95, 64),
-    "--palette-accent-text": "hsl(240, 40%, 8%)",
-    "--ui-selection-outline-soft": A(95, 64, 0.34),
-    "--ui-selection-fill": A(95, 64, 0.14),
-    "--ui-selection-fill-strong": A(95, 64, 0.24),
-  };
-}
-
 var UI_COLOR_PROPS_WRITTEN = [];
 var UI_COLOR_PROP_NAMES = null;
-// Every custom property a tint, a highlight or Prism can set.
+// Every custom property a tint or a highlight can set.
 function uiColorPropNames() {
   if (UI_COLOR_PROP_NAMES) return UI_COLOR_PROP_NAMES;
   const names = new Set();
   const add = (vars) => Object.keys(vars || {}).forEach((n) => names.add(n));
   for (const theme of ["dark", "light"]) {
-    add(uiPrismVars(theme));
     add(uiPureTintVars(theme));
     add(uiHighlightVars("pure", theme));
     for (const scheme of uiColorSchemes()) {
@@ -304,13 +236,11 @@ function applyUiColorsFromOptions(theme, libraryOpen) {
   }
   const resolved = resolveUiColorChoice(tint, highlight);
   const varsFor = (t) =>
-    resolved.prism
-      ? uiPrismVars(t)
-      : Object.assign(
-          {},
-          uiTintVars(resolved.tint, t),
-          uiHighlightVars(resolved.highlight, t),
-        );
+    Object.assign(
+      {},
+      uiTintVars(resolved.tint, t),
+      uiHighlightVars(resolved.highlight, t),
+    );
   const vars = varsFor(theme === "light" ? "light" : "dark");
   // Clear every property any scheme can write, not only the ones this page
   // wrote last: the <head> boot script paints the remembered scheme before
@@ -321,8 +251,6 @@ function applyUiColorsFromOptions(theme, libraryOpen) {
   UI_COLOR_PROPS_WRITTEN = Object.keys(vars);
   for (const name of UI_COLOR_PROPS_WRITTEN)
     root.style.setProperty(name, vars[name]);
-  if (resolved.prism) root.setAttribute("data-ui-prism", "");
-  else root.removeAttribute("data-ui-prism");
   if (!libraryOpen && !LIBRARY_LOOK_FROM_DISK) return;
   // The library's own look: keep it in memory for every reload and loading
   // screen in this page, and remember it for the next launch.
@@ -331,7 +259,6 @@ function applyUiColorsFromOptions(theme, libraryOpen) {
     theme: LIBRARY_LOOK.theme,
     tint,
     highlight,
-    prism: resolved.prism,
     dark: varsFor("dark"),
     light: varsFor("light"),
   };
