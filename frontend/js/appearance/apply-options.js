@@ -469,11 +469,8 @@ function applyInteractionModeFromOptions() {
   appEl.classList.remove("file-pane-thumbnail-view");
   appEl.classList.add("file-pane-list-view");
   appEl.classList.add("title-layout-pane");
-  // The in-app Settings window floats over the app (position: fixed) and never
-  // occupies a pane, so only the legacy Settings-only window reserves layout.
-  const menuOccupiesPane = !!MENU_OPEN && IS_SETTINGS_WINDOW;
-  appEl.classList.toggle("menu-pane-open", menuOccupiesPane);
-  appEl.classList.toggle("no-side-panes", !sidebarOpen && !menuOccupiesPane);
+  appEl.classList.remove("menu-pane-open");
+  appEl.classList.toggle("no-side-panes", !sidebarOpen);
   appEl.classList.remove("preview-media-pane-background");
   syncActivePaneWithLayout();
   updateGridModeListTopInset();
@@ -503,14 +500,6 @@ function applyLoadedOptionsToDocument() {
 }
 
 function applyOptionsEverywhere(invalidateThumbs = false) {
-  const refreshOpenMenu = () => {
-    refreshMenuTabAvailability();
-    if (!MENU_OPEN) return;
-    applyMenuPaneWidthFromOptions();
-    setMenuTab(
-      isMenuTabAvailable(MENU_ACTIVE_TAB) ? MENU_ACTIVE_TAB : "controls",
-    );
-  };
   if (!WS.root) {
     applyColorSchemeFromOptions();
     applyTagFolderTitleColorsFromOptions();
@@ -532,7 +521,6 @@ function applyOptionsEverywhere(invalidateThumbs = false) {
     applyInteractionModeFromOptions();
     applyDescriptionVisibilityFromOptions();
     applyPaneDividerFromOptions();
-    refreshOpenMenu();
     syncButtons();
     return;
   }
@@ -569,7 +557,6 @@ function applyOptionsEverywhere(invalidateThumbs = false) {
   renderPreviewPane(true, true);
   applyPaneDividerFromOptions();
   applyMediaFilterFromOptions();
-  refreshOpenMenu();
   syncButtons();
   kickVideoThumbsForPreview();
   kickImageThumbsForPreview();

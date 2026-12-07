@@ -1108,22 +1108,6 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
       }
     }
 
-    if (isTagEntry && !entry.placeholder && Number(entry.count || 0) > 0) {
-      row.addEventListener("contextmenu", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        openTagEntryContextMenu(entry, row);
-      });
-      const tagMenuBtn = row.querySelector(".dirTagMenu .dirMenuBtn");
-      if (tagMenuBtn) {
-        tagMenuBtn.addEventListener("click", (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          openTagEntryContextMenu(entry, tagMenuBtn);
-        });
-      }
-    }
-
     if (isTagEntry && renameActive) {
       const renameInput = row.querySelector(".tagEntryRenameInput");
       if (renameInput) {
@@ -1205,17 +1189,7 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
       setDirectoriesSelection(idx);
     });
 
-    if (entry.kind === "dir") {
-      row.addEventListener("contextmenu", (e) => {
-        e.preventDefault();
-        openDirMenuForPath(entry.node?.path || "");
-      });
-    } else if (entry.kind === "file") {
-      row.addEventListener("contextmenu", (e) => {
-        e.preventDefault();
-        openFileMenuForId(entry.id);
-      });
-    }
+    row.addEventListener("contextmenu", (e) => e.preventDefault());
 
     if (entry.kind === "dir") {
       const p = entry.node?.path || "";
@@ -1265,7 +1239,6 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
             renderDirectoriesPane(true);
             return;
           }
-          openDirMenuForPath(p);
         });
       }
 
@@ -1296,8 +1269,6 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
                   renderDirectoriesPane(true);
                   if (isRootNode) {
                     if (!applyAppearancePresetById(presetId)) return;
-                    if (MENU_ACTIVE_TAB === "general")
-                      renderOptionsUi("appearance");
                     showStatusMessage(
                       `Root media preset: ${appearancePresetDisplayName(presetId)}.`,
                     );
@@ -1434,7 +1405,6 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
             renderDirectoriesPane(true);
             return;
           }
-          openFileMenuForId(id);
         });
       }
 

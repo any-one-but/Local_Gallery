@@ -34,7 +34,6 @@ function setAppMenuFolderSortMode(mode) {
   WS.meta.dirSortMode = next;
   invalidateDirSortOrderCaches();
   metaMarkDirty(META_DOC_IDS.prefGeneral);
-  refreshLiveSettingsPaneFromKeyboardAction();
   applyFolderSortModeEverywhere(true);
   showStatusMessage(`Folder sort: ${dirSortModeLabel(next)}`);
   return true;
@@ -45,7 +44,6 @@ function setAppMenuMediaFilterMode(mode) {
   const next = normalizeMediaFilterMode(mode);
   WS.view.filterMode = next;
   applyViewModesEverywhere(true);
-  refreshLiveSettingsPaneFromKeyboardAction();
   showStatusMessage(`Media filter: ${next}`, "cycle-filter");
   return true;
 }

@@ -96,7 +96,6 @@ function metaTrackDirtyDocIds(docIds = null) {
     WS.meta.dirtyDocIds.add(docId);
   }
   WS.meta.dirty = !!WS.meta.dirtyDocIds.size;
-  scheduleSettingsMetadataBroadcast(targetIds);
 }
 
 function metaMarkDirty(...docIds) {

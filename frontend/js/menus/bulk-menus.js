@@ -830,7 +830,7 @@ function openPreviewBulkTagActionMenu(entries, anchorSelectionKey, opts = {}) {
 }
 
 function openPreviewFolderActionMenu(dirNode, opts = {}) {
-  if (separateItemMenuDisabled() && !opts.container) return;
+  if (!opts.container) return;
   if (!previewActionMenuEl || !dirNode) return;
   if (folderNodeHasNoItemMenu(dirNode)) return;
   const p = String(dirNode.path || "");

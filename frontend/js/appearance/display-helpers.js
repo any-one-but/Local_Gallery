@@ -192,11 +192,6 @@ function isGridInteractionMode() {
   return false;
 }
 
-function setOptionsStatus(text) {
-  // Its element is no longer in the page, so this does nothing.
-  return;
-}
-
 function applyDefaultViewFromOptions() {
   const opt = WS.meta && WS.meta.options ? WS.meta.options : null;
   if (!opt) return;

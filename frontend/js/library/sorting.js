@@ -430,7 +430,6 @@ function toggleRandomOrder(kind) {
   clearTagEntryDerivedCaches();
   invalidateDirMetricsCaches();
   applyRandomSortModeEverywhere(true);
-  refreshLiveSettingsPaneFromKeyboardAction();
   showStatusMessage(`Randomize ${spec.label}: ${on ? "On" : "Off"}`, "random-order");
   return true;
 }

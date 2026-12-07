@@ -10,7 +10,6 @@
 const $ = (id) => document.getElementById(id);
 
 // Title Pane
-const optionsBtn = $("optionsBtn");
 const refreshBtn = $("refreshBtn");
 const openWritableBtn = $("openWritableBtn");
 const openWritableInput = $("openWritableInput");
@@ -18,24 +17,12 @@ const titleLabel = $("titleLabel");
 const titleInfo = $("titleInfo");
 
 // Menu Overlay
-const menuOverlay = $("menuOverlay");
-const menuTabs = $("menuTabs");
-const menuDivider = $("menuDivider");
-const menuTabKeybinds = $("menuTabKeybinds");
-const menuTabCalendar = $("menuTabCalendar");
 
-const optionsBodyEl = $("optionsBody");
-const optionsDoneBtn = $("optionsDoneBtn");
 
-// Keybinds Panel
-const keybindsBodyEl = $("keybindsBody");
-const keybindsResetBtn = $("keybindsResetBtn");
 const keybindsOpenWritableBtn = $("keybindsOpenWritableBtn");
 const keybindHelpOverlayEl = $("keybindHelpOverlay");
 const keybindHelpCloseBtn = $("keybindHelpCloseBtn");
-const calendarBodyEl = $("calendarBody");
 const calendarOpenWritableBtn = $("calendarOpenWritableBtn");
-const calendarDeleteAllBtn = $("calendarDeleteAllBtn");
 
 let keybindHelpPreviousFocusEl = null;
 
@@ -70,156 +57,7 @@ if (keybindHelpOverlayEl) {
   });
 }
 
-function defaultMenuPaneWidth() {
-  return Math.max(340, Math.min(496, Math.round(window.innerWidth * 0.32)));
-}
-
-function applyMenuPaneWidthFromOptions() {
-  // Its element is no longer in the page, so this does nothing.
-  return;
-}
-
-function setMenuPaneWidthPx(widthPx, save = true) {
-  // Its element is no longer in the page, so this does nothing.
-  return 0;
-}
-
-function getDirectoriesPaneWidthPxFromOptions() {
-  const appEl = document.getElementById("app");
-  const appWidth = Math.max(
-    1,
-    Number(appEl?.clientWidth || window.innerWidth) || 1,
-  );
-  const opt = WS.meta && WS.meta.options ? WS.meta.options : null;
-  const rawPct =
-    opt && typeof opt.leftPaneWidthPct === "number"
-      ? opt.leftPaneWidthPct
-      : parseFloat(opt?.leftPaneWidthPct);
-  const pct = Number.isFinite(rawPct) ? Math.max(0.05, Math.min(0.9, rawPct)) : 0.3;
-  const min = Math.max(220, Math.round(appWidth * 0.14));
-  const max = Math.max(min + 50, appWidth - 200);
-  return Math.max(min, Math.min(max, Math.round(appWidth * pct)));
-}
-
-function setDirectoriesPaneWidthPx(widthPx, save = true) {
-  if (!WS.meta) return 0;
-  const appEl = document.getElementById("app");
-  const appWidth = Math.max(
-    1,
-    Number(appEl?.clientWidth || window.innerWidth) || 1,
-  );
-  const min = Math.max(220, Math.round(appWidth * 0.14));
-  const max = Math.max(min + 50, appWidth - 200);
-  const nextWidth = Math.max(
-    min,
-    Math.min(max, Math.round(Number(widthPx) || appWidth * 0.28)),
-  );
-  const nextPct = nextWidth / appWidth;
-  if (save) {
-    const prevPct = Number(WS.meta.options?.leftPaneWidthPct || 0);
-    if (Math.abs(nextPct - prevPct) >= 0.0005) {
-      WS.meta.options = normalizeOptions(
-        Object.assign({}, WS.meta.options || {}, {
-          leftPaneWidthPct: nextPct,
-        }),
-      );
-      metaMarkDirty(META_DOC_IDS.prefGeneral);
-      metaScheduleSave();
-    }
-  }
-  setDividerPositionFromPct(nextPct);
-  return nextWidth;
-}
-
-function menuPaneDividerWidthPx() {
-  if (!MENU_OPEN) return 0;
-  const raw = Number(menuDivider?.offsetWidth || 8);
-  if (!Number.isFinite(raw) || raw < 0) return 8;
-  return Math.round(raw);
-}
-
-function syncSidePaneWidthsToSmallerSide() {
-  if (!WS.meta) return;
-  const dividerPx = menuPaneDividerWidthPx();
-  const currentMenuOccupied = Math.max(
-    0,
-    Number(
-      WS.meta.options && Number.isFinite(Number(WS.meta.options.menuPaneWidthPx))
-        ? WS.meta.options.menuPaneWidthPx
-        : defaultMenuPaneWidth(),
-    ) || defaultMenuPaneWidth(),
-  ) + dividerPx;
-  const targetPx = Math.min(
-    getDirectoriesPaneWidthPxFromOptions(),
-    currentMenuOccupied,
-  );
-  const targetMenuWidth = Math.max(280, Math.round(targetPx - dividerPx));
-  const appliedMenuWidth =
-    setMenuPaneWidthPx(targetMenuWidth, true) ||
-    Math.round(Number(menuOverlay?.offsetWidth || targetMenuWidth));
-  const finalWidth = Math.max(
-    280,
-    Math.round(
-      Number(menuOverlay?.offsetWidth || appliedMenuWidth || targetMenuWidth),
-    ) + dividerPx,
-  );
-  setDirectoriesPaneWidthPx(finalWidth, true);
-  syncPreviewContentLayoutAfterMenuToggle();
-}
-
-
-function fitRootLandingSidePaneWidths() {
-  if (!WS.root || !WS.meta) return;
-  const appEl = document.getElementById("app");
-  const appWidth = Math.max(1, Number(appEl?.clientWidth || window.innerWidth) || 1);
-  const appHeight = Math.max(1, Number(appEl?.clientHeight || window.innerHeight) || 1);
-  const dividerPx = Math.max(0, menuPaneDividerWidthPx());
-
-  // Legacy sizing helper retained for the settings pane on root landing.
-  const minPreviewWidth = Math.max(360, Math.round(appWidth * 0.36));
-  const minLeft = Math.max(220, Math.min(320, Math.round(appWidth * 0.18)));
-  const minMenu = Math.max(300, Math.min(380, Math.round(appWidth * 0.22)));
-  const maxCombined = Math.max(
-    minLeft + minMenu,
-    appWidth - minPreviewWidth - dividerPx,
-  );
-  const targetCombined = Math.min(
-    maxCombined,
-    Math.max(minLeft + minMenu, Math.round(appHeight * (2 / 3))),
-  );
-
-  let leftWidth = Math.round(targetCombined * 0.47);
-  let menuWidth = Math.round(targetCombined - leftWidth);
-  leftWidth = Math.max(minLeft, leftWidth);
-  menuWidth = Math.max(minMenu, menuWidth);
-
-  if (leftWidth + menuWidth > maxCombined) {
-    const over = leftWidth + menuWidth - maxCombined;
-    const leftRoom = Math.max(0, leftWidth - minLeft);
-    const menuRoom = Math.max(0, menuWidth - minMenu);
-    const totalRoom = Math.max(1, leftRoom + menuRoom);
-    leftWidth = Math.max(minLeft, Math.round(leftWidth - over * (leftRoom / totalRoom)));
-    menuWidth = Math.max(minMenu, Math.round(menuWidth - over * (menuRoom / totalRoom)));
-    if (leftWidth + menuWidth > maxCombined) {
-      const remaining = Math.max(0, leftWidth + menuWidth - maxCombined);
-      if (menuWidth - minMenu >= remaining) menuWidth -= remaining;
-      else leftWidth = Math.max(minLeft, maxCombined - menuWidth);
-    }
-  }
-
-  setMenuPaneWidthPx(menuWidth, true);
-  setDirectoriesPaneWidthPx(leftWidth, true);
-  syncPreviewContentLayoutAfterMenuToggle();
-}
-
-function applyDefaultRootLandingSidebars() {
-  // Preview-only UI: nothing auto-opens on root landing. The settings pane
-  // stays closed until explicitly opened.
-  if (MENU_OPEN) fitRootLandingSidePaneWidths();
-}
-
 window.addEventListener("resize", () => {
-  if (MENU_OPEN) applyMenuPaneWidthFromOptions();
   refreshPreviewGridTracks();
   refreshFitInsidePreviewGrids();
   scheduleGridModeCardSizing();
@@ -418,47 +256,6 @@ let CONTROL_PANE_ACTIVE_KEY = "";
   applyMediaFilterFromOptions();
 })();
 
-(function setupMenuDivider() {
-  if (!menuDivider || !previewContentEl || !menuOverlay) return;
-  let dragging = false;
-  let activePointerId = null;
-
-  function onMoveClientX(clientX) {
-    const rect = previewContentEl.getBoundingClientRect();
-    const desiredWidth = rect.right - clientX;
-    setMenuPaneWidthPx(desiredWidth, false);
-    refreshActivePreviewMediaLayout();
-  }
-
-  menuDivider.addEventListener("pointerdown", (ev) => {
-    if (!MENU_OPEN) return;
-    ev.preventDefault();
-    dragging = true;
-    activePointerId = ev.pointerId;
-    try {
-      menuDivider.setPointerCapture(activePointerId);
-    } catch (e) {}
-  });
-
-  document.addEventListener("pointermove", (ev) => {
-    if (!dragging) return;
-    onMoveClientX(ev.clientX);
-  });
-
-  document.addEventListener("pointerup", () => {
-    if (!dragging) return;
-    dragging = false;
-    try {
-      menuDivider.releasePointerCapture(activePointerId);
-    } catch (e) {}
-    activePointerId = null;
-    setMenuPaneWidthPx(menuOverlay.offsetWidth || defaultMenuPaneWidth(), true);
-    refreshFitInsidePreviewGrids();
-    schedulePreviewVirtualGridRefresh();
-    scheduleThumbnailDemandRefresh();
-    refreshActivePreviewMediaLayout();
-  });
-})();
 
 let MAIN_STATUS_TIMEOUT = null;
 let WORKSPACE_REFRESH_IN_FLIGHT = false;
@@ -552,22 +349,11 @@ let DAILY_JOURNAL_STATE = null;
 let TAG_ENTRY_RENAME_STATE = null;
 let BULK_TAG_PLACEHOLDER = null;
 let PREVIEW_BULK_TAG_EDIT = null;
-let THUMB_CROP_EDITOR = null;
 let RENAME_EDIT_PATH = null;
 let RENAME_EDIT_FILE_ID = null;
 let RENAME_BUSY = false;
 
-let MENU_OPEN = false;
-let MENU_ACTIVE_TAB = "controls";
-let MENU_LAST_TAB = "controls";
 let PREVIEW_MEDIA_LAYOUT_RAF = 0;
-const MENU_TAB_SCROLL = {
-  controls: 0,
-  calendar: 0,
-};
-let KEYBIND_CAPTURE_ACTION_ID = "";
-let KEYBIND_MODIFIER_TAB_ID = "all";
-
 let BANIC_ACTIVE = false;
 let BANIC_STATE = {
   preview: null,

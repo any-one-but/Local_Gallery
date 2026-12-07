@@ -77,10 +77,6 @@ function handleBackAction() {
     clearPendingInlineEdit();
     return true;
   }
-  if (MENU_OPEN) {
-    closeMenu();
-    return true;
-  }
   if (
     WS.view.bulkActionMenuOpen ||
     WS.view.dirActionMenuPath ||
@@ -435,7 +431,7 @@ function handleClosedFilePaneNavigationAction(action) {
 }
 
 function handleThumbnailViewportArrowKey(e, action) {
-  if (!e || !WS.root || VIEWER_MODE || THUMB_CROP_EDITOR) return false;
+  if (!e || !WS.root || VIEWER_MODE) return false;
   if (isTextInputTarget(e.target)) return false;
   if (openNumberedItemMenu()) return false;
   const key = normalizeBaseKeyValue(e.key);
@@ -520,7 +516,6 @@ function shouldReserveAppKeybindBeforeBrowser(e) {
   const commandThumbnailEdit =
     !!WS.root &&
     !VIEWER_MODE &&
-    !THUMB_CROP_EDITOR &&
     !openNumberedItemMenu() &&
     !!e.metaKey &&
     !e.ctrlKey &&
@@ -610,7 +605,6 @@ document.addEventListener(
     if (
       busyOverlayActive() ||
       confirmDialogIsOpen() ||
-      KEYBIND_CAPTURE_ACTION_ID ||
       APP_MENU_CONTROLS_CAPTURE_ID ||
       BANIC_ACTIVE ||
       (isTextInputTarget(e.target) && !searchIsActive)

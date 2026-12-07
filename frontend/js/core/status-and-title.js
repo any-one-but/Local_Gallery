@@ -57,117 +57,9 @@ function showMainStatusMessage(text, options = null) {
   }, statusMessageDurationMs(text));
 }
 
-function normalizeNotificationSourceId(sourceId) {
-  const raw = String(sourceId || "")
-    .trim()
-    .toLowerCase();
-  if (!raw) return "misc";
-  for (let i = 0; i < NOTIFICATION_SOURCE_SPECS.length; i++) {
-    if (NOTIFICATION_SOURCE_SPECS[i].id === raw) return raw;
-  }
-  return "misc";
-}
-
-function notificationSourceSpec(sourceId) {
-  const normalized = normalizeNotificationSourceId(sourceId);
-  for (let i = 0; i < NOTIFICATION_SOURCE_SPECS.length; i++) {
-    const spec = NOTIFICATION_SOURCE_SPECS[i];
-    if (spec.id === normalized) return spec;
-  }
-  return NOTIFICATION_SOURCE_SPECS[NOTIFICATION_SOURCE_SPECS.length - 1];
-}
-
-function notificationsEnabledForSource(sourceId) {
-  const spec = notificationSourceSpec(sourceId);
-  const opt = WS.meta && WS.meta.options ? WS.meta.options : normalizeOptions(null);
-  return !!opt[String(spec.optionKey || "")];
-}
-
-function captureStatusSourceContext() {
-  try {
-    throw new Error("status_source");
-  } catch (err) {
-    return err && err.stack ? String(err.stack).toLowerCase() : "";
-  }
-}
-
-function inferNotificationSourceId(text, sourceContext = "") {
-  const msg = String(text || "").trim().toLowerCase();
-  const ctx = String(sourceContext || "").trim().toLowerCase();
-  if (!msg && !ctx) return "misc";
-  const hasMsg = (...parts) => parts.some((part) => part && msg.includes(part));
-  const hasCtx = (...parts) => parts.some((part) => part && ctx.includes(part));
-
-  if (hasMsg("aspect ratio:")) return "cycle-aspect-ratio-filter";
-  if (hasMsg("filter:")) return "cycle-filter";
-  if (hasMsg("animated filters:")) return "cycle-animated-filters";
-  if (hasMsg("folder sort:")) return "cycle-folder-sort";
-  if (hasMsg("video end:")) return "cycle-video-end";
-  if (hasMsg("shuffle play:")) return "playback";
-  if (hasMsg("random folder sort:")) return "random-folder-sort";
-  if (hasMsg("quick navigation:")) return "quick-navigation";
-  if (hasMsg("reveal hidden items:", "trash folder:", "storage folder:", "untagged folder:", "blank row after tag folders:"))
-    return "visibility-toggles";
-  if (hasMsg("title layout:", "settings pane:", "preview media uses pane background:"))
-    return "pane-toggles";
-
-  if (hasCtx("cycleaspectratiofiltermode", "setaspectratiofiltermode")) return "cycle-aspect-ratio-filter";
-  if (hasCtx("cyclefiltermode")) return "cycle-filter";
-  if (hasCtx("cyclefoldersortmode", "cycledirsortmode")) return "cycle-folder-sort";
-  if (hasCtx("toggleanimatedfilters")) return "cycle-animated-filters";
-  if (hasCtx("cyclevideoendbehavior")) return "cycle-video-end";
-  if (hasCtx("randomfoldersort")) return "random-folder-sort";
-
-  if (hasCtx("scrub")) return "scrub";
-  if (hasCtx("putback", "movefolderswithundotash", "movetotrash", "trash")) return "trash";
-  if (hasCtx("loosesetmerge", "setmerge", "merge")) return "merge";
-  if (hasCtx("sanitize", "rename")) return "rename";
-  if (hasCtx("refreshworkspace", "refreshworkspacefromroothandle")) return "workspace-refresh";
-  if (hasCtx("folderpicker", "loadfolder", "indexworkspace", "load workspace", "load folder")) return "workspace-load";
-  if (hasCtx("storage")) return "storage";
-  if (hasCtx("firstfilejump", "randomfilejump")) return "navigation-jump";
-  if (hasCtx("slideshow", "gallerymode")) return "playback";
-  if (hasCtx("preset")) return "appearance-presets";
-  if (hasCtx("tag", "album")) return "tags";
-  if (hasCtx("scorehistory", "scorelog", "stats")) return "stats";
-
-  if (hasMsg("tag media preset", "tag content filter", "removed tag '"))
-    return "tags";
-  if (hasMsg("scrub")) return "scrub";
-  if (hasMsg("score history", "score log")) return "stats";
-  if (hasMsg("preset")) return "appearance-presets";
-  if (hasMsg("light mode", "force title case", "hide file extensions", "hide underscores", "trim before last dash", "trim after first underscore", "pane background"))
-    return "appearance-display";
-  if (hasMsg("slideshow", "gallery mode is no longer available")) return "playback";
-  if (hasMsg("storage folders cannot be opened", "storage changes")) return "storage";
-  if (hasMsg("loaded folder", "load folder", "folder picker unavailable", "read-only mode"))
-    return "workspace-load";
-  if (hasMsg("refreshing workspace", "refresh complete", "refresh failed", "refresh already running", "refresh requires"))
-    return "workspace-refresh";
-  if (hasMsg("random set", "random model", "jump to random")) return "navigation-jump";
-  if (hasMsg("filter:", "title layout:", "settings pane:"))
-    return "pane-toggles";
-  if (hasMsg("tag ", "tag album", "album", "hid tag", "unhid tag", "created tag", "no folders contain that tag", "no items contain that tag", "no tags updated", "no tags selected", "removed tag '", "untagged") )
-    return "tags";
-  if (hasMsg("sanitize names", "rename", "invalid folder name", "invalid file name", "a folder with that name already exists", "a file with that name already exists", "no files renamed", "renaming files requires", "root folder cannot be renamed"))
-    return "rename";
-  if (hasMsg("put back", "trash folder is unavailable", "move to trash requires", "no trashed folders selected"))
-    return "trash";
-  if (hasMsg("delete requires", "delete failed", "deleted ")) return "delete";
-  if (hasMsg("set merge", "loose set merge", "selected folders must be in the same parent folder", "selected files must be in the same folder", "failed to create merge folder", "failed to finalize merged folder", "failed to create temporary folder", "move failed for "))
-    return "merge";
-  return "misc";
-}
-
 function showStatusMessage(text, sourceId = "", options = null) {
   const force = !!(options && options.force);
-  const source = normalizeNotificationSourceId(
-    sourceId || inferNotificationSourceId(text, captureStatusSourceContext()),
-  );
-  if (!force) {
-    if (muteMessagesEnabled()) return;
-    if (!notificationsEnabledForSource(source)) return;
-  }
+  if (!force && muteMessagesEnabled()) return;
   if (VIEWER_MODE) {
     statusMessageEl.textContent = text || "";
     statusMessageEl.classList.add("visible");
@@ -189,7 +81,6 @@ function showSlideshowMessage(text) {
     return;
   }
   if (muteMessagesEnabled()) return;
-  if (!notificationsEnabledForSource("playback")) return;
   showMainStatusMessage(text);
 }
 
@@ -291,7 +182,6 @@ function clearQuadPlaybackSession() {
 
 function applyBanicState(active) {
   if (active === BANIC_ACTIVE) return;
-  if (active && MENU_OPEN) closeMenu();
   if (active && document.fullscreenElement) {
     if (VIEWER_MODE) hideOverlay();
     else exitFullscreenIfNeeded();
@@ -902,117 +792,6 @@ function syncMetaButtons() {
   syncHiddenUi();
 }
 
-const MENU_TAB_IDS = [
-  "controls",
-];
-const MENU_PANEL_BY_TAB = {
-  controls: "controls",
-  calendar: "calendar",
-};
-const menuTabButtons = menuTabs
-  ? Array.from(menuTabs.querySelectorAll(".menuTabBtn"))
-  : [];
-const menuTabPanels = {
-  controls: menuTabKeybinds,
-  calendar: menuTabCalendar,
-};
-const menuScrollTargets = {
-  controls: keybindsBodyEl,
-  calendar: calendarBodyEl,
-};
-
-function isKeybindMenuTab(tabId) {
-  const tab = String(tabId || "");
-  return tab === "controls";
-}
-
-function saveMenuTabScroll(tab) {
-  const target = menuScrollTargets[tab];
-  if (!target) return;
-  MENU_TAB_SCROLL[tab] = target.scrollTop || 0;
-}
-
-function restoreMenuTabScroll(tab) {
-  const target = menuScrollTargets[tab];
-  if (!target) return;
-  const top = MENU_TAB_SCROLL[tab] || 0;
-  requestAnimationFrame(() => {
-    target.scrollTop = top;
-  });
-}
-
-function availableMenuTabIds() {
-  return MENU_TAB_IDS.filter(
-    (tabId) =>
-      (scoreInterfaceEnabled() || tabId !== "calendar"),
-  );
-}
-
-function isMenuTabAvailable(tabId) {
-  return availableMenuTabIds().includes(String(tabId || ""));
-}
-
-function refreshMenuTabAvailability() {
-  const available = new Set(availableMenuTabIds());
-  menuTabButtons.forEach((btn) => {
-    const tabId = String(btn?.dataset?.tab || "");
-    const visible = available.has(tabId);
-    btn.hidden = !visible;
-    btn.setAttribute("aria-hidden", visible ? "false" : "true");
-  });
-  if (menuTabCalendar) menuTabCalendar.hidden = !available.has("calendar");
-}
-
-function ensureOptionsUi(section) {
-  renderOptionsUi(section);
-  setOptionsStatus("Saved automatically");
-  restoreMenuTabScroll(section);
-}
-
-function ensureKeybindsUi(scope = "pane") {
-  renderKeybindsUi("pane");
-  setKeybindsStatus("Saved automatically");
-  restoreMenuTabScroll("controls");
-}
-
-function setMenuTab(tabId) {
-  refreshMenuTabAvailability();
-  const nextCandidate = isMenuTabAvailable(tabId) ? tabId : "controls";
-  const next = nextCandidate;
-  if (MENU_ACTIVE_TAB) saveMenuTabScroll(MENU_ACTIVE_TAB);
-  if (isKeybindMenuTab(MENU_ACTIVE_TAB) && !isKeybindMenuTab(next))
-    KEYBIND_CAPTURE_ACTION_ID = "";
-  MENU_ACTIVE_TAB = next;
-  MENU_LAST_TAB = next;
-
-  menuTabButtons.forEach((btn) => {
-    const active = btn.dataset.tab === next;
-    btn.classList.toggle("active", active);
-    btn.setAttribute("aria-selected", active ? "true" : "false");
-    btn.setAttribute("tabindex", "-1");
-  });
-
-  const activePanelId = MENU_PANEL_BY_TAB[next] || "controls";
-  Object.entries(menuTabPanels).forEach(([id, panel]) => {
-    if (!panel) return;
-    const active = id === activePanelId;
-    panel.classList.toggle("active", active);
-    panel.setAttribute("aria-hidden", active ? "false" : "true");
-  });
-
-  if (next === "controls") {
-    ensureKeybindsUi("pane");
-    return;
-  }
-  if (next === "calendar") {
-    renderCalendarUi();
-    setCalendarStatus("Saved automatically");
-    restoreMenuTabScroll("calendar");
-    return;
-  }
-  ensureOptionsUi(next);
-}
-
 function refreshActivePreviewMediaLayout() {
   let opts = null;
   if (arguments.length > 0) {
@@ -1051,13 +830,5 @@ function refreshActivePreviewMediaLayout() {
     PREVIEW_MEDIA_LAYOUT_RAF = 0;
     runRefresh();
   });
-}
-
-function syncPreviewContentLayoutAfterMenuToggle() {
-  if (previewContentEl) previewContentEl.offsetWidth;
-  refreshFitInsidePreviewGrids();
-  schedulePreviewVirtualGridRefresh();
-  scheduleThumbnailDemandRefresh();
-  refreshActivePreviewMediaLayout({ immediate: true });
 }
 

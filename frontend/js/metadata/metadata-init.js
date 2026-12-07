@@ -14,7 +14,6 @@ function metaInitForCurrentWorkspace(opts = null) {
       const loadOrder = [
         META_DOC_IDS.appearancePresets,
         META_DOC_IDS.prefGeneral,
-        META_DOC_IDS.prefNotifications,
         META_DOC_IDS.prefAppearance,
         META_DOC_IDS.prefPlayback,
         META_DOC_IDS.prefThumbnails,
@@ -124,7 +123,6 @@ function metaInitForCurrentWorkspace(opts = null) {
     metaMarkDirty(...list);
   }
   syncMetaButtons();
-  renderOptionsUi();
   applyLoadedOptionsToDocument();
 }
 
@@ -139,7 +137,6 @@ async function metaInitForCurrentWorkspaceFs(opts = null) {
   const loadOrder = [
     META_DOC_IDS.appearancePresets,
     META_DOC_IDS.prefGeneral,
-    META_DOC_IDS.prefNotifications,
     META_DOC_IDS.prefAppearance,
     META_DOC_IDS.prefPlayback,
     META_DOC_IDS.prefThumbnails,
@@ -245,7 +242,6 @@ async function metaInitForCurrentWorkspaceFs(opts = null) {
   metaFinalizeLoadedState();
   if (dirtyDocs.size) metaMarkDirty(...Array.from(dirtyDocs));
   syncMetaButtons();
-  renderOptionsUi();
   applyLoadedOptionsToDocument();
 }
 

@@ -1,5 +1,5 @@
-/* Settings: keybinds (retired pane)
-   The old Controls tab and the journal headings a score change adds. */
+/* Settings: keybinds
+   Assigning keys, and the journal headings a score change adds. */
 
 function isGridKeybindAction(actionId) {
   return GRID_KEYBIND_ACTIONS.some((action) => action.id === actionId);
@@ -11,28 +11,6 @@ function isLockedGridKeybindAction() {
 
 function isAnyLockedKeybindAction(actionId) {
   return isLockedKeybindAction(actionId) || isLockedGridKeybindAction(actionId);
-}
-
-function normalizeKeybindModifierTabId(tabId) {
-  const raw = String(tabId || "").trim().toLowerCase();
-  return KEYBIND_MODIFIER_TAB_SPECS.some((spec) => spec.id === raw)
-    ? raw
-    : "all";
-}
-
-function keybindModifierTabSpec(tabId = KEYBIND_MODIFIER_TAB_ID) {
-  const normalized = normalizeKeybindModifierTabId(tabId);
-  return (
-    KEYBIND_MODIFIER_TAB_SPECS.find((spec) => spec.id === normalized) ||
-    KEYBIND_MODIFIER_TAB_SPECS[0]
-  );
-}
-
-function modifierMapForSingleModifier(modifier) {
-  const out = { Cmd: false, Ctrl: false, Alt: false, Shift: false };
-  const mod = String(modifier || "");
-  if (Object.prototype.hasOwnProperty.call(out, mod)) out[mod] = true;
-  return out;
 }
 
 function markdownHeadingForRootScoreLine(line) {
@@ -70,16 +48,6 @@ function appendDailyJournalRootHeadersForScoreEntry(entry) {
   }
   if (!additions.length) return false;
   return metaSetDailyJournal(dateKey, markdown);
-}
-
-function keybindValueForModifierTab(rawKeybind) {
-  const spec = keybindModifierTabSpec();
-  const modifier = String(spec.modifier || "");
-  const normalized = normalizeKeyValue(rawKeybind || "");
-  if (!modifier) return normalized;
-  const parsed = parseKeybindValue(normalized);
-  if (!parsed.key) return "";
-  return buildKeybindValue(parsed.key, modifierMapForSingleModifier(modifier));
 }
 
 function assignKeybindForAction(actionId, rawKeybind) {
@@ -131,60 +99,14 @@ function assignKeybindForAction(actionId, rawKeybind) {
   return { ok: true, swapped: !!conflict };
 }
 
-function renderKeybindsUi(scope = "pane") {
-  // Its element is no longer in the page, so this does nothing.
-  return;
-}
-
 document.addEventListener(
   "keydown",
   (e) => {
     if (busyOverlayActive()) {
       e.preventDefault();
       e.stopPropagation();
-      return;
     }
-    if (!KEYBIND_CAPTURE_ACTION_ID) return;
-    if (!MENU_OPEN || !isKeybindMenuTab(MENU_ACTIVE_TAB)) {
-      KEYBIND_CAPTURE_ACTION_ID = "";
-      return;
-    }
-    e.preventDefault();
-    e.stopPropagation();
-
-    const isPlainEscape =
-      e.key === "Escape" &&
-      !e.metaKey &&
-      !e.ctrlKey &&
-      !e.altKey &&
-      !e.shiftKey;
-    if (isPlainEscape) {
-      KEYBIND_CAPTURE_ACTION_ID = "";
-      renderKeybindsUi("pane");
-      setKeybindsStatus("Capture canceled.");
-      return;
-    }
-
-    const key = keybindValueForModifierTab(keybindValueFromEvent(e));
-    if (!key) return;
-
-    const actionId = KEYBIND_CAPTURE_ACTION_ID;
-    KEYBIND_CAPTURE_ACTION_ID = "";
-    const result = assignKeybindForAction(actionId, key);
-    renderKeybindsUi("pane");
-    setKeybindsStatus(
-      result.ok ? "Saved" : result.message || "Unable to update keybind.",
-    );
   },
   true,
 );
 
-function resetKeybindsToDefaults() {
-  WS.meta.keybinds = defaultKeybinds(WS.meta.appearancePresets);
-  WS.meta.gridKeybinds = defaultGridKeybinds();
-  rebuildKeybindIndex();
-  metaMarkDirty(META_DOC_IDS.keybinds);
-  KEYBIND_CAPTURE_ACTION_ID = "";
-  renderKeybindsUi("pane");
-  setKeybindsStatus("Reset");
-}

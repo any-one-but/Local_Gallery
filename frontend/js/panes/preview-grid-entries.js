@@ -801,15 +801,6 @@ function makeTagPreviewCard(entry) {
     });
   }
 
-  const tagMenuBtn = card.querySelector(".dirTagMenu .dirMenuBtn");
-  if (tagMenuBtn) {
-    tagMenuBtn.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      openTagEntryContextMenu(entry, tagMenuBtn);
-    });
-  }
-
   card.addEventListener("click", (e) => {
     if (e.defaultPrevented) return;
     const target = e.target;
@@ -821,7 +812,6 @@ function makeTagPreviewCard(entry) {
   card.addEventListener("contextmenu", (e) => {
     e.preventDefault();
     e.stopPropagation();
-    openTagEntryContextMenu(entry, card);
   });
 
   return card;

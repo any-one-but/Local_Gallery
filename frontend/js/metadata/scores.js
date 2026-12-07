@@ -85,16 +85,6 @@ function addScoreHistoryEntry(entry) {
   return true;
 }
 
-function removeScoreHistoryEntryById(id) {
-  const key = String(id || "");
-  if (!key) return 0;
-  const src = Array.isArray(WS.meta.scoreHistory) ? WS.meta.scoreHistory : [];
-  const next = src.filter((entry) => String((entry && entry.id) || "") !== key);
-  const removed = src.length - next.length;
-  if (removed > 0) WS.meta.scoreHistory = normalizeScoreHistoryList(next);
-  return removed;
-}
-
 function removeScoreHistoryEntriesByDateKey(dateKey) {
   const key = String(dateKey || "");
   if (!key) return 0;
@@ -103,41 +93,6 @@ function removeScoreHistoryEntriesByDateKey(dateKey) {
     (entry) => scoreHistoryDateKey(entry && entry.at) !== key,
   );
   const removed = src.length - next.length;
-  if (removed > 0) WS.meta.scoreHistory = normalizeScoreHistoryList(next);
-  return removed;
-}
-
-function removeScoreHistoryLineByEventAndRoot(eventId, rootPath) {
-  const id = String(eventId || "").trim();
-  const root = normalizeDirPathValue(rootPath);
-  if (!id || !root) return 0;
-  const src = Array.isArray(WS.meta.scoreHistory) ? WS.meta.scoreHistory : [];
-  if (!src.length) return 0;
-  const next = [];
-  let removed = 0;
-  for (let i = 0; i < src.length; i++) {
-    const normalizedEntry = normalizeScoreHistoryEntry(src[i]);
-    if (!normalizedEntry) continue;
-    if (String(normalizedEntry.id || "") !== id) {
-      next.push(normalizedEntry);
-      continue;
-    }
-    const removedFromEntry = getRootScoreHistoryLinesForEntry(
-      normalizedEntry,
-    ).filter((line) => String(line.rootPath || "") === root).length;
-    if (!removedFromEntry) {
-      next.push(normalizedEntry);
-      continue;
-    }
-    const changed = normalizedEntry.changed.filter(
-      (item) => scoreHistoryRootPathFromChangedPath(item.path) !== root,
-    );
-    const nextEntry = Object.assign({}, normalizedEntry, { changed });
-    if (getRootScoreHistoryLinesForEntry(nextEntry).length) {
-      next.push(nextEntry);
-    }
-    removed += removedFromEntry;
-  }
   if (removed > 0) WS.meta.scoreHistory = normalizeScoreHistoryList(next);
   return removed;
 }
@@ -198,10 +153,6 @@ function scorePropagationChain(path) {
 
 function applyScoreMutationRender(focusPath = "") {
   syncMetaButtons();
-  if (MENU_OPEN && MENU_ACTIVE_TAB === "calendar") {
-    renderCalendarUi();
-    setCalendarStatus("Saved");
-  }
   if (WS.meta.dirSortMode === "score") {
     // A score edit reorders folders under score sort, so it invalidates cached
     // orderings exactly like a sort-mode change does — including the nav-entry

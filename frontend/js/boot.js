@@ -54,7 +54,6 @@ startOutsideEditsWatcher();
        ========================================================= */
 
 if (directoriesSearchClearBtn) directoriesSearchClearBtn.disabled = true;
-initializeSettingsMetadataSync();
 applyOptionsEverywhere(false);
 rebuildKeybindIndex();
 renderDirectoriesPane();

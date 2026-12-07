@@ -34,20 +34,6 @@ const KEY_MODIFIER_LABELS = Object.freeze({
   Alt: IS_APPLE_PLATFORM ? "Option" : "Alt",
   Shift: "Shift",
 });
-const KEYBIND_MODIFIER_TAB_SPECS = Object.freeze([
-  Object.freeze({ id: "all", label: "All", modifier: "" }),
-  Object.freeze({
-    id: "command",
-    label: IS_APPLE_PLATFORM ? "Command" : "Control",
-    modifier: IS_APPLE_PLATFORM ? "Cmd" : "Ctrl",
-  }),
-  Object.freeze({
-    id: "option",
-    label: IS_APPLE_PLATFORM ? "Option" : "Alt",
-    modifier: "Alt",
-  }),
-  Object.freeze({ id: "shift", label: "Shift", modifier: "Shift" }),
-]);
 const MODIFIER_ALIASES = Object.freeze({
   command: "Cmd",
   cmd: "Cmd",
@@ -302,16 +288,6 @@ function keyLabel(key) {
 // Favorite selection and the two random jumps are intentionally absent -- they
 // are worth a direct key even though the menu also offers them.
 const APP_ITEM_MENU_ACTIONS_ONLY = true;
-
-// The item menu is no longer a surface of its own: it lives inside the app menu
-// as the "Selected Item(s)" section, so there is a single bound key for
-// everything. Set this to true to bring the standalone menus back (their
-// builders are still used by the app menu, so only the entry points are gated).
-const SEPARATE_ITEM_MENU_ENABLED = false;
-
-function separateItemMenuDisabled() {
-  return !SEPARATE_ITEM_MENU_ENABLED;
-}
 
 const APP_ITEM_MENU_ACTION_KEYBIND_IDS = new Set([
   // Deliberately NOT gated (so they appear in the Controls list and can be bound

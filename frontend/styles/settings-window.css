@@ -1,7 +1,0 @@
-/* Settings window (retired)
-   The floating Settings window. */
-
-/* Edge/corner resize handles; only interactive while floating. */
-.menuResizeHandle {
-  display: none;
-}

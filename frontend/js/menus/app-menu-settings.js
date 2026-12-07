@@ -41,7 +41,6 @@ function setAppMenuThumbnailSize(value) {
     ? value
     : "medium";
   setOptionValue("thumbnailSize", next);
-  refreshLiveSettingsPaneFromKeyboardAction();
   applyOptionsEverywhere(false);
   showStatusMessage(
     `Thumbnail size: ${labelForCycleValue(THUMBNAIL_SIZE_CYCLE, next)}`,
@@ -56,7 +55,6 @@ function setAppMenuThumbnailSize(value) {
 function setAppMenuGlassDiffusion(value) {
   const next = normalizeGlassDiffusionValue(value);
   setOptionValue("glassDiffusion", next);
-  refreshLiveSettingsPaneFromKeyboardAction();
   applyOptionsEverywhere(false);
   showStatusMessage(
     `Diffusion: ${labelForCycleValue(GLASS_DIFFUSION_CYCLE, next)}`,
@@ -69,7 +67,6 @@ function setAppMenuFullResThumbnails(enabled) {
   const next = !!enabled;
   if (fullResThumbnailsEnabled() === next) return true;
   setOptionValue("fullResThumbnails", next);
-  refreshLiveSettingsPaneFromKeyboardAction();
   applyFullResThumbnailsModeChange(next);
   return true;
 }
@@ -79,7 +76,6 @@ function setAppMenuMediaThumbnails(enabled) {
   const next = !!enabled;
   if (mediaThumbnailsEnabled() === next) return true;
   setOptionValue("mediaThumbnails", next);
-  refreshLiveSettingsPaneFromKeyboardAction();
   applyMediaThumbnailsModeChange(next);
   return true;
 }
@@ -87,7 +83,6 @@ function setAppMenuMediaThumbnails(enabled) {
 function setAppMenuAnimatedFilters(value) {
   const next = normalizeAnimatedMediaFiltersValue(value, "on");
   setOptionValue("animatedMediaFilters", next);
-  refreshLiveSettingsPaneFromKeyboardAction();
   applyMediaFilterFromOptions();
   showStatusMessage(
     `Animated filters: ${labelForCycleValue(ANIMATED_FILTER_CYCLE, next)}`,
@@ -139,7 +134,6 @@ function setAppMenuScoreFilter(kind, value) {
   bumpScoreFilterRevision();
   invalidateDirMetricsCaches();
   applyViewModesEverywhere(true);
-  refreshLiveSettingsPaneFromKeyboardAction();
   showStatusMessage(
     `${scoreFilterOverrideLabel(kind)}: ${next == null ? "Off" : next}`,
   );
@@ -224,12 +218,6 @@ function buildAppMenuThumbnailsSubmenu() {
       scorePlacement(),
       setAppMenuScorePlacement,
     ),
-    // The title strip's opacity and diffusion controls are gone. There is no
-    // strip left to configure -- the title and the score each carry their own
-    // frosted pill, and a pill that could be turned down to nothing would just
-    // be an invisible label over a photograph. The setters and the cycles are
-    // left in place, unreferenced, so restoring the bar is one edit here plus
-    // the two tokens.
   ]);
 }
 
@@ -242,7 +230,6 @@ function setAppMenuThumbnailEdits(enabled) {
   const next = !!enabled;
   if (thumbnailEditsEnabled() === next) return true;
   setOptionValue("thumbnailEdits", next);
-  refreshLiveSettingsPaneFromKeyboardAction();
   applyExperimentalThumbnailModeChange(
     `Thumbnail edits: ${next ? "On" : "Off"}`,
   );
@@ -254,7 +241,6 @@ function setAppMenuDefaultThumbnailsOnly(enabled) {
   const next = !!enabled;
   if (defaultThumbnailsOnlyEnabled() === next) return true;
   setOptionValue("defaultThumbnailsOnly", next);
-  refreshLiveSettingsPaneFromKeyboardAction();
   applyExperimentalThumbnailModeChange(
     `Default thumbnails only: ${next ? "On" : "Off"}`,
   );
@@ -352,7 +338,6 @@ function setAppMenuSidebar(value) {
   const next = normalizeMenuSidebarValue(value, "left");
   if (appMenuSidebarSide() === next) return true;
   setOptionValue("appMenuSidebar", next);
-  refreshLiveSettingsPaneFromKeyboardAction();
   if (appActionMenuEl?.classList?.contains("open")) {
     APP_MENU_DOCK_POS = null;
     positionActionMenuInPreviewDock(appActionMenuEl, { reanchor: true });
@@ -371,7 +356,6 @@ function setSelectMenuSidebar(value) {
   const next = normalizeMenuSidebarValue(value, "right");
   if (selectMenuSidebarSide() === next) return true;
   setOptionValue("selectMenuSidebar", next);
-  refreshLiveSettingsPaneFromKeyboardAction();
   showStatusMessage(
     `Sidebar select menu: ${labelForCycleValue(MENU_SIDEBAR_CYCLE, next)}`,
   );
@@ -407,7 +391,6 @@ function buildAppMenuThemeButton(options) {
     getAppThemeFromOptions(options),
     (value) => {
       setOptionValue("appTheme", normalizeAppThemeValue(value));
-      refreshLiveSettingsPaneFromKeyboardAction();
       applyOptionsEverywhere(false);
       showStatusMessage(
         `Theme: ${labelForCycleValue(APP_THEME_CYCLE, getAppThemeFromOptions())}`,
@@ -433,7 +416,6 @@ function buildAppMenuUiTintButton(options) {
     normalizeUiTintValue(options && options.uiTint),
     (value) => {
       setOptionValue("uiTint", normalizeUiTintValue(value));
-      refreshLiveSettingsPaneFromKeyboardAction();
       applyOptionsEverywhere(false);
       showStatusMessage(
         uiColorsArePrism()
@@ -452,7 +434,6 @@ function buildAppMenuUiHighlightButton(options) {
     normalizeUiHighlightValue(options && options.uiHighlight),
     (value) => {
       setOptionValue("uiHighlight", normalizeUiHighlightValue(value));
-      refreshLiveSettingsPaneFromKeyboardAction();
       applyOptionsEverywhere(false);
       showStatusMessage(
         uiColorsArePrism()
@@ -553,7 +534,6 @@ function buildAppMenuAppearanceSettingsSubmenu() {
       getBubbleTintFromOptions(options),
       (value) => {
         setOptionValue("bubbleTint", normalizeBubbleTintValue(value));
-        refreshLiveSettingsPaneFromKeyboardAction();
         applyOptionsEverywhere(false);
         showStatusMessage(
           `Bubble tint: ${labelForCycleValue(BUBBLE_TINT_CYCLE, getBubbleTintFromOptions())}`,

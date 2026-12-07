@@ -392,7 +392,6 @@ function markAppearanceStateChanged(invalidateThumbs = true, options = null) {
   if (!WS.meta) return;
   syncActiveAppearancePresetSelection(WS.meta.options);
   metaMarkDirty(META_DOC_IDS.prefAppearance);
-  setOptionsStatus("Saved");
   if (options && options.liveOnly) {
     applyMediaFilterFromOptions({ deferThumbSync: true });
     if (invalidateThumbs) {
@@ -424,13 +423,6 @@ function applyAppearancePresetById(presetId, options = {}) {
   markAppearanceStateChanged(options.invalidateThumbs !== false, {
     liveOnly: options.liveOnly !== false,
   });
-  if (
-    options.refreshUi !== false &&
-    MENU_OPEN &&
-    (MENU_ACTIVE_TAB === "appearance" || MENU_ACTIVE_TAB === "general")
-  ) {
-    renderOptionsUi(MENU_ACTIVE_TAB);
-  }
   return true;
 }
 
@@ -513,7 +505,6 @@ function createAppearancePresetFromCurrent(name) {
     META_DOC_IDS.keybinds,
     META_DOC_IDS.prefAppearance,
   );
-  setOptionsStatus("Saved");
   return getAppearancePresetById(preset.id);
 }
 
@@ -542,7 +533,6 @@ function updateAppearancePresetFromCurrent(presetId) {
       (getAppearancePresetById(id) || {}).name || "",
     );
   metaMarkDirty(META_DOC_IDS.appearancePresets, META_DOC_IDS.prefAppearance);
-  setOptionsStatus("Saved");
   return true;
 }
 
@@ -592,13 +582,11 @@ function renameAppearancePresetById(presetId, nextName) {
   }
   syncPaneKeybindBindingsWithCurrentActions(false);
   rebuildKeybindIndex();
-  if (MENU_OPEN && isKeybindMenuTab(MENU_ACTIVE_TAB)) renderKeybindsUi("pane");
   metaMarkDirty(
     META_DOC_IDS.appearancePresets,
     META_DOC_IDS.keybinds,
     META_DOC_IDS.prefAppearance,
   );
-  setOptionsStatus("Saved");
   return { ok: true, preset: renamedPreset || getAppearancePresetById(id) };
 }
 
@@ -666,13 +654,11 @@ function deleteAppearancePresetById(presetId) {
   }
   syncPaneKeybindBindingsWithCurrentActions(false);
   rebuildKeybindIndex();
-  if (MENU_OPEN && isKeybindMenuTab(MENU_ACTIVE_TAB)) renderKeybindsUi("pane");
   metaMarkDirty(
     META_DOC_IDS.appearancePresets,
     META_DOC_IDS.appearanceAssignments,
     META_DOC_IDS.prefAppearance,
     META_DOC_IDS.keybinds,
   );
-  setOptionsStatus("Saved");
   return true;
 }

@@ -237,7 +237,7 @@ function navWatchKeydown(e) {
   const key = debugModeSafe(() => keybindValueFromEvent(e), "");
   if (!key) return;
   const inField = debugModeSafe(() => isTextInputTarget(e.target), false);
-  const menuOpen = !!APP_MENU_STATE || !!MENU_OPEN;
+  const menuOpen = !!APP_MENU_STATE;
   const elsewhere =
     inField ||
     debugModeSafe(() => variationsIsOpen(), false) ||

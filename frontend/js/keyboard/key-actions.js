@@ -60,7 +60,6 @@ function handleExtrasKeybindAction(action) {
         "animatedMediaFilters",
         ANIMATED_FILTER_CYCLE,
       );
-      refreshLiveSettingsPaneFromKeyboardAction();
       applyMediaFilterFromOptions();
       showStatusMessage(
         `Animated filters: ${labelForCycleValue(ANIMATED_FILTER_CYCLE, next)}`,
@@ -77,7 +76,6 @@ function handleExtrasKeybindAction(action) {
       );
       invalidateDirSortOrderCaches();
       metaMarkDirty(META_DOC_IDS.prefGeneral);
-      refreshLiveSettingsPaneFromKeyboardAction();
       applyFolderSortModeEverywhere(true);
       showStatusMessage(
         `Folder sort: ${dirSortModeLabel(WS.meta.dirSortMode)}`,
@@ -90,7 +88,6 @@ function handleExtrasKeybindAction(action) {
         "videoEndBehavior",
         VIDEO_END_BEHAVIOR_CYCLE,
       );
-      refreshLiveSettingsPaneFromKeyboardAction();
       showStatusMessage(
         `Video end: ${labelForCycleValue(VIDEO_END_BEHAVIOR_CYCLE, next)}`,
         "cycle-video-end",
@@ -100,7 +97,6 @@ function handleExtrasKeybindAction(action) {
     case "toggleShowHiddenFolder": {
       const next = toggleOptionValue("showHiddenFolder");
       invalidateHiddenVisibilityState();
-      refreshLiveSettingsPaneFromKeyboardAction();
       if (!next && WS.view.tagFolderActiveMode === "hidden") {
         exitTagFolderView();
       }
@@ -120,7 +116,6 @@ function handleExtrasKeybindAction(action) {
     case "toggleUtilityContainers": {
       const next = toggleOptionValue("showUtilityContainers");
       invalidateDirMetricsCaches();
-      refreshLiveSettingsPaneFromKeyboardAction();
       if (!next) {
         // Step out of any of them that is open, the way each one's own
         // toggle used to.
@@ -145,7 +140,6 @@ function handleExtrasKeybindAction(action) {
     case "toggleUntaggedContainer": {
       const next = toggleOptionValue("showUntaggedContainer");
       invalidateDirMetricsCaches();
-      refreshLiveSettingsPaneFromKeyboardAction();
       if (!next && WS.view.tagFolderActiveMode === "untagged")
         exitTagFolderView();
       rebuildDirectoriesEntries();
@@ -170,27 +164,23 @@ function handleExtrasKeybindAction(action) {
       return true;
     case "toggleQuickNavigation": {
       const next = toggleOptionValue("quickNavigation");
-      refreshLiveSettingsPaneFromKeyboardAction();
       showStatusMessage(`Quick navigation: ${next ? "On" : "Off"}`, "quick-navigation");
       return true;
     }
     case "toggleForceTitleCaps": {
       const next = toggleOptionValue("forceTitleCaps");
-      refreshLiveSettingsPaneFromKeyboardAction();
       applyOptionsEverywhere(false);
       showStatusMessage(`Force title caps: ${next ? "On" : "Off"}`);
       return true;
     }
     case "toggleShowPositionNumbers": {
       const next = toggleOptionValue("showPositionNumbersInNames");
-      refreshLiveSettingsPaneFromKeyboardAction();
       applyOptionsEverywhere(false);
       showStatusMessage(`Position number prefixes: ${next ? "On" : "Off"}`);
       return true;
     }
     case "toggleHideBeforeLastDash": {
       const next = toggleOptionValue("hideBeforeLastDashInFileNames");
-      refreshLiveSettingsPaneFromKeyboardAction();
       applyOptionsEverywhere(false);
       showStatusMessage(`Trim before last dash: ${next ? "On" : "Off"}`);
       return true;
@@ -201,42 +191,36 @@ function handleExtrasKeybindAction(action) {
          it, so it sat on its `true` default and extensions were unconditionally
          hidden. This is the switch it never had, not a new feature. */
       const next = toggleOptionValue("hideFileExtensionsInFileNames");
-      refreshLiveSettingsPaneFromKeyboardAction();
       applyOptionsEverywhere(false);
       showStatusMessage(`Hide file extensions: ${next ? "On" : "Off"}`);
       return true;
     }
     case "toggleShowFileNames": {
       const next = toggleOptionValue("showFileNames");
-      refreshLiveSettingsPaneFromKeyboardAction();
       applyOptionsEverywhere(false);
       showStatusMessage(`Show file names: ${next ? "On" : "Off"}`);
       return true;
     }
     case "cycleAppTheme": {
       const next = cycleOptionValue("appTheme", APP_THEME_CYCLE);
-      refreshLiveSettingsPaneFromKeyboardAction();
       applyOptionsEverywhere(false);
       showStatusMessage(`Theme: ${labelForCycleValue(APP_THEME_CYCLE, next)}`);
       return true;
     }
     case "toggleFloatTags": {
       const next = toggleOptionValue("showTagFolderSpacerRow");
-      refreshLiveSettingsPaneFromKeyboardAction();
       applyOptionsEverywhere(false);
       showStatusMessage(`Float tags: ${next ? "On" : "Off"}`);
       return true;
     }
     case "toggleFloatSpecialContainers": {
       const next = toggleOptionValue("showSpecialContainerSpacerRow");
-      refreshLiveSettingsPaneFromKeyboardAction();
       applyOptionsEverywhere(false);
       showStatusMessage(`Float utility containers: ${next ? "On" : "Off"}`);
       return true;
     }
     case "cycleThumbnailSize": {
       const next = cycleOptionValue("thumbnailSize", THUMBNAIL_SIZE_CYCLE);
-      refreshLiveSettingsPaneFromKeyboardAction();
       applyOptionsEverywhere(false);
       showStatusMessage(
         `Thumbnail size: ${labelForCycleValue(THUMBNAIL_SIZE_CYCLE, next)}`,
@@ -245,7 +229,6 @@ function handleExtrasKeybindAction(action) {
     }
     case "cycleGlassDiffusion": {
       const next = cycleOptionValue("glassDiffusion", GLASS_DIFFUSION_CYCLE);
-      refreshLiveSettingsPaneFromKeyboardAction();
       applyOptionsEverywhere(false);
       showStatusMessage(
         `Diffusion: ${labelForCycleValue(GLASS_DIFFUSION_CYCLE, next)}`,
@@ -254,7 +237,6 @@ function handleExtrasKeybindAction(action) {
     }
     case "cycleVideoSkipStep": {
       const next = cycleOptionValue("videoSkipStep", VIDEO_SKIP_STEP_CYCLE);
-      refreshLiveSettingsPaneFromKeyboardAction();
       showStatusMessage(
         `Video skip step: ${labelForCycleValue(VIDEO_SKIP_STEP_CYCLE, next)}`,
       );

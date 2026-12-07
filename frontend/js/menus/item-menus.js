@@ -46,7 +46,7 @@ function buildFileActionMenuDom(menuEl, rec, onAction) {
 }
 
 function openPreviewFileActionMenu(rec, opts = {}) {
-  if (separateItemMenuDisabled() && !opts.container) return;
+  if (!opts.container) return;
   if (!previewActionMenuEl || !rec) return;
   if (fileRecordHasNoItemMenu(rec)) return;
   const fileId = String(rec.id || "");
@@ -609,24 +609,3 @@ function shouldUsePreviewBulkFileMenu(anchorFileId) {
   );
 }
 
-function getPreviewTagMenuSelectionKeys(anchorSelectionKey) {
-  const key = String(anchorSelectionKey || "");
-  if (!key) return [];
-  const selected = getSelectedTagFolderKeysInCurrentView();
-  const canUseSelection =
-    WS.view.bulkSelectMode && selected.length && selected.includes(key);
-  if (!canUseSelection) return [key];
-  const unique = Array.from(
-    new Set(selected.map((v) => String(v || "")).filter(Boolean)),
-  );
-  return unique.length ? unique : [key];
-}
-
-function shouldUsePreviewBulkTagMenu(anchorSelectionKey) {
-  const selectedKeys = getPreviewTagMenuSelectionKeys(anchorSelectionKey);
-  return !!(
-    WS.view.bulkSelectMode &&
-    selectedKeys.length > 1 &&
-    selectedKeys.includes(String(anchorSelectionKey || ""))
-  );
-}

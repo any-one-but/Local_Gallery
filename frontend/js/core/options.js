@@ -425,7 +425,6 @@ function applyCardCaptionsFromOptions() {
 
 function setAppMenuCardCaptions(value) {
   setOptionValue("cardCaptions", normalizeCardCaptionsValue(value));
-  refreshLiveSettingsPaneFromKeyboardAction();
   applyOptionsEverywhere(false);
   showStatusMessage(
     `Folder names: ${labelForCycleValue(CARD_CAPTIONS_CYCLE, cardCaptions())}`,
@@ -478,7 +477,6 @@ function applyScorePlacementFromOptions() {
 
 function setAppMenuScorePlacement(value) {
   setOptionValue("scorePlacement", normalizeScorePlacementValue(value));
-  refreshLiveSettingsPaneFromKeyboardAction();
   applyOptionsEverywhere(false);
   showStatusMessage(
     `Score placement: ${labelForCycleValue(SCORE_PLACEMENT_CYCLE, scorePlacement())}`,
@@ -488,7 +486,6 @@ function setAppMenuScorePlacement(value) {
 
 function setAppMenuTypeIconPlacement(value) {
   setOptionValue("typeIconPlacement", normalizeTypeIconPlacementValue(value));
-  refreshLiveSettingsPaneFromKeyboardAction();
   applyOptionsEverywhere(false);
   showStatusMessage(
     `Icon placement: ${labelForCycleValue(TYPE_ICON_PLACEMENT_CYCLE, typeIconPlacement())}`,
@@ -888,42 +885,6 @@ function normalizeThumbnailVisibilityOptions(src, fallbacks) {
   return out;
 }
 
-const NOTIFICATION_SOURCE_SPECS = Object.freeze([
-  Object.freeze({ section: "Library & workspace", id: "workspace-load", label: "Folder loading / read-only state", hint: "Folder picker, load-folder, and read-only status messages.", optionKey: "notifyWorkspaceLoad" }),
-  Object.freeze({ section: "Library & workspace", id: "workspace-refresh", label: "Workspace refresh", hint: "Refresh start, completion, failure, and unavailable messages.", optionKey: "notifyWorkspaceRefresh" }),
-  Object.freeze({ section: "Library & workspace", id: "storage", label: "Storage portal messages", hint: "Storage portal and storage-management messages that are not just the visibility toggle.", optionKey: "notifyStorage" }),
-
-  Object.freeze({ section: "Panes & surfaces", id: "pane-toggles", label: "Pane / surface toggles", hint: "Title pane, settings pane, and preview background toggle messages.", optionKey: "notifyPaneToggles" }),
-  Object.freeze({ section: "Hidden & utility folders", id: "visibility-toggles", label: "Hidden / Trash / Untagged toggles", hint: "Notifications that announce utility folders being shown, hidden, revealed, or blank-row adjusted.", optionKey: "notifyVisibilityToggles" }),
-  Object.freeze({ section: "Hidden & utility folders", id: "quick-navigation", label: "Quick navigation toggle", hint: "Quick navigation on/off messages.", optionKey: "notifyQuickNavigation" }),
-
-  Object.freeze({ section: "Cycling actions", id: "cycle-filter", label: "Media filter cycle", hint: "The action that cycles the root-wide media filter: All / Images / Videos / Text.", optionKey: "notifyCycleFilter" }),
-  Object.freeze({ section: "Cycling actions", id: "cycle-animated-filters", label: "Animated filter cycle", hint: "The action that cycles animated filters off/on/videos-only.", optionKey: "notifyCycleAnimatedFilters" }),
-  Object.freeze({ section: "Cycling actions", id: "cycle-folder-sort", label: "Folder sort cycle", hint: "The action that cycles folder sort modes.", optionKey: "notifyCycleFolderSort" }),
-  Object.freeze({ section: "Cycling actions", id: "cycle-video-end", label: "Video-end behavior cycle", hint: "The action that cycles what videos do when they end.", optionKey: "notifyCycleVideoEnd" }),
-
-  Object.freeze({ section: "Random navigation & sorting", id: "navigation-jump", label: "Random jumps", hint: "Random set and model jumps and their nothing-to-open messages.", optionKey: "notifyNavigationJump" }),
-  Object.freeze({ section: "Random navigation & sorting", id: "random-folder-sort", label: "Randomize set order toggle", hint: "Randomize set order on/off messages.", optionKey: "notifyRandomFolderSort" }),
-
-  Object.freeze({ section: "Playback", id: "playback", label: "Slideshow / gallery mode", hint: "Slideshow status and gallery-mode messages.", optionKey: "notifyPlayback" }),
-  Object.freeze({ section: "Appearance & filenames", id: "appearance-display", label: "Filename display", hint: "Filename-format toggle messages.", optionKey: "notifyAppearanceDisplay" }),
-  Object.freeze({ section: "Appearance & filenames", id: "appearance-presets", label: "Appearance presets", hint: "Preset apply, save, delete, and preset-selection messages.", optionKey: "notifyAppearancePresets" }),
-
-  Object.freeze({ section: "Tags", id: "tags", label: "Tags / hidden tags", hint: "Tag editing and hidden-tag messages.", optionKey: "notifyTags" }),
-  Object.freeze({ section: "Editing", id: "rename", label: "Rename + sanitize names", hint: "Rename and sanitize-name messages.", optionKey: "notifyRename" }),
-  Object.freeze({ section: "File operations", id: "trash", label: "Trash / Put Back", hint: "Move-to-trash and Put Back messages.", optionKey: "notifyTrash" }),
-  Object.freeze({ section: "File operations", id: "delete", label: "Delete", hint: "Delete messages.", optionKey: "notifyDelete" }),
-  Object.freeze({ section: "File operations", id: "merge", label: "Set Merge / Loose Set Merge", hint: "Merge and loose-merge messages.", optionKey: "notifyMerge" }),
-
-  Object.freeze({ section: "Generation", id: "scrub", label: "Scrub", hint: "Scrub tool messages.", optionKey: "notifyScrub" }),
-  Object.freeze({ section: "Stats", id: "stats", label: "Stats / score history", hint: "Stats and score-history messages.", optionKey: "notifyStats" }),
-  Object.freeze({ section: "Other", id: "misc", label: "Fallback / uncategorized", hint: "Any notification that does not fit a more specific bucket.", optionKey: "notifyMisc" }),
-]);
-
-function notificationSourceOptionKeys() {
-  return NOTIFICATION_SOURCE_SPECS.map((spec) => String(spec.optionKey || ""));
-}
-
 function defaultOptions() {
   const out = {
     videoAudio: "unmuted",
@@ -1058,9 +1019,6 @@ function defaultOptions() {
     thumbnailScaleAspect: "row7",
     collapsedSections: {},
   };
-  for (let i = 0; i < NOTIFICATION_SOURCE_SPECS.length; i++) {
-    out[NOTIFICATION_SOURCE_SPECS[i].optionKey] = true;
-  }
   Object.assign(out, buildDefaultThumbnailVisibilityOptions());
   return out;
 }
@@ -1224,12 +1182,6 @@ function normalizeOptions(o) {
     0,
     0.25,
   );
-  const notificationOptionValues = {};
-  for (let i = 0; i < NOTIFICATION_SOURCE_SPECS.length; i++) {
-    const spec = NOTIFICATION_SOURCE_SPECS[i];
-    notificationOptionValues[spec.optionKey] =
-      typeof src[spec.optionKey] === "boolean" ? src[spec.optionKey] : true;
-  }
   const thumbnailStyleRaw = String(src.thumbnailStyle || "")
     .trim()
     .toLowerCase();
@@ -1662,7 +1614,6 @@ function normalizeOptions(o) {
     filmCornerOverlayEnabled,
     filmCornerOverlayIntensity,
   };
-  Object.assign(out, notificationOptionValues);
   Object.assign(out, normalizedThumbnailVisibility);
   return out;
 }

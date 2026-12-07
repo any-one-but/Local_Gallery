@@ -148,7 +148,6 @@ function keyHintEnabled() {
 
 function setAppMenuKeyHint(shown) {
   setOptionValue("showKeyHint", !!shown);
-  refreshLiveSettingsPaneFromKeyboardAction();
   applyOptionsEverywhere(false);
   showStatusMessage(`Key hint: ${shown ? "On" : "Off"}`);
   return true;
@@ -156,7 +155,6 @@ function setAppMenuKeyHint(shown) {
 
 function setAppMenuTopBar(shown) {
   setOptionValue("showTopBar", !!shown);
-  refreshLiveSettingsPaneFromKeyboardAction();
   applyOptionsEverywhere(false);
   syncButtons();
   showStatusMessage(`Top bar: ${shown ? "On" : "Off"}`);

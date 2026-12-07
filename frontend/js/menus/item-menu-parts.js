@@ -331,7 +331,6 @@ const MENU_CLOSING_ITEM_ACTIONS = new Set([
   "send-to-storage",
   "remove-from-storage",
   "empty-trash",
-  "edit-thumbnail",
   "loose-set-merge",
   "create-inverse",
   "delete",

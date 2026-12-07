@@ -663,6 +663,9 @@ function openAppMenuForSelectionKeybindAction() {
   return openSelectMenu(anchor);
 }
 
+// The Mac menu bar's "App Menu…" item (electron/main.js).
+window.__lgToggleSettings = () => openAppMenuForSelectionKeybindAction();
+
 /* Tab. Hard-bound, unbindable, and deliberately independent of the selection:
    the app menu is about the library and the app, so it opens whether or not
    anything is selected, and lands wherever `Menu placement` says. */

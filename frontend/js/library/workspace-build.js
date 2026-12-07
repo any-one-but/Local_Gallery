@@ -275,7 +275,6 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
     }
     primeDirectoryNavManifests(WS.root);
     syncPinnedHotNavigationDirectories(WS.root);
-    if (!preservedState) applyDefaultRootLandingSidebars();
     applySessionResumeView();
 
     if (!silent) {
@@ -292,19 +291,16 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
       updateBlockingLoaderOverlay("Rendering folder view...", "Populating files and preview panes...");
       await waitForBusyOverlayPaint();
     }
-    if (!IS_SETTINGS_WINDOW) {
-      renderDirectoriesPane();
-      renderPreviewPane(true);
-      syncButtons();
-      kickVideoThumbsForPreview();
-      kickImageThumbsForPreview();
-      scheduleWorkspaceNavigationWarm(WS.root, 1000);
-      startVideoThumbWarm();
-    }
+    renderDirectoriesPane();
+    renderPreviewPane(true);
+    syncButtons();
+    kickVideoThumbsForPreview();
+    kickImageThumbsForPreview();
+    scheduleWorkspaceNavigationWarm(WS.root, 1000);
+    startVideoThumbWarm();
     syncMetaButtons();
     initDirHistory();
-    settingsWorkspaceDidLoad();
-    if (!IS_SETTINGS_WINDOW) scheduleLegacyHiddenFolderConversion();
+    scheduleLegacyHiddenFolderConversion();
   } finally {
     if (!silent) {
       releaseBusyOverlayHold({ hide: true });
@@ -313,7 +309,7 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
     }
     // Kick the passive thumbnail loader now the panes have their final size, so
     // thumbnails start loading on startup without needing a navigation nudge.
-    if (!IS_SETTINGS_WINDOW) scheduleInitialThumbnailPrime();
+    scheduleInitialThumbnailPrime();
   }
 }
 
@@ -442,7 +438,6 @@ async function buildWorkspaceFromFileList(fileList, opts = null) {
   }
   primeDirectoryNavManifests(WS.root);
   syncPinnedHotNavigationDirectories(WS.root);
-  if (!preservedState) applyDefaultRootLandingSidebars();
   applySessionResumeView();
 
   await prepareNavigationSnapshot(
@@ -458,7 +453,6 @@ async function buildWorkspaceFromFileList(fileList, opts = null) {
   scheduleWorkspaceNavigationWarm(WS.root, 1000);
   syncMetaButtons();
   initDirHistory();
-  settingsWorkspaceDidLoad();
   showStatusMessage("The library opened, but changes can't be saved to it.");
   return true;
 }

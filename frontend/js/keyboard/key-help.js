@@ -199,7 +199,6 @@ document.addEventListener(
     if (
       busyOverlayActive() ||
       confirmDialogIsOpen() ||
-      KEYBIND_CAPTURE_ACTION_ID ||
       APP_MENU_CONTROLS_CAPTURE_ID ||
       BANIC_ACTIVE ||
       isTextInputTarget(e.target)
@@ -242,7 +241,7 @@ window.addEventListener("blur", () => endKeyHelpHold());
 window.addEventListener(
   "keydown",
   (e) => {
-    if (KEYBIND_CAPTURE_ACTION_ID || APP_MENU_CONTROLS_CAPTURE_ID) return;
+    if (APP_MENU_CONTROLS_CAPTURE_ID) return;
     if (isTextInputTarget(e.target)) return;
     const key = keybindValueFromEvent(e);
     if (!key || keybindActionFor(key) !== "panic") return;

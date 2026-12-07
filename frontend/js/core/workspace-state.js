@@ -517,12 +517,10 @@ function resetWorkspace() {
   THUMBNAIL_INVALIDATION_RAF = 0;
   PRELOAD_CACHE = new Map();
   PREVIEW_BULK_TAG_EDIT = null;
-  closeThumbnailCropEditor();
 
   clearWorkspaceEmptyState();
   syncButtons();
   syncMetaButtons();
-  renderOptionsUi();
 }
 
 function clearWorkspaceEmptyState() {

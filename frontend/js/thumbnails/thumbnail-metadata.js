@@ -7,7 +7,6 @@
 
 function resetThumbnailRuntimeStateV3() {
   try { clearQueuedThumbnailWork(); } catch {}
-  try { closeThumbnailCropEditor(); } catch {}
   try { resetVideoThumbnailFrameSeekRuntime(); } catch {}
   try {
     if (LOADED_THUMB_RELEASE_TIMER) clearTimeout(LOADED_THUMB_RELEASE_TIMER);

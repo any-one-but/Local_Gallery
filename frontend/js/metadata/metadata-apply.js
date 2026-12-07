@@ -458,7 +458,6 @@ function metaApplyDocLogById(docId, log) {
       metaApplyAppearanceAssignmentsDocLog(log);
       return;
     case META_DOC_IDS.prefGeneral:
-    case META_DOC_IDS.prefNotifications:
     case META_DOC_IDS.prefAppearance:
     case META_DOC_IDS.prefPlayback:
     case META_DOC_IDS.prefThumbnails:

@@ -109,18 +109,6 @@ function buildAppMenuItems() {
       buildAppMenuFilenameSubmenu(),
       // The music player is a section of the menu (features/music-player.js).
       buildAppMenuMusicSubmenu(),
-      // `Random actions` is gone -- its jump weighting was removed outright and
-      // its sort toggles are ordinary Controls now. Its builder is kept below.
-      // "Add items" (import folders/files into the current preview location) is
-      // turned OFF here on purpose -- it is rarely used. The builder
-      // (buildAppMenuAddItemsSubmenu) is kept in the code below; drop it back
-      // into this list to bring the option back.
-      // Miscellaneous is no longer a submenu -- its items live inline here.
-      // The Video settings controls have been retired (video is fixed to
-      // loop / 10s skip in sanitizeOptions); Slideshow and Slideshow duration are
-      // in Basics. "Reverse file order"
-      // moved into the single Selected Item menu (it now acts on the selected
-      // folder, not the current location).
       buildAppMenuHistorySubmenu(),
       buildAppMenuControlsSubmenu(),
       buildAppMenuLockSubmenu(),

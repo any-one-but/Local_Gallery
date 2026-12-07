@@ -312,46 +312,6 @@ function openTagContextMenu(context) {
   });
 }
 
-function openTagEntryContextMenu(entry, anchor) {
-  if (separateItemMenuDisabled()) return false;
-  if (!entry || entry.kind !== "tag" || !anchor) return false;
-  if (entry.placeholder) return false;
-  const selectionKey = tagEntrySelectionKey(entry);
-  const previewTagBulkKeys = selectionKey
-    ? getPreviewTagMenuSelectionKeys(selectionKey)
-    : [];
-  const anchorInPreview = !!(
-    previewBodyEl &&
-    previewBodyEl.contains &&
-    previewBodyEl.contains(anchor)
-  );
-  if (anchorInPreview && shouldUsePreviewBulkTagMenu(selectionKey)) {
-    const selectedEntries = getSelectedTagEntriesInCurrentView();
-    if (selectedEntries.length) {
-      openPreviewBulkTagActionMenu(selectedEntries, selectionKey, { anchor });
-      return true;
-    }
-  }
-  if (selectionKey && openBulkActionMenuForSelection(`tag:${selectionKey}`))
-    return true;
-  const dirs = getUnfilteredMembershipDirsForTagEntry(entry);
-  const paths = gatherTagPathsForDirs(dirs);
-  const tagKey = tagThumbnailKeyForEntry(entry);
-  openTagContextMenu({
-    entry,
-    tag: String(entry.tag || ""),
-    album: String(entry.album || ""),
-    gallery: String(entry.gallery || ""),
-    tagKey,
-    special: entry.special || "",
-    label: String(entry.label || entry.tag || entry.album || entry.gallery || ""),
-    anchor,
-    paths,
-    originPath: String(entry.originPath || ""),
-  });
-  return true;
-}
-
 // The standalone background context menu was folded into the app menu (its Add
 // folders/files and Reverse file order live in the "Add items" submenu and
 // under Miscellaneous). Right-click opens nothing now -- the app menu is reached

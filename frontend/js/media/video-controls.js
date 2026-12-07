@@ -37,7 +37,6 @@ function setDefaultVideoAudioMode(mode, options = {}) {
   const next = normalizeVideoAudioModeValue(mode);
   if (previewVideoMode() !== next) setOptionValue("videoAudio", next);
   applyDefaultVideoAudioModeToActiveVideos(next);
-  refreshLiveSettingsPaneFromKeyboardAction();
   if (!options.quiet) {
     showStatusMessage(
       `Video audio: ${next === "muted" ? "Muted" : "Unmuted"}`,

@@ -19,8 +19,6 @@ function closeDailyJournalEditor() {
   DAILY_JOURNAL_STATE = null;
   if (state && state.dateKey) {
     flushPendingMetadataSaveNow([META_DOC_IDS.dailyJournals]).catch(() => {});
-    renderCalendarUi();
-    setCalendarStatus("Saved");
   }
   // Back to the menu page the journal was opened from, as it was, rebuilt so
   // the Journal list and the calendar's dots show what was just written.
@@ -73,7 +71,6 @@ function openDailyJournalEditor(dateKey, { fromAppMenu = false } = {}) {
     textarea.value = metaGetDailyJournal(key);
     textarea.addEventListener("input", () => {
       metaSetDailyJournal(key, textarea.value || "");
-      setCalendarStatus("Saving...");
     });
     requestAnimationFrame(() => {
       textarea.focus();

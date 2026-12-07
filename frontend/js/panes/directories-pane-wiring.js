@@ -196,11 +196,8 @@ document.addEventListener("click", async (e) => {
         if (removed > 0) {
           metaMarkDirty(META_DOC_IDS.scoreHistory);
           closeScoreHistoryDayMenu();
-          renderCalendarUi();
-          setCalendarStatus("Saved");
           showStatusMessage("Score log line deleted.");
         } else {
-          setCalendarStatus("No changes");
         }
       }
       const dayBtn =
@@ -223,13 +220,10 @@ document.addEventListener("click", async (e) => {
         if (removed > 0) {
           metaMarkDirty(META_DOC_IDS.scoreHistory);
           closeScoreHistoryDayMenu();
-          renderCalendarUi();
-          setCalendarStatus("Saved");
           showStatusMessage(
             `Deleted ${removed} score log event${removed === 1 ? "" : "s"}.`,
           );
         } else {
-          setCalendarStatus("No changes");
         }
       }
       return;

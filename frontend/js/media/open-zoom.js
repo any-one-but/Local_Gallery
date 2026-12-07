@@ -75,7 +75,6 @@ function mediaOpenAnimation() {
 
 function setAppMenuMediaOpenAnimation(value) {
   setOptionValue("mediaOpenAnimation", normalizeMediaOpenAnimationValue(value));
-  refreshLiveSettingsPaneFromKeyboardAction();
   showStatusMessage(
     `Opening media: ${labelForCycleValue(MEDIA_OPEN_ZOOM_CYCLE, mediaOpenAnimation())}`,
   );
@@ -94,7 +93,6 @@ function mediaOpenZoomMismatch() {
 
 function setAppMenuMediaOpenZoomMismatch(value) {
   setOptionValue("mediaOpenZoomMismatch", normalizeMediaOpenZoomMismatchValue(value));
-  refreshLiveSettingsPaneFromKeyboardAction();
   showStatusMessage(
     `Thumbnail isn't the first file: ${labelForCycleValue(MEDIA_OPEN_ZOOM_MISMATCH_CYCLE, mediaOpenZoomMismatch())}`,
   );

@@ -140,7 +140,6 @@ function setFilterMenuControlPercent(control, percent) {
     Object.assign({}, WS.meta.options || {}, { [control.key]: nextValue }),
   );
   metaMarkDirty(...metaPreferenceDocIdsForOptionKeys([control.key]));
-  setOptionsStatus("Saved");
   applyMediaFilterFromOptions({ deferThumbSync: true });
   syncActiveAppearancePresetSelection(WS.meta.options);
   const editingTarget = getAppearancePresetById(editingTargetId);
@@ -156,7 +155,6 @@ function setFilterMenuControlPercent(control, percent) {
     if (WS.view) WS.view.appearancePresetEditingId = editingTargetId;
   }
   updateAppearancePresetUiState();
-  refreshLiveSettingsPaneFromKeyboardAction();
   showStatusMessage(
     `${control.label}: ${filterMenuControlLabel(control)}`,
     "appearance-filter",
@@ -198,7 +196,6 @@ function updateCurrentAppMenuAppearancePreset() {
   const preset = getAppearancePresetById(presetId);
   if (!preset || !updateAppearancePresetFromCurrent(presetId)) return false;
   APP_MENU_PRESET_DELETE_CONFIRM_ID = "";
-  refreshLiveSettingsPaneFromKeyboardAction();
   showStatusMessage(`Updated filter preset '${preset.name}'.`);
   return true;
 }
@@ -211,7 +208,6 @@ function revertCurrentAppMenuAppearancePreset() {
   if (!applyAppearancePresetById(presetId)) return false;
   APP_MENU_PRESET_RENAME_STATE = null;
   APP_MENU_PRESET_DELETE_CONFIRM_ID = "";
-  refreshLiveSettingsPaneFromKeyboardAction();
   showStatusMessage(`Reverted changes to filter preset '${preset.name}'.`);
   return true;
 }
@@ -253,7 +249,6 @@ function commitAppMenuPresetRename(keyState = null) {
     return false;
   }
   APP_MENU_PRESET_RENAME_STATE = null;
-  refreshLiveSettingsPaneFromKeyboardAction();
   showStatusMessage(
     `Renamed filter preset to '${result.preset?.name || "Preset"}'.`,
   );
@@ -287,7 +282,6 @@ function createAppMenuAppearancePreset() {
   );
   if (!preset) return false;
   APP_MENU_PRESET_DELETE_CONFIRM_ID = "";
-  refreshLiveSettingsPaneFromKeyboardAction();
   showStatusMessage(`Created filter preset '${preset.name}'.`);
   return true;
 }
@@ -467,12 +461,3 @@ function stepAppMenuFilterEdit(direction) {
   return true;
 }
 
-function ensureScoreHistoryDayMenuEl() {
-  let menu = document.getElementById("scoreHistoryDayMenu");
-  if (menu) return menu;
-  menu = document.createElement("div");
-  menu.id = "scoreHistoryDayMenu";
-  menu.className = "dropdownMenu scoreHistoryDayMenu";
-  document.body.appendChild(menu);
-  return menu;
-}

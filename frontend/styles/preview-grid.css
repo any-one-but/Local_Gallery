@@ -1011,3 +1011,15 @@
 .fileCard.dragging {
   opacity: 0.6;
 }
+
+@media (max-width: 900px) {
+  .gridFolders {
+    --folder-grid-min: 220px;
+  }
+  .gridFiles {
+    --file-grid-min: 160px;
+  }
+  .gridFiles.fitInsideJustified {
+    gap: max(8px, var(--preview-gutter));
+  }
+}

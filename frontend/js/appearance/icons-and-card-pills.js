@@ -511,12 +511,10 @@ function configureThumbnailMenuButton(
   // that would pull in the sheet's disabled-button dimming and render it
   // translucent. pointer-events:none already makes it unclickable, and
   // tabindex/aria keep it out of the tab order and the a11y tree.
-  if (separateItemMenuDisabled()) {
-    btn.classList.add("thumbMenuBtnInert");
-    btn.tabIndex = -1;
-    btn.setAttribute("aria-hidden", "true");
-    btn.title = "";
-  }
+  btn.classList.add("thumbMenuBtnInert");
+  btn.tabIndex = -1;
+  btn.setAttribute("aria-hidden", "true");
+  btn.title = "";
 }
 
 function buildThumbnailMenuButtonHtml(
@@ -538,15 +536,7 @@ function buildThumbnailMenuButtonHtml(
       favoriteDisplay,
       labelText,
     ),
-  )}${separateItemMenuDisabled() ? " thumbMenuBtnInert" : ""}" title="${escapeHtml(
-    separateItemMenuDisabled() ? "" : String(title || ""),
-  )}"${
-    separateItemMenuDisabled()
-      ? ' tabindex="-1" aria-hidden="true"'
-      : disabled
-        ? " disabled"
-        : ""
-  }>${thumbnailMenuButtonLabelHtml(
+  )} thumbMenuBtnInert" title="" tabindex="-1" aria-hidden="true">${thumbnailMenuButtonLabelHtml(
     scoreValue,
     isFavorite,
     opt,

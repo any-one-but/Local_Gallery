@@ -14,7 +14,6 @@ const META_DOC_IDS = Object.freeze({
   appearancePresets: "appearancePresets",
   appearanceAssignments: "appearanceAssignments",
   prefGeneral: "prefGeneral",
-  prefNotifications: "prefNotifications",
   prefAppearance: "prefAppearance",
   prefPlayback: "prefPlayback",
   prefThumbnails: "prefThumbnails",
@@ -35,7 +34,6 @@ const META_DOC_FILE_NAMES = Object.freeze({
   [META_DOC_IDS.appearancePresets]: "appearance-presets.log.json",
   [META_DOC_IDS.appearanceAssignments]: "appearance-assignments.log.json",
   [META_DOC_IDS.prefGeneral]: "preferences.general.log.json",
-  [META_DOC_IDS.prefNotifications]: "preferences.notifications.log.json",
   [META_DOC_IDS.prefAppearance]: "preferences.appearance.log.json",
   [META_DOC_IDS.prefPlayback]: "preferences.playback.log.json",
   [META_DOC_IDS.prefThumbnails]: "preferences.thumbnails.log.json",
@@ -64,7 +62,6 @@ const META_LOCAL_KEY_PREFIXES = Object.freeze({
   [META_DOC_IDS.appearancePresets]: "LocalGalleryAppearancePresetsV2",
   [META_DOC_IDS.appearanceAssignments]: "LocalGalleryAppearanceAssignmentsV2",
   [META_DOC_IDS.prefGeneral]: "LocalGalleryPreferencesGeneralV2",
-  [META_DOC_IDS.prefNotifications]: "LocalGalleryPreferencesNotificationsV2",
   [META_DOC_IDS.prefAppearance]: "LocalGalleryPreferencesAppearanceV2",
   [META_DOC_IDS.prefPlayback]: "LocalGalleryPreferencesPlaybackV2",
   [META_DOC_IDS.prefThumbnails]: "LocalGalleryPreferencesThumbnailsV2",
@@ -85,7 +82,6 @@ const META_ALL_DOC_IDS = Object.freeze([
   META_DOC_IDS.appearancePresets,
   META_DOC_IDS.appearanceAssignments,
   META_DOC_IDS.prefGeneral,
-  META_DOC_IDS.prefNotifications,
   META_DOC_IDS.prefAppearance,
   META_DOC_IDS.prefPlayback,
   META_DOC_IDS.prefThumbnails,
@@ -95,7 +91,6 @@ const META_ALL_DOC_IDS = Object.freeze([
 ]);
 
 const META_PREFERENCE_SECTION_OPTION_KEYS = Object.freeze({
-  notifications: Object.freeze(notificationSourceOptionKeys()),
   appearance: Object.freeze(
     [].concat(APPEARANCE_SLIDER_OPTION_KEYS, [
       "activeAppearancePresetId",
@@ -151,10 +146,6 @@ const META_PREFERENCE_SECTION_OPTION_KEYS = Object.freeze({
 const META_PREFERENCE_DOC_BY_OPTION_KEY = (() => {
   const out = new Map();
   const pairs = [
-    [
-      META_DOC_IDS.prefNotifications,
-      META_PREFERENCE_SECTION_OPTION_KEYS.notifications,
-    ],
     [
       META_DOC_IDS.prefAppearance,
       META_PREFERENCE_SECTION_OPTION_KEYS.appearance,

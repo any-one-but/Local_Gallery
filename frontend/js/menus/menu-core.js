@@ -148,51 +148,6 @@ function openBulkActionMenuForSelection(anchorKey, opts = null) {
   return false;
 }
 
-function openDirMenuForPath(path) {
-  if (separateItemMenuDisabled()) return;
-  allowMenuClose();
-  const p = String(path || "");
-  const isRootPath = p === "" && !!WS.root;
-  if (
-    !isRootPath &&
-    p === INTERNAL_TRASH_DIR_NAME &&
-    WS.nav.dirNode === WS.root
-  ) {
-    return;
-  }
-  if (!p && !isRootPath) return;
-  if (!isRootPath && openBulkActionMenuForSelection(`dir:${p}`)) return;
-  WS.view.bulkActionMenuOpen = false;
-  WS.view.dirActionMenuPath = isRootPath ? "__root__" : p;
-  WS.view.fileActionMenuId = "";
-  TAG_EDIT_PATH = null;
-  RENAME_EDIT_PATH = null;
-  RENAME_EDIT_FILE_ID = null;
-  clearBulkTagPlaceholder();
-
-  renderDirectoriesPane(true);
-  syncButtons();
-}
-
-function openFileMenuForId(fileId) {
-  if (separateItemMenuDisabled()) return;
-  allowMenuClose();
-  const id = String(fileId || "");
-  if (!id) return;
-  if (fileRecordHasNoItemMenu(WS.fileById.get(id))) return;
-  if (openBulkActionMenuForSelection(`file:${id}`)) return;
-  WS.view.bulkActionMenuOpen = false;
-  WS.view.dirActionMenuPath = "";
-  WS.view.fileActionMenuId = id;
-  TAG_EDIT_PATH = null;
-  RENAME_EDIT_PATH = null;
-  RENAME_EDIT_FILE_ID = null;
-  clearBulkTagPlaceholder();
-
-  renderDirectoriesPane(true);
-  syncButtons();
-}
-
 async function runFileActionFromMenu(action, fileId, rowEl = null) {
   const id = String(fileId || "");
   if (!id || !action) return false;
@@ -238,11 +193,6 @@ async function runFileActionFromMenu(action, fileId, rowEl = null) {
     renderPreviewPane(false, true);
     syncButtons();
     focusSelectedDirectoryInlineInput(".renameEditInput");
-    return true;
-  }
-
-  if (action === "edit-thumbnail") {
-    openThumbnailCropEditor(rec);
     return true;
   }
 
@@ -884,44 +834,6 @@ function positionDropdownMenuAtPoint(menuEl, x, y) {
   left = Math.max(8, left);
   top = Math.max(8, top);
 
-  menuEl.style.left = `${left}px`;
-  menuEl.style.top = `${top}px`;
-}
-
-function positionScoreHistoryDayMenu(anchor, menuEl) {
-  if (!anchor || !menuEl) return;
-  menuEl.classList.add("fixed");
-  menuEl.style.left = "0px";
-  menuEl.style.top = "0px";
-  menuEl.style.right = "auto";
-  menuEl.style.setProperty("--score-history-menu-pointer-left", "50%");
-
-  const anchorRect = anchor.getBoundingClientRect();
-  const menuRect = menuEl.getBoundingClientRect();
-  const anchorCenter = anchorRect.left + anchorRect.width / 2;
-  let left = anchorCenter - menuRect.width / 2;
-  if (left < 8) left = 8;
-  if (left + menuRect.width > window.innerWidth - 8) {
-    left = Math.max(8, window.innerWidth - menuRect.width - 8);
-  }
-
-  let top = anchorRect.bottom + 10;
-  if (top + menuRect.height > window.innerHeight - 8) {
-    top = anchorRect.top - 10 - menuRect.height;
-    menuEl.classList.add("aboveAnchor");
-  } else {
-    menuEl.classList.remove("aboveAnchor");
-  }
-  if (top < 8) top = 8;
-
-  const pointerLeft = Math.max(
-    14,
-    Math.min(menuRect.width - 14, anchorCenter - left),
-  );
-  menuEl.style.setProperty(
-    "--score-history-menu-pointer-left",
-    `${pointerLeft}px`,
-  );
   menuEl.style.left = `${left}px`;
   menuEl.style.top = `${top}px`;
 }

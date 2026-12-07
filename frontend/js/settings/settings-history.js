@@ -1,20 +1,9 @@
-/* Settings: stats and score history (retired pane)
-   Score history and the stats ledger as the old Settings pane drew them; the
-   History menu reuses the helpers. */
+/* Settings: stats and score history
+   The helpers behind the History menu's Stats and Calendar. */
 
 /* =========================================================
        Keybinds panel
        ========================================================= */
-
-function setKeybindsStatus(text) {
-  // Its element is no longer in the page, so this does nothing.
-  return;
-}
-
-function setCalendarStatus(text) {
-  // Its element is no longer in the page, so this does nothing.
-  return;
-}
 
 function scoreHistoryDateLabel(dateKey) {
   const m = String(dateKey || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -494,7 +483,3 @@ function buildScoreHistoryMonthPageHtml(monthKey, dayMap) {
   `;
 }
 
-function renderCalendarUi() {
-  // Its element is no longer in the page, so this does nothing.
-  return;
-}

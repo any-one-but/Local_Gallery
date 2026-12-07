@@ -14,29 +14,6 @@ const LG_HOST_IS_APP = !!(
   window.__TAURI__ ||
   window.__TAURI_INTERNALS__
 );
-const IS_SETTINGS_WINDOW = !!window.__LG_SETTINGS_WINDOW__;
-if (IS_SETTINGS_WINDOW) {
-  document.documentElement.classList.add("settings-window");
-  document.addEventListener(
-    "keydown",
-    (event) => {
-      if (
-        String(event.key || "").toLowerCase() !== "w" ||
-        !event.metaKey ||
-        event.ctrlKey ||
-        event.altKey ||
-        event.shiftKey
-      ) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      const currentWindow = window.__TAURI__?.window?.getCurrentWindow?.();
-      if (currentWindow && typeof currentWindow.close === "function") {
-        currentWindow.close().catch(() => {});
-      }
-    },
-    true,
-  );
-}
 
 window.addEventListener("error", (event) => {
   try {

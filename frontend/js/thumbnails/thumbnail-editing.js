@@ -481,3 +481,5 @@ function teleportFromRotatingThumbnail(entry, rowEl = null) {
   const rec = id ? WS.fileById.get(id) : null;
   return rec ? focusDirectoriesOnFileRecord(rec) : false;
 }
+
+resetThumbnailRuntimeStateV3();

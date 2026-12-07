@@ -56,7 +56,6 @@ function cycleFilterMode() {
           ? "text"
           : "all";
   applyViewModesEverywhere(true);
-  refreshLiveSettingsPaneFromKeyboardAction();
   showStatusMessage(`Media filter: ${WS.view.filterMode}`, "cycle-filter");
   return true;
 }
@@ -87,7 +86,6 @@ function setMuteMessagesEnabled(enabled) {
   const prev = muteMessagesEnabled();
   if (prev === next) return next;
   setOptionValue("muteMessages", next);
-  refreshLiveSettingsPaneFromKeyboardAction();
   if (next) hideStatusMessages();
   showStatusMessage(`Disable messages: ${next ? "On" : "Off"}`, "", {
     force: true,
@@ -120,7 +118,6 @@ function setDirectoriesPaneOpenKeybindState(nextOpen) {
     syncActivePaneWithLayout();
   }
   refreshAfterDirectoriesPaneToggle(false, true);
-  refreshLiveSettingsPaneFromKeyboardAction();
   return true;
 }
 
@@ -147,8 +144,6 @@ function captureQuickNavigationDirectoryEnterRestoreState(entry = null) {
   if (isStorageStubDirNode(entry.node)) return null;
   return {
     restoreDirectoriesPane: true,
-    restoreSettingsPane: !!MENU_OPEN,
-    settingsTab: String(MENU_ACTIVE_TAB || MENU_LAST_TAB || "controls"),
     activePane:
       WS.view && WS.view.activePane === "preview" ? "preview" : "directories",
     goUpOnRestore: true,
@@ -202,8 +197,6 @@ function captureFilePaneEnterAutoRestoreState(entry = null) {
   if (!selectedEntry) return null;
   return {
     restoreDirectoriesPane: true,
-    restoreSettingsPane: !!MENU_OPEN,
-    settingsTab: String(MENU_ACTIVE_TAB || MENU_LAST_TAB || "controls"),
     activePane:
       WS.view && WS.view.activePane === "preview" ? "preview" : "directories",
   };
@@ -213,8 +206,6 @@ function closePanesForFilePaneEnterAutoRestore(restoreState) {
   if (!restoreState || !WS.view || !WS.meta) return false;
   WS.view.filePaneEnterAutoClosedPanes = {
     restoreDirectoriesPane: !!restoreState.restoreDirectoriesPane,
-    restoreSettingsPane: !!restoreState.restoreSettingsPane,
-    settingsTab: String(restoreState.settingsTab || MENU_LAST_TAB || "controls"),
     activePane:
       restoreState.activePane === "preview" ? "preview" : "directories",
     goUpOnRestore: !!restoreState.goUpOnRestore,
@@ -222,10 +213,6 @@ function closePanesForFilePaneEnterAutoRestore(restoreState) {
   };
 
   let changed = false;
-  if (restoreState.restoreSettingsPane && MENU_OPEN) {
-    closeMenu();
-    changed = true;
-  }
   if (restoreState.restoreDirectoriesPane && directoriesPaneOpenEnabled()) {
     changed = setDirectoriesPaneOpenKeybindState(false) || changed;
   }
@@ -240,12 +227,6 @@ function restorePanesClosedByFilePaneEnter() {
 
   if (restoreState.restoreDirectoriesPane && !directoriesPaneOpenEnabled()) {
     setDirectoriesPaneOpenKeybindState(true);
-  }
-  if (restoreState.restoreSettingsPane && !MENU_OPEN) {
-    openMenu(String(restoreState.settingsTab || MENU_LAST_TAB || "controls"));
-  }
-  if (restoreState.restoreDirectoriesPane && restoreState.restoreSettingsPane && MENU_OPEN) {
-    syncSidePaneWidthsToSmallerSide();
   }
   setActivePane(restoreState.activePane === "preview" ? "preview" : "directories");
   updatePreviewSelectionClasses();
@@ -271,41 +252,10 @@ function restorePanesClosedByFilePaneEnter() {
   return true;
 }
 
-function refreshLiveSettingsPaneFromKeyboardAction() {
-  if (!MENU_OPEN) return;
-  const activeTab = String(MENU_ACTIVE_TAB || "controls");
-  if (!isMenuTabAvailable(activeTab)) return;
-  if (activeTab === "controls") {
-    const savedTop = Number(keybindsBodyEl?.scrollTop || 0) || 0;
-    renderKeybindsUi("pane");
-    setKeybindsStatus("Saved automatically");
-    requestAnimationFrame(() => {
-      if (keybindsBodyEl) keybindsBodyEl.scrollTop = savedTop;
-    });
-    return;
-  }
-  if (activeTab === "calendar") {
-    const savedTop = Number(calendarBodyEl?.scrollTop || 0) || 0;
-    renderCalendarUi();
-    setCalendarStatus("Saved automatically");
-    requestAnimationFrame(() => {
-      if (calendarBodyEl) calendarBodyEl.scrollTop = savedTop;
-    });
-    return;
-  }
-  const savedTop = Number(optionsBodyEl?.scrollTop || 0) || 0;
-  renderOptionsUi(activeTab);
-  setOptionsStatus("Saved automatically");
-  requestAnimationFrame(() => {
-    if (optionsBodyEl) optionsBodyEl.scrollTop = savedTop;
-  });
-}
-
 function toggleSettingsAndDirectoriesPanesKeybindAction() {
   if (!WS.meta) return false;
-  // Secondary (bindable) path to the in-app Settings window; Tab is the primary
-  // reserved toggle.
-  toggleSettingsWindow(MENU_LAST_TAB || "controls");
+  // A bindable second way to the settings menu; Tab is the reserved one.
+  openAppMenuForSelectionKeybindAction();
   return true;
 }
 

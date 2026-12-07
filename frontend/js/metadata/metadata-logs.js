@@ -498,7 +498,6 @@ function metaApplyFromLog(log) {
 
   applyDefaultViewFromOptions();
   syncMetaButtons();
-  renderOptionsUi();
 }
 
 function metaMakeScoresDocObject() {
@@ -945,8 +944,6 @@ function metaMakePreferenceSectionLogObject(docId) {
   const optionKeys =
     docId === META_DOC_IDS.prefGeneral
       ? META_GENERAL_PREFERENCE_OPTION_KEYS
-      : docId === META_DOC_IDS.prefNotifications
-        ? META_PREFERENCE_SECTION_OPTION_KEYS.notifications
       : docId === META_DOC_IDS.prefAppearance
         ? META_PREFERENCE_SECTION_OPTION_KEYS.appearance
         : docId === META_DOC_IDS.prefPlayback
@@ -1046,7 +1043,6 @@ function metaDocObjectForId(docId) {
     case META_DOC_IDS.appearanceAssignments:
       return metaMakeAppearanceAssignmentsDocObject();
     case META_DOC_IDS.prefGeneral:
-    case META_DOC_IDS.prefNotifications:
     case META_DOC_IDS.prefAppearance:
     case META_DOC_IDS.prefPlayback:
     case META_DOC_IDS.prefThumbnails:
