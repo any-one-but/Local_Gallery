@@ -99,7 +99,7 @@ function buildFolderMenuState(dirNode) {
   const isRootNode = !!dirNode && dirNode === WS.root;
   const isTrashRootPortal = isTrashRootPortalNode(dirNode);
   const isTrashItem = !isTrashRootPortal && isPathInsideInternalTrash(p);
-  const isStorageGhost = isStorageStubDirNode(dirNode) || (!!p && metaHasStorage(p));
+  const isStorageGhost = isStorageStubDirNode(dirNode) || (!!p && hiddenFolderIsRestricted(p));
   const isTrashPutBackOnly = isTrashItem && !!trashTopLevelItemPathForPath(p);
   const isFavorite = !isStorageGhost && metaHasFavorite(p);
   const isHidden = !isStorageGhost && metaHasHidden(p);
@@ -162,9 +162,10 @@ function buildFolderMenuState(dirNode) {
       !isTrashRootPortal &&
       !isTrashPutBackOnly &&
       !isPathInsideInternalTrash(p) &&
-      !isStorageGhost,
+      !isStorageGhost &&
+      !metaHasStorage(p),
     canRemoveFromStorage:
-      !!p && isStorageGhost && !isPathInsideInternalTrash(p),
+      !!p && (isStorageGhost || metaHasStorage(p)) && !isPathInsideInternalTrash(p),
   };
 }
 
@@ -298,7 +299,7 @@ async function runFolderActionFromMenu(action, dirNode, options = {}) {
   const node = dirNode || null;
   const p = String(node?.path || "");
   const isRootNode = !!node && node === WS.root;
-  const isStorageRestricted = isStorageStubDirNode(node) || (!!p && metaHasStorage(p));
+  const isStorageRestricted = isStorageStubDirNode(node) || (!!p && hiddenFolderIsRestricted(p));
   if (!node || (!p && !isRootNode) || !action) return false;
   if (String(action).startsWith("container-sort:")) {
     const rawMode = String(action).slice("container-sort:".length);

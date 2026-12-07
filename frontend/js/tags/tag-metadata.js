@@ -165,8 +165,16 @@ function hiddenTagKeyForEntry(entry) {
   return tag ? hiddenTagKeyForTag(tag, String(entry.originPath || "")) : "";
 }
 
-// A folder is hidden when it carries its own Hidden mark (Tags never hide).
+// A folder is hidden when it carries its own Hidden mark, or any of its Tags
+// is hidden -- directly or through a Tag that holds it.
 function metaHasHidden(path) {
   const normalizedPath = normalizeDirPathValue(path);
-  return metaHasStorage(normalizedPath);
+  if (metaHasStorage(normalizedPath)) return true;
+  if (!normalizedPath || !TAGS_CAN_BE_HIDDEN) return false;
+  if (!(WS.meta && WS.meta.hiddenTagKeys && WS.meta.hiddenTagKeys.size)) return false;
+  const userTags = metaGetUserTags(normalizedPath);
+  for (let i = 0; i < userTags.length; i++) {
+    if (tagIsEffectivelyHidden(userTags[i])) return true;
+  }
+  return false;
 }

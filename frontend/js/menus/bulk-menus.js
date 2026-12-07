@@ -44,7 +44,7 @@ function openPreviewBulkFolderActionMenu(paths, anchorPath, opts = {}) {
   const singleSelectedDirPath = String(singleSelectedDirNode?.path || "");
   const anyTrash = selectedPaths.some((path) => isPathInsideInternalTrash(path));
   const isStoredPath = (path) =>
-    metaHasStorage(path) ||
+    hiddenFolderIsRestricted(path) ||
     isStorageStubDirNode(resolveDirNodeForPathOrStorageStub(path));
   const anyStorage = selectedPaths.some(isStoredPath);
   const quarantineTrashPaths = new Set();

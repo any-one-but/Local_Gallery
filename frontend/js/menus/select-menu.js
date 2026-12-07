@@ -94,7 +94,7 @@ function pathIsTrashQuarantine(path) {
 function pathIsStorageQuarantine(path) {
   const p = String(path || "");
   if (!p) return false;
-  if (metaHasStorage(p)) return true;
+  if (hiddenFolderIsRestricted(p)) return true;
   return isStorageStubDirNode(resolveDirNodeForPathOrStorageStub(p));
 }
 

@@ -2,12 +2,13 @@
    Hidden folders, their stub nodes and the one picture loaded for each.
 
    Hidden is a state a folder is in, not a place it goes: the folder keeps its
-   place in the library, is left out of every scan, and is listed in that place
-   (as a stub carrying the Hidden mark) only while hidden items are revealed --
-   the ordinary Hidden filter (isDirOrAncestorHidden) does that, since
-   metaHasHidden answers yes for it. It cannot be opened until it is unhidden.
-   Its mark is STORAGE_TAG; the code still says "storage" and "stored" for it,
-   from when it was called Storage and sat in a container of its own. */
+   place in the library and the ordinary Hidden filter (isDirOrAncestorHidden)
+   drops it, and everything inside it, from every listing until hidden items
+   are revealed. Its mark is STORAGE_TAG; the code still says "storage" and
+   "stored" for it, from when it was called Storage and sat in a container of
+   its own. With HIDDEN_FOLDERS_ARE_LOADED off, a hidden folder is also left out
+   of every scan, listed as a stub while revealed, and cannot be opened until it
+   is unhidden or checked out. */
 
 
 /* Checking out. A hidden folder can be checked out for the session: it is
@@ -31,6 +32,14 @@
    folder hide what is inside it. Set it to false to bring back the stubs, the
    one picture per hidden folder and Check out. */
 const HIDDEN_FOLDERS_ARE_LOADED = true;
+
+// The limits Hidden had while a hidden folder was left unloaded: no menu but
+// Unhide, no rename, no Trash, no thumbnail picks, left out of All Models / All
+// Sets. With HIDDEN_FOLDERS_ARE_LOADED none apply: a hidden folder is an
+// ordinary folder that is out of view until hidden items are revealed.
+function hiddenFolderIsRestricted(path) {
+  return !HIDDEN_FOLDERS_ARE_LOADED && metaHasStorage(path);
+}
 
 const CHECKED_OUT_STORAGE_KEY = "lgCheckedOutHiddenFolders";
 const CHECKED_OUT_HIDDEN_FOLDERS = new Set(

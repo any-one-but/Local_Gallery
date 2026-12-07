@@ -156,7 +156,7 @@ function libraryShapeViewNodeIsUsable(node) {
     !isStorageStubDirNode(node) &&
     !node.isMissingPlaceholder &&
     !dirNodeIsHiddenAlt(node) &&
-    !metaHasStorage(node.path || "")
+    !hiddenFolderIsRestricted(node.path || "")
   );
 }
 

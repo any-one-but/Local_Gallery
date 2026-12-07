@@ -40,7 +40,7 @@ function pickRandomSetWithFiles(dirs, exclude = null) {
       d.parent &&
       d.parent.parent === WS.root &&
       !isStorageStubDirNode(d) &&
-      !isDirOrAncestorHidden(d) &&
+      (hiddenContentVisibleInCurrentView() || !isDirOrAncestorHidden(d)) &&
       !isInternalTrashDirNode(d.parent),
   );
   for (let i = pool.length - 1; i > 0; i--) {
@@ -143,7 +143,7 @@ function pickRandomFileFromSets(sets, excludeId = "") {
       d.parent &&
       d.parent.parent === WS.root &&
       !isStorageStubDirNode(d) &&
-      !isDirOrAncestorHidden(d) &&
+      (hiddenContentVisibleInCurrentView() || !isDirOrAncestorHidden(d)) &&
       !isInternalTrashDirNode(d.parent),
   );
   const weights = pool.map((d) => Math.max(0, Number(d.recursiveFileCount) || 0));

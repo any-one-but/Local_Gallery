@@ -96,7 +96,7 @@ async function moveFolderPathsToTrash(paths) {
     return false;
   }
   const requested = collapseNestedFolderPaths(paths);
-  if (requested.some((path) => metaHasStorage(path))) {
+  if (requested.some((path) => hiddenFolderIsRestricted(path))) {
     showStatusMessage(
       "Unhide hidden items before moving them to Trash.",
     );

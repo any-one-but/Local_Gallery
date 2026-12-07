@@ -72,7 +72,7 @@ function isFolderPathMovableToTrash(path) {
     normalized &&
     !isInternalTrashDirName(normalized) &&
     !isPathInsideInternalTrash(normalized) &&
-    !metaHasStorage(normalized)
+    !hiddenFolderIsRestricted(normalized)
   );
 }
 

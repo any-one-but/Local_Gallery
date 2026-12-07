@@ -219,11 +219,11 @@ function hiddenToggleNounForEntries(entries) {
   return list.some((entry) => String(entry?.tag || "").trim()) ? "tag" : "item";
 }
 
-// Hidden is for folders only (2026-12-06, Jo's call): a Tag is never hidden,
-// and neither is anything because of a Tag. The hidden Tag keys a library
-// already has are still read and written back untouched (so nothing is lost),
-// but nothing reads them as hidden and nothing can add one.
-const TAGS_CAN_BE_HIDDEN = false;
+// Tags can be hidden (Jo's call, 2026-12-07, bringing back Hidden as it was
+// before Checkpoint 0389): a hidden Tag drops out of view, and so does every
+// folder in it, until hidden items are revealed (h). Off, a library's hidden
+// Tag keys are still read and written back untouched but nothing reads them.
+const TAGS_CAN_BE_HIDDEN = true;
 
 function metaHasHiddenTagByKey(tagKey) {
   if (!TAGS_CAN_BE_HIDDEN) return false;

@@ -779,13 +779,17 @@ hidden or trashed is reachable here.
 
 ### Hidden folders
 
-Hidden is a state of a **folder only**, never of a file or a Tag
-(`TAGS_CAN_BE_HIDDEN = false` in `tags/container-settings.js`; old hidden-Tag
-entries in `hiddenTagByKey` are kept on disk and ignored). It replaced both the
-old Hidden and Storage (2026-12); the code still says "storage"/"stored" for
-it, but nothing the user sees does: every label for the special `"storage"`
-reads `STORAGE_UI_LABEL` ("Hidden"). The mark is the folder's own `STORAGE_TAG`. Only a
-folder's own mark hides it; `setStorageStateForFolderPaths` is the one writer.
+Hidden is a state of a **folder or a Tag**, never of a file. A folder's own
+mark is `STORAGE_TAG` (the code still says "storage"/"stored" for it, from when
+Hidden and Storage were one; every label for the special `"storage"` reads
+`STORAGE_UI_LABEL`, "Hidden"); `setStorageStateForFolderPaths` is its one
+writer. A Tag is hidden through `hiddenTagByKey` (`metaSetHiddenTagByKey`,
+`TAGS_CAN_BE_HIDDEN` in `tags/container-settings.js`, back on since 2026-12-07,
+Jo's call: Hidden works as it did before Checkpoint 0389). `metaHasHidden`
+answers yes for a folder with its own mark or with any Tag that is hidden,
+directly or through a Tag holding it (`tagIsEffectivelyHidden`); a library with
+no hidden Tag skips that look-up. A hidden Tag's card drops out of view too
+(`tagIsHiddenFromCurrentView`) and shows the eye when revealed.
 
 **Hidden means out of view, not unloaded** (`HIDDEN_FOLDERS_ARE_LOADED`,
 `library/storage.js`, 2026-12-07). Hidden used to keep a folder out of the scan,
@@ -801,6 +805,12 @@ other:
   `invalidateHiddenVisibilityState`, `refreshAfterTagMetadataChange`). If the
   folder you are in goes out of view, you step up to the nearest folder still
   in view. Undo's Hide / Unhide steps take the same path.
+- **Revealed, a hidden folder is an ordinary folder.** None of the limits
+  Hidden had while unloaded apply (`hiddenFolderIsRestricted`, false while
+  `HIDDEN_FOLDERS_ARE_LOADED`): its menus are the full ones, with Unhide under
+  Folder options; it can be renamed, moved to the Trash and given thumbnail
+  picks; All Models / All Sets list it (the Hidden filter drops it while hidden
+  items are hidden); random jumps land in it while hidden items are shown.
 - **Nothing is refused and there is no Check out.** With the flag on,
   `hiddenFolderIsCheckedOut` answers yes for every folder, so
   `hiddenFolderBlocksOpen` never blocks, the select menu offers only Unhide for
@@ -808,11 +818,10 @@ other:
   (the `CHECKED_OUT_HIDDEN_FOLDERS` set, always empty with the flag on) is
   still what `isDirOrAncestorHidden` reads, so a hidden folder keeps hiding
   what is inside it.
-- **Still counted nowhere.** All Models / All Sets and a Model's media views
-  (`libraryShapeViewNodeIsUsable`, `metaHasStorage`), random jumps
-  (`isDirOrAncestorHidden`) and Stats (`createCalendarHiddenStatsContext`, by
-  path and ancestor) leave hidden folders and their contents out, with `h` on
-  too. A folder card's own counts include hidden folders inside it.
+- **Stats keep their own switch.** Stats (`createCalendarHiddenStatsContext`,
+  by path and ancestor) leave hidden folders out unless "Include hidden items
+  in stats" is on, whatever `h` is. A folder card's own counts include hidden
+  folders inside it.
 - **The Hidden utility container** (special `"storage"`, label
   `STORAGE_UI_LABEL`) works like Untagged: each folder gets one holding the
   hidden folders directly inside it (`getAllStorageDirNodes(scopePath)`), so

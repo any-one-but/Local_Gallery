@@ -219,7 +219,7 @@ function thumbnailMenuTargetsForDirNode(dirNode) {
   if (!dirNode || dirNode === WS.root || dirNode.isMissingPlaceholder) return [];
   if (isStorageStubDirNode(dirNode)) return [];
   const p = String(dirNode.path || "");
-  if (!p || metaHasStorage(p) || isPathInsideInternalTrash(p)) return [];
+  if (!p || hiddenFolderIsRestricted(p) || isPathInsideInternalTrash(p)) return [];
   return thumbnailMenuTargetsFromFolder(dirNode, { includeStartFolder: false });
 }
 
