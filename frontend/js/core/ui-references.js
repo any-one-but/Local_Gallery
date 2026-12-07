@@ -53,7 +53,10 @@ if (keybindHelpOverlayEl) {
   });
 }
 
+// A resize can arrive while the page's later scripts are still loading (the
+// window going full screen at launch); everything below lives in them.
 window.addEventListener("resize", () => {
+  if (document.readyState === "loading") return;
   refreshPreviewGridTracks();
   refreshFitInsidePreviewGrids();
   scheduleGridModeCardSizing();
@@ -242,6 +245,7 @@ let CONTROL_PANE_ACTIVE_KEY = "";
   });
 
   window.addEventListener("resize", () => {
+    if (document.readyState === "loading") return;
     applyPaneDividerFromOptions();
     refreshFitInsidePreviewGrids();
     refreshActivePreviewMediaLayout();
