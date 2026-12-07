@@ -54,11 +54,3 @@
 
 /* Round indicators (today marker, journal dot, day menu) become square. */
 
-#controlPane #controlTimecode {
-  background: var(--video-control-button-bg);
-  color: var(--video-control-muted-fg);
-  border: 0;
-  border-radius: var(--radius-md);
-  box-shadow: none;
-  font-family: inherit;
-}

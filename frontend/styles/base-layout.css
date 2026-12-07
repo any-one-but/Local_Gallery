@@ -145,18 +145,6 @@ input[type="file"] {
   color: var(--color0-primary);
 }
 
-.voteBtn {
-  font-size: 12px;
-  line-height: 12px;
-  padding: 0 2px;
-  color: var(--color0-secondary);
-  cursor: default;
-  user-select: none;
-}
-.voteBtn:hover {
-  color: var(--color0-primary);
-}
-
 .folderRight {
   display: flex;
   gap: 10px;

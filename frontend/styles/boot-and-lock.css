@@ -167,11 +167,6 @@ body.bootSplashGone #bootSplash {
   color: var(--color0-primary, hsl(220, 15%, 96%));
 }
 
-
-#app.no-root-selected #controlPane {
-  display: none !important;
-}
-
 #app.no-root-selected #titlePane {
   display: none !important;
 }

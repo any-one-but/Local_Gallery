@@ -1,0 +1,68 @@
+/* Preview pane
+   The preview pane. */
+
+/* =========================================================
+       Preview Pane
+       ========================================================= */
+#previewPane {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 0;
+  grid-area: preview;
+  min-width: 0;
+}
+
+#previewContent {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 0;
+  overflow: hidden;
+}
+
+#previewMainStack {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  overflow: hidden;
+  position: relative;
+}
+
+/* =========================================================
+       Path crumbs
+       ========================================================= */
+
+.crumb {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color1-tertiary);
+  background: var(--color1-primary);
+  cursor: default;
+  user-select: none;
+  max-width: 280px;
+}
+
+.crumb:hover {
+  background: rgba(0, 0, 0, 0.35);
+}
+.crumb span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sep {
+  color: var(--color0-secondary);
+  user-select: none;
+  font-size: 12px;
+}

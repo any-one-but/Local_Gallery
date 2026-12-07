@@ -26,14 +26,13 @@
     <link rel="stylesheet" href="styles/menus.css" />
     <link rel="stylesheet" href="styles/key-help.css" />
     <link rel="stylesheet" href="styles/menu-rows.css" />
-    <link rel="stylesheet" href="styles/preview-and-control-pane.css" />
+    <link rel="stylesheet" href="styles/preview-pane.css" />
     <link rel="stylesheet" href="styles/preview-grid.css" />
     <link rel="stylesheet" href="styles/thumbnail-states.css" />
     <link rel="stylesheet" href="styles/media-viewport.css" />
     <link rel="stylesheet" href="styles/debug.css" />
     <link rel="stylesheet" href="styles/media-transitions.css" />
     <link rel="stylesheet" href="styles/overlays.css" />
-    <link rel="stylesheet" href="styles/shortcuts-help.css" />
     <link rel="stylesheet" href="styles/menu-sidebar.css" />
     <link rel="stylesheet" href="styles/menu-panels.css" />
     <link rel="stylesheet" href="styles/stats.css" />
@@ -148,82 +147,6 @@
             <div id="previewContent">
               <div id="previewMainStack">
                 <div id="previewBody"></div>
-
-                <!-- =========================================================
-                   Control Pane
-                   ========================================================= -->
-                <div id="controlPane">
-                  <div id="controlPaneInner">
-                    <div id="controlButtons" aria-label="Media controls">
-                      <button
-                        id="controlPrevItemBtn"
-                        class="miniBtn controlBtn controlIconBtn controlTransportBtn"
-                        type="button"
-                        title="Previous item"
-                        aria-label="Previous item"
-                      >
-                        <span class="controlIcon controlIconFlip" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-skip-forward-icon lucide-skip-forward"><path d="M21 4v16"/><path d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z"/></svg></span>
-                      </button>
-                      <button
-                        id="controlSkipBackBtn"
-                        class="miniBtn controlBtn controlIconBtn controlSkipBtn"
-                        type="button"
-                        title="Skip back"
-                        aria-label="Skip back"
-                      >
-                        <span class="controlIcon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-rewind-icon lucide-rewind"><path d="M12 6a2 2 0 0 0-3.414-1.414l-6 6a2 2 0 0 0 0 2.828l6 6A2 2 0 0 0 12 18z"/><path d="M22 6a2 2 0 0 0-3.414-1.414l-6 6a2 2 0 0 0 0 2.828l6 6A2 2 0 0 0 22 18z"/></svg></span>
-                      </button>
-                      <button
-                        id="controlPlayPauseBtn"
-                        class="miniBtn controlBtn controlIconBtn controlPlayBtn"
-                        type="button"
-                        title="Play or pause"
-                        aria-label="Play or pause"
-                      >
-                        <span class="controlIcon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-play-icon lucide-play"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg></span>
-                      </button>
-                      <button
-                        id="controlSkipForwardBtn"
-                        class="miniBtn controlBtn controlIconBtn controlSkipBtn"
-                        type="button"
-                        title="Skip forward"
-                        aria-label="Skip forward"
-                      >
-                        <span class="controlIcon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-fast-forward-icon lucide-fast-forward"><path d="M12 6a2 2 0 0 1 3.414-1.414l6 6a2 2 0 0 1 0 2.828l-6 6A2 2 0 0 1 12 18z"/><path d="M2 6a2 2 0 0 1 3.414-1.414l6 6a2 2 0 0 1 0 2.828l-6 6A2 2 0 0 1 2 18z"/></svg></span>
-                      </button>
-                      <button
-                        id="controlNextItemBtn"
-                        class="miniBtn controlBtn controlIconBtn controlTransportBtn"
-                        type="button"
-                        title="Next item"
-                        aria-label="Next item"
-                      >
-                        <span class="controlIcon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-skip-forward-icon lucide-skip-forward"><path d="M21 4v16"/><path d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z"/></svg></span>
-                      </button>
-                      <button
-                        id="controlMuteBtn"
-                        class="miniBtn controlBtn controlIconBtn"
-                        type="button"
-                        title="Video audio"
-                        aria-label="Video audio"
-                      >
-                        <span class="controlIcon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-volume2-icon lucide-volume-2"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg></span>
-                      </button>
-                    </div>
-                    <input
-                      id="controlProgressRange"
-                      type="range"
-                      min="0"
-                      max="0"
-                      step="0.01"
-                      value="0"
-                      aria-label="Video progress"
-                    />
-                    <div id="controlTimecode" aria-live="off">
-                      00:00 / 00:00
-                    </div>
-                  </div>
-                </div>
               </div>
               </div>
             </div>
@@ -272,34 +195,7 @@
         </div>
       </div>
 
-      <!-- =========================================================
-         Keyboard Shortcuts Help (read-only overlay)
-         ========================================================= -->
-      <div id="keybindHelpOverlay" aria-hidden="true">
-        <section
-          id="keybindHelpCard"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="keybindHelpTitle"
-        >
-          <header id="keybindHelpHeader">
-            <div>
-              <h2 id="keybindHelpTitle">Keyboard shortcuts</h2>
-              <p id="keybindHelpHint">Press / again or Escape to close.</p>
-            </div>
-            <button
-              id="keybindHelpCloseBtn"
-              type="button"
-              aria-label="Close keyboard shortcuts"
-              title="Close"
-            >
-              ×
-            </button>
-          </header>
-          <div id="keybindHelpBody"></div>
-        </section>
-      </div>
-    </div>
+          </div>
 
     <!-- =========================================================
        Palm Tree Filter

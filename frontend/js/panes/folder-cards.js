@@ -287,7 +287,6 @@ function makeFolderPreviewCard(dirNode, sizeMemo = null, displayPosition = null)
       : { record: null, rotateKey: "" };
   const leadRec = leadInfo.record;
   const rotateKey = leadInfo.rotateKey;
-  const voteSeg = ``;
   const countSeg = folderSummaryParts.length
     ? `<div class="meta">${folderSummaryParts.join(" • ")}</div>`
     : "";
@@ -488,23 +487,10 @@ function makeFolderPreviewCard(dirNode, sizeMemo = null, displayPosition = null)
             ${visibility.showTitle ? `<div class="name" title="${escapeHtml(nm)}">${escapeHtml(nm)}</div>` : ``}
           </div>
           <div class="folderRight">
-            ${voteSeg}
             ${countSeg}
           </div>
         `;
   }
-  const up = card.querySelector(".voteBtn.up");
-  const down = card.querySelector(".voteBtn.down");
-  if (up)
-    up.addEventListener("click", (e) => {
-      e.stopPropagation();
-      metaBumpScore(dirNode?.path || "", 1);
-    });
-  if (down)
-    down.addEventListener("click", (e) => {
-      e.stopPropagation();
-      metaBumpScore(dirNode?.path || "", -1);
-    });
   const renameInput = card.querySelector(".previewFolderRenameInput");
   if (renameInput) {
     let commitRequested = false;

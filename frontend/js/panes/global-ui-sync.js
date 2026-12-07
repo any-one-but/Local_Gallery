@@ -79,7 +79,6 @@ function syncButtons() {
   syncMetaButtons();
   updateModePill();
   updateTitleLabel();
-  syncControlPaneState();
 }
 
 function applyFolderSortModeEverywhere(animate = false) {

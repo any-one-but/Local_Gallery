@@ -49,13 +49,7 @@
    title bar has only the app background back there, so frosting it produced a
    faintly different grey and a hairline for no gain -- which is exactly the
    seam this removes. */
-#controlPane {
-  background: var(--glass-tint);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  border-top: 1px solid var(--hairline);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color0-primary) 7%, transparent);
-}
+
 #titlePane {
   background: var(--color1-primary);
   -webkit-backdrop-filter: none;
@@ -65,8 +59,7 @@
 }
 /* Both bars span the window edge to edge, so a radius would round a corner
    against nothing and leave a notch of background showing through. */
-#titlePane,
-#controlPane { border-radius: 0; }
+#titlePane{ border-radius: 0; }
 
 /* The directories pane is `display: none !important` further up -- the app is
    preview-only now and that element is an inert render target. It is given the
@@ -481,7 +474,6 @@ input[type="search"],
    frosted surface falls back to an opaque shade of the same colour. */
 @media (prefers-reduced-transparency: reduce) {
   #titlePane,
-  #controlPane,
   .dropdownMenu,
   #appActionMenu,
   .tagActionMenu,

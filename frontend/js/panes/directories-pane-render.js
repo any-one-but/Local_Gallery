@@ -1195,18 +1195,6 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
         }
       }
 
-      const up = row.querySelector(".voteBtn.up");
-      const down = row.querySelector(".voteBtn.down");
-      if (up)
-        up.addEventListener("click", (e) => {
-          e.stopPropagation();
-          metaBumpScore(entry.node?.path || "", 1);
-        });
-      if (down)
-        down.addEventListener("click", (e) => {
-          e.stopPropagation();
-          metaBumpScore(entry.node?.path || "", -1);
-        });
 
       const menuBtn = row.querySelector(".dirMenuBtn");
       if (menuBtn) {

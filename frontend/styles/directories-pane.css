@@ -1088,11 +1088,6 @@ img[data-rotate-key].rotatingThumbFade {
   gap: 8px;
 }
 
-.dirRight .voteBtn {
-  width: 18px;
-  text-align: center;
-}
-
 .dirMenu {
   position: relative;
   display: flex;

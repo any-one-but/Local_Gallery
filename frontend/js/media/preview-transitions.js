@@ -247,20 +247,6 @@ function wirePreviewVideoElement(videoEl) {
   if (!videoEl.poster) videoEl.poster = BLACK_POSTER_URL;
   if (videoEl.__lgPreviewVideoWired) return videoEl;
   videoEl.__lgPreviewVideoWired = true;
-  [
-    "loadedmetadata",
-    "durationchange",
-    "timeupdate",
-    "play",
-    "pause",
-    "volumechange",
-    "ended",
-    "emptied",
-  ].forEach((eventName) => {
-    videoEl.addEventListener(eventName, () => {
-      if (videoEl === previewVideoEl) syncControlPaneState();
-    });
-  });
   const markPreviewVideoStarted = () => {
     if (videoEl !== previewVideoEl) return;
     const fileId = String(videoEl.dataset.previewFileId || "");

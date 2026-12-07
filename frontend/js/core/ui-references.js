@@ -14,45 +14,6 @@ const refreshBtn = $("refreshBtn");
 const titleLabel = $("titleLabel");
 const titleInfo = $("titleInfo");
 
-// Menu Overlay
-
-
-const keybindHelpOverlayEl = $("keybindHelpOverlay");
-const keybindHelpCloseBtn = $("keybindHelpCloseBtn");
-
-let keybindHelpPreviousFocusEl = null;
-
-function keybindHelpIsOpen() {
-  return !!(
-    keybindHelpOverlayEl && keybindHelpOverlayEl.classList.contains("active")
-  );
-}
-
-function hideKeybindHelpOverlay() {
-  if (!keybindHelpOverlayEl) return false;
-  const wasOpen = keybindHelpIsOpen();
-  keybindHelpOverlayEl.classList.remove("active");
-  keybindHelpOverlayEl.setAttribute("aria-hidden", "true");
-  if (wasOpen && keybindHelpPreviousFocusEl?.isConnected) {
-    try {
-      keybindHelpPreviousFocusEl.focus();
-    } catch {}
-  }
-  keybindHelpPreviousFocusEl = null;
-  return wasOpen;
-}
-
-if (keybindHelpCloseBtn) {
-  keybindHelpCloseBtn.addEventListener("click", () => {
-    hideKeybindHelpOverlay();
-  });
-}
-if (keybindHelpOverlayEl) {
-  keybindHelpOverlayEl.addEventListener("click", (e) => {
-    if (e.target === keybindHelpOverlayEl) hideKeybindHelpOverlay();
-  });
-}
-
 // A resize can arrive while the page's later scripts are still loading (the
 // window going full screen at launch); everything below lives in them.
 window.addEventListener("resize", () => {
@@ -95,19 +56,9 @@ const busyDetail = $("busyDetail");
 const itemsPill = $("itemsPill");
 const previewPane = $("previewPane");
 const previewContentEl = $("previewContent");
-const previewMainStackEl = $("previewMainStack");
 const previewBodyEl = $("previewBody");
 const previewActionMenuEl = $("previewActionMenu");
 const appActionMenuEl = $("appActionMenu");
-const controlPane = $("controlPane");
-const controlPrevItemBtn = $("controlPrevItemBtn");
-const controlSkipBackBtn = $("controlSkipBackBtn");
-const controlPlayPauseBtn = $("controlPlayPauseBtn");
-const controlSkipForwardBtn = $("controlSkipForwardBtn");
-const controlNextItemBtn = $("controlNextItemBtn");
-const controlMuteBtn = $("controlMuteBtn");
-const controlProgressRange = $("controlProgressRange");
-const controlTimecode = $("controlTimecode");
 if (previewActionMenuEl) {
   previewActionMenuEl.addEventListener("click", (e) => e.stopPropagation());
 }
@@ -156,16 +107,6 @@ let PREVIEW_VIDEO_TRANSITION_HIDE_TIMER = 0;
 let PREVIEW_VIDEO_POSTER_TIMER = 0;
 let PREVIEW_VIDEO_POSTER_TOKEN = 0;
 let previewFolderEl = null;
-const CONTROL_PANE_AUTO_HIDE_MS = 1800;
-let CONTROL_PANE_HIDE_TIMER = 0;
-let CONTROL_PANE_HOVER = false;
-let CONTROL_PANE_DRAGGING = false;
-let CONTROL_PANE_DRAG_POINTER_ID = null;
-let CONTROL_PANE_DRAG_OFFSET_X = 0;
-let CONTROL_PANE_DRAG_OFFSET_Y = 0;
-let CONTROL_PANE_SESSION_POSITION = null;
-let CONTROL_PANE_ACTIVE_KEY = "";
-
 // Divider setup: attach drag handlers and initialize position
 (function setupDivider() {
   const appEl = document.getElementById("app");
@@ -233,7 +174,6 @@ let MAIN_STATUS_TIMEOUT = null;
 let WORKSPACE_REFRESH_IN_FLIGHT = false;
 
 let ACTIVE_MEDIA_SURFACE = "none";
-let CONTROL_PROGRESS_DRAGGING = false;
 let PREVIEW_VIDEO_USER_PAUSE_FILE_ID = null;
 const RESPONSIVE_VIDEO_SEEK_STATES = new WeakMap();
 

@@ -21,22 +21,6 @@
   grid-area: title;
 }
 
-/* Keyboard-only: controls that only a pointer could use are not drawn. Every
-   one of them has a key (play/pause, seek, mute, next/previous, close).
-   - #controlPane: the floating video bar -- it appeared on pointer movement
-     over a playing video and was all buttons, a draggable scrubber and a
-     draggable frame.
-   - #keybindHelpCloseBtn: the retired shortcuts overlay's close button.
-   - .voteBtn: score arrows on the legacy folder-row card.
-   The markup and its script stay, so nothing that looks them up breaks. The
-   confirm dialog's Yes / No stay: they label the keys that answer it. */
-#controlPane,
-#controlPane.control-floating-active,
-#keybindHelpCloseBtn,
-.voteBtn {
-  display: none !important;
-}
-
 /* Path, then its counts, then all the empty space, then the search hard right.
 
    The two readings of the location belong together: the path says where you
@@ -308,8 +292,7 @@ body.directories-files-only #directoriesHeader {
 }
 
 #directoriesPane,
-#previewPane,
-#controlPane {
+#previewPane{
   background: var(--color1-secondary);
   border-radius: 0;
   border: 0;
