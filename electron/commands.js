@@ -80,11 +80,6 @@ function sanitizeName(name, fallback) {
   return cleaned || fallback;
 }
 
-function sanitizeArchiveName(name) {
-  const cleaned = sanitizeName(name, "local-gallery-logs.zip");
-  return cleaned.toLowerCase().endsWith(".zip") ? cleaned : `${cleaned}.zip`;
-}
-
 // "name (1).ext", like Finder. Mirrors unique_download_path / unique_archive_path.
 function uniquePath(dir, name) {
   const first = path.join(dir, name);
@@ -292,47 +287,6 @@ function setMediaFolderHidden(hidden) {
   return to;
 }
 
-// --- archives --------------------------------------------------------------
-
-// Written under a hidden partial name and renamed once complete, so a zip that
-// shows up in Downloads is always a finished one.
-async function zipFolderInto(folder, downloads, archiveName) {
-  const target = uniquePath(downloads, sanitizeArchiveName(archiveName));
-  const partial = path.join(downloads, `.${path.basename(target)}.partial`);
-  try {
-    await run("ditto", ["-c", "-k", "--sequesterRsrc", "--keepParent", folder, partial]);
-    await fsp.rename(partial, target);
-  } catch (err) {
-    await fsp.rm(partial, { force: true });
-    throw `archive failed: ${err.stderr || err.message || err}`;
-  }
-  return target;
-}
-
-async function exportJournalArchive({ entries, archiveFileName, folderName }) {
-  const list = Array.isArray(entries) ? entries : [];
-  if (!list.length) throw "there are no journal entries to export";
-  const downloads = app.getPath("downloads");
-  await fsp.mkdir(downloads, { recursive: true });
-  let folder = sanitizeArchiveName(folderName).replace(/\.zip$/i, "");
-  const tmp = await fsp.mkdtemp(path.join(os.tmpdir(), "lg-journal-"));
-  try {
-    const dir = path.join(tmp, folder);
-    await fsp.mkdir(dir);
-    const used = new Set();
-    for (const entry of list) {
-      let stem = sanitizeArchiveName(entry.file_name).replace(/\.zip$/i, "").replace(/\.md$/i, "");
-      let name = `${stem}.md`;
-      for (let n = 2; used.has(name); n++) name = `${stem} ${n}.md`;
-      used.add(name);
-      await fsp.writeFile(path.join(dir, name), String(entry.text || ""));
-    }
-    return await zipFolderInto(dir, downloads, archiveFileName);
-  } finally {
-    await fsp.rm(tmp, { recursive: true, force: true });
-  }
-}
-
 // --- the command table ------------------------------------------------------
 
 const COMMANDS = {
@@ -526,7 +480,6 @@ const COMMANDS = {
     if (err) throw `open failed: ${err}`;
   },
 
-  export_journal_archive: (args) => exportJournalArchive(args),
 
   // The lock: Touch ID or the Mac's password (system-auth.js).
   system_auth_status: () => systemAuth.status(),

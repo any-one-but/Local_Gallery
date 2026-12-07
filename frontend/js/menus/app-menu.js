@@ -113,12 +113,6 @@ function buildAppMenuItems() {
       buildAppMenuControlsSubmenu(),
       buildAppMenuLockSubmenu(),
       buildAppMenuExperimentalSubmenu(),
-      appMenuChoiceButton(
-        "Export journal",
-        () => exportJournalArchiveFromMenu(),
-        null,
-        true,
-      ),
       // Always last.
       appMenuChoiceButton(
         "Refresh app",

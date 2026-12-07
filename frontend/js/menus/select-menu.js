@@ -686,7 +686,6 @@ const APP_MENU_SECTION_ICON_KEYS = Object.freeze({
   Lock: "menuPasscode",
   Experimental: "luFlaskConical",
   Music: "luMusic",
-  "Export journal": "menuJournal",
   "Refresh app": "menuRefresh",
 });
 

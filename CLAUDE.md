@@ -59,7 +59,7 @@ rejects with its error as a plain string.
   mirrors; the Rust is in git history before Checkpoint 0230). File contents
   travel as bytes (`Uint8Array` / `Buffer`) both ways. Thumbnails: `sips` for images (shrink
   only, JPEG quality 90), the bundled ffmpeg for video frames, QuickLook as the
-  fallback. Archives use `ditto`.
+  fallback.
 - **Full resolution thumbnails are 2048px copies, not originals**
   (`FULL_QUALITY_THUMB_EDGE`, `tauriThumbForImgEl`). Painting the originals
   made Chromium re-decode ~49 26-megapixel photos on every frame of a big-photo
@@ -116,7 +116,7 @@ rejects with its error as a plain string.
   never shows the window; `scripts/check-look.js` uses both. On Linux (a
   cloud container) the same runs under `xvfb-run` with `--no-sandbox` (or
   `ELECTRON_DISABLE_SANDBOX=1` for `check-look.js`), with the system ffmpeg; the
-  Mac-only parts (the lock's helper, `sips`, QuickLook, `ditto`) are what it
+  Mac-only parts (the lock's helper, `sips`, QuickLook) are what it
   cannot reach.
 
 Packaging is electron-builder (`build` in `package.json`): ad-hoc signed, no
