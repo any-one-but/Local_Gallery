@@ -1,6 +1,6 @@
 /* Undo and redo (⌘Z / ⇧⌘Z)
-   Taking back changes to what the library knows: scores, favorites, hidden,
-   Tags and everything about them, thumbnail picks and edits, filter presets. */
+   Taking back changes to what the library knows: scores, favorites, Tags
+   and everything about them, thumbnail picks and edits, filter presets. */
 
 /* =========================================================
    Undo
@@ -23,11 +23,17 @@
 //   from disk (`metaApplyDocLogById`), marks them to be saved, and redraws.
 //
 // Only what is described by these documents is covered. Anything that moves
-// files or folders on disk -- rename, Trash, Put Back, Storage, merge, index,
-// a refresh -- calls `undoBarrier()`, which forgets every step: a step from
+// files or folders on disk -- rename, Trash, Put Back, merge, index, a
+// refresh -- calls `undoBarrier()`, which forgets every step: a step from
 // before would put metadata back under paths that no longer exist. A change
 // made by an AI tool outside the app arrives the same way as one of the
 // app's own and can be undone like one.
+//
+// Hiding is the one change here that also reloads the library (a hidden
+// folder is left out of the scan). It is a step like any other: the reload
+// runs inside `undoKeepingSteps`, which keeps the steps the reload's barrier
+// would forget, since no folder moved. Undoing or redoing a step that changes
+// which folders are hidden reloads the library the same way.
 const UNDO_DOC_IDS = [
   META_DOC_IDS.scores,
   META_DOC_IDS.scoreHistory,
@@ -46,6 +52,7 @@ const UNDO = {
   applying: false,
   label: "", // what the next step is called, set by whatever caused it
   blockedUntil: 0,
+  rebuilding: false, // a reload after a Hidden change is running
 };
 
 function undoSnapshotText() {
@@ -96,6 +103,44 @@ function undoSettle() {
   UNDO.redo = [];
 }
 
+// Take the change made so far as its own step now, rather than after the
+// settle delay (hiding, which reloads the library straight after).
+function undoSettleNow(label) {
+  undoLabelNext(label);
+  if (UNDO.timer) clearTimeout(UNDO.timer);
+  undoSettle();
+}
+
+// Runs a library reload that moves no folder (a Hidden change), keeping the
+// steps that its `undoBarrier` calls would forget.
+async function undoKeepingSteps(fn) {
+  const kept = { undo: UNDO.undo.slice(), redo: UNDO.redo.slice() };
+  UNDO.rebuilding = true;
+  try {
+    return await fn();
+  } finally {
+    UNDO.rebuilding = false;
+    UNDO.undo = kept.undo;
+    UNDO.redo = kept.redo;
+    // The reload's own saves are not a step; the barrier's hold covers them,
+    // and the next key takes a fresh baseline.
+    UNDO.baseline = null;
+    UNDO.blockedUntil = Date.now() + UNDO_BARRIER_HOLD_MS;
+  }
+}
+
+// The folders the documents mark Hidden, as text to compare.
+function undoHiddenFoldersKey() {
+  const out = new Set();
+  for (const map of [WS.meta && WS.meta.dirTags, WS.meta && WS.meta.pendingTagsByPath]) {
+    if (!map || typeof map.entries !== "function") continue;
+    for (const path of map.keys()) {
+      if (metaGetTags(path).includes(STORAGE_TAG)) out.add(normalizeDirPathValue(path));
+    }
+  }
+  return Array.from(out).sort().join("\n");
+}
+
 // Something changed files or folders on disk (or the library is being
 // rebuilt): every step is forgotten, and no new one is taken until the
 // change has finished landing.
@@ -127,6 +172,7 @@ function undoApplyText(text) {
     return false;
   }
   if (!docs || typeof docs !== "object") return false;
+  const hiddenBefore = undoHiddenFoldersKey();
   UNDO.applying = true;
   try {
     const historyBefore = undoScoreHistoryEntries();
@@ -158,6 +204,19 @@ function undoApplyText(text) {
   try {
     invalidateDirMetricsCaches();
   } catch {}
+  const hiddenAfter = undoHiddenFoldersKey();
+  if (hiddenAfter !== hiddenBefore) {
+    // Which folders are hidden changed: reload, as hiding does. A folder whose
+    // Hidden changed is no longer checked out.
+    const before = new Set(hiddenBefore ? hiddenBefore.split("\n") : []);
+    const after = new Set(hiddenAfter ? hiddenAfter.split("\n") : []);
+    for (const path of before) if (!after.has(path)) forgetHiddenFolderCheckOut(path);
+    for (const path of after) if (!before.has(path)) forgetHiddenFolderCheckOut(path);
+    rebuildAfterHiddenChange().catch(() => {
+      showStatusMessage("Refresh the app (Tab menu, last row) to see the change.", "", { force: true });
+    });
+    return true;
+  }
   refreshAfterTagMetadataChange();
   return true;
 }
@@ -221,6 +280,10 @@ function undoSyncJournalHeadings(before, after) {
 }
 
 function undoStep(kind) {
+  if (UNDO.rebuilding) {
+    showStatusMessage("One moment: the library is reloading.", "", { force: true });
+    return true;
+  }
   const from = kind === "redo" ? UNDO.redo : UNDO.undo;
   const to = kind === "redo" ? UNDO.undo : UNDO.redo;
   // A change still settling is a step of its own: take it first.

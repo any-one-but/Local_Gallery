@@ -512,7 +512,7 @@ const KEYBIND_ACTIONS = [
   {
     id: "toggleShowHiddenFolder",
     label: "Reveal hidden items",
-    hint: "Toggle showing folders hidden by hidden tags in the current view.",
+    hint: "Show or hide hidden folders, in place and in the Hidden container.",
     section: "visibility",
   },
   {

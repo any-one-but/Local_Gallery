@@ -1170,6 +1170,24 @@ function folderPathHasOwnHiddenMark(path) {
   return tags.includes(STORAGE_TAG) || tags.includes(HIDDEN_TAG);
 }
 
+// Hidden folders are left out of the scan, so a change to which folders are
+// hidden reloads the library. Undo's steps survive it: no folder moved.
+async function rebuildAfterHiddenChange() {
+  await persistDirtyMetadataNow();
+  const rebuild = () => rebuildWorkspaceAfterStorageStateChange();
+  const rebuilt =
+    typeof undoKeepingSteps === "function" ? await undoKeepingSteps(rebuild) : await rebuild();
+  if (!rebuilt) return false;
+  if (navigateOutOfStorageIfHidden()) {
+    renderDirectoriesPane(true);
+    renderPreviewPane(true, true);
+    syncButtons();
+    kickVideoThumbsForPreview();
+    kickImageThumbsForPreview();
+  }
+  return true;
+}
+
 async function rebuildWorkspaceAfterStorageStateChange() {
   if (WS.meta.storageMode === "fs" && WS.meta.fsRootHandle) {
     await buildWorkspaceFromDirectoryHandle(WS.meta.fsRootHandle);
@@ -1185,8 +1203,6 @@ async function rebuildWorkspaceAfterStorageStateChange() {
 }
 
 async function setStorageStateForFolderPaths(paths, enable) {
-  // Undo cannot follow a change on disk (features/undo.js).
-  if (typeof undoBarrier === "function") undoBarrier();
   const list = collapseNestedFolderPaths(paths).filter(Boolean);
   if (!list.length) {
     showStatusMessage("No folders selected.");
@@ -1224,16 +1240,10 @@ async function setStorageStateForFolderPaths(paths, enable) {
     );
     return true;
   }
-  await persistDirtyMetadataNow();
-  const rebuilt = await rebuildWorkspaceAfterStorageStateChange();
-  if (!rebuilt) return false;
-  if (navigateOutOfStorageIfHidden()) {
-    renderDirectoriesPane(true);
-    renderPreviewPane(true, true);
-    syncButtons();
-    kickVideoThumbsForPreview();
-    kickImageThumbsForPreview();
-  }
+  // One undo step (features/undo.js): taken now, before the rebuild, which
+  // keeps the steps it would otherwise forget.
+  if (typeof undoSettleNow === "function") undoSettleNow(enable ? "Hide" : "Unhide");
+  if (!(await rebuildAfterHiddenChange())) return false;
   showStatusMessage(
     `${enable ? "Hid" : "Unhid"} ${changedCount} folder${changedCount === 1 ? "" : "s"}.`,
   );

@@ -339,13 +339,14 @@ which list to build.
   old bindable `openAppMenu` action (relabelled *Open select menu*), and always
   appears beside the item, because it is about that item. The section is
   *unwrapped*: `selectedItemMenuSectionItems()` returns the flat list and the
-  menu shows it directly rather than as a submenu to step into. A quarantined
-  item still gets its single `Remove from Trash/Storage` button instead.
+  menu shows it directly rather than as a submenu to step into. An item in
+  the Trash gets a single `Remove from Trash` button instead, and a hidden
+  folder gets `Unhide` and `Check out` (`Unhide` alone once checked out, and
+  for a file inside a hidden folder) from `selectedItemQuarantineActions`.
   **There is no Add To... submenu.** The first option is **Edit tags**
   (`EDIT_TAGS_LABEL`, see below), which `organizeSelectMenuItems` puts first
-  wherever the builders put it. `Send to storage`
-  (`data-action="send-to-storage"`) always sits right above the removal
-  row. It looks like every other row: no red, no
+  wherever the builders put it. The removal row (Move to Trash) looks like
+  every other row: no red, no
   outline, no special case (`.destructiveAction` has no style; code finds the
   row by the class). Red text, a red icon tile and an inverted block were each
   tried and rejected -- Jo's rule is Finder's: Move to Trash is plain text. Favorite and Hidden are not places you add to and remove from but ●/○
@@ -429,8 +430,8 @@ in one place by `withAppMenuSectionIcon` from `APP_MENU_SECTION_ICON_KEYS`
 map. The select menu's first page gets the same treatment through
 `withSelectMenuItemIcon` / `SELECT_MENU_ITEM_ICON_KEYS` (Edit tags, Rename,
 Tag options, Folder options,
-Overrides, Thumbnail, Other, ALTs, Send to storage, Empty Trash, Remove from
-Trash, Remove from Storage); the removal row is matched by its
+Overrides, Thumbnail, Other, ALTs, Empty Trash, Remove from Trash, Unhide,
+Check out); the removal row is matched by its
 `data-action` (`move-to-trash` / `delete`) instead, since its label names the
 selection. `Basics` holds the everyday view controls (sort, media filter, score is at
 least, quick navigation, Hidden, Slideshow and Slideshow duration), each with an icon from `APP_MENU_BASICS_ICON_KEYS`;
@@ -724,7 +725,7 @@ after the key or at the next key, whichever is first:
   a slideshow, or a video moving on to a sibling Set, excepted).
 
 Nothing is judged while a rebuild holds the busy overlay
-(`BUSY_OVERLAY_HOLD_COUNT`: a refresh, Send to storage), and `resetWorkspace`
+(`BUSY_OVERLAY_HOLD_COUNT`: a refresh, hiding or unhiding a folder), and `resetWorkspace`
 / `restoreRefreshSelection` count as a key, so a rebuild putting you back
 where you were is not "moved with no key" (most of the slips of 2026-11-05
 were that). A run with `LG_DEV_SCRIPT` sets `window.__LG_DEV_SCRIPTED` and
@@ -790,8 +791,9 @@ Two things make the rest work without a second implementation of the menu:
   the grid. The jump itself is `makeLocationState` + `restoreViewerCloseState`
   — a view "located at" an item (the "Locations" block in the script).
 
-Storage and Trash are dropped at every level whatever their visibility toggles
-say (`appMenuJumpTargetIsExcluded`), so nothing quarantined is reachable here.
+The Hidden utility container and the Trash are dropped at every level whatever
+their visibility toggles say (`appMenuJumpTargetIsExcluded`), so nothing
+hidden or trashed is reachable here.
 
 ### Hidden folders
 
@@ -830,6 +832,29 @@ folder's own mark hides it; `setStorageStateForFolderPaths` is the one writer.
   (`showStorageFolderEnabled`).
 - **Search** finds hidden folders, stubs included, while hidden items are
   shown (`computeDirectorySearchResults`).
+- **Filters pass a hidden card.** Nothing about its contents is loaded, so
+  the score filters (`dirPassesScoreFilter`) and media filters
+  (`dirCanAppearUnderCurrentContentFilters`) always let it through; with `h`
+  on it shows whatever the filters are. A Model's "all its Sets fail" check
+  leaves its hidden Sets out.
+- **Counted nowhere.** Stats, Calendar rows, All Models / All Sets, random
+  jumps and bulk thumbnails all skip hidden cards, with `h` on too, since
+  there is nothing loaded to count. A checked-out folder is loaded, but
+  still counts as hidden for Stats (`createCalendarHiddenStatsContext` reads
+  the mark, not the check-out).
+- **Undoable.** Hiding and unhiding are undo steps like any other, though
+  they reload the library (see "Undo"). A folder whose Hidden changes is no
+  longer checked out.
+- **An empty-looking folder says why.** A folder whose only contents are
+  hidden folders reads "Nothing to show here" with `h` off, not "Empty
+  folder": `makeFolderEmptyState` counts its hidden folders too.
+- **Sets that are hidden are never merged**: a hidden Set is a stub, and a
+  checked-out one offers only Unhide in the select menu. The merge's
+  "hidden only if every Set was" rule (`mergeSetFolderMetadataInto`) still
+  reads the old `HIDDEN_TAG`, which no folder carries after the conversion.
+- **Its select menu** offers Unhide and Check out (`selectedItemQuarantineActions`);
+  files inside a hidden folder offer Unhide (their folder), unless it is
+  checked out, which makes them ordinary for the session.
 
 ### Hidden cards (the one thing loaded for a hidden folder)
 
@@ -853,11 +878,11 @@ folder names went under the pictures. Answers are cached per path
 for the workspace (`STORAGE_STUB_THUMBS`, cleared by `resetWorkspace`). No
 counts, size, score or anything else are read.
 
-**Out of Storage a Model looks the same.** A Model on Default (no pin) shows
+**Unhidden, a Model looks the same.** A Model on Default (no pin) shows
 the first picture in its Sets, not its icon: `inferFolderThumbnailDefaultMode`
 answers `single` for a folder directly in the root (the Trash excepted) even
 though it holds no files of its own. It used to answer `none`, so a Model
-taken out of Storage went from a picture to a blank card, which read as its
+that was unhidden went from a picture to a blank card, which read as its
 thumbnail having been lost. Blank is stored as an explicit sentinel.
 
 ### Turning thumbnail media off
@@ -960,7 +985,7 @@ Thumbnail edits is off (Cmd+arrows say so and are still consumed), every
 folder/Tag/root pick setter refuses while Default thumbnails only is on
 (`thumbnailPicksLocked`), and the select menu drops every Thumbnail submenu
 (`stripThumbnailSubmenusWhileLocked`). `resolveStorageStubThumb` ignores a
-Storage card's pick too. Both switches refresh the workspace on change, like
+hidden card's pick too. Both switches refresh the workspace on change, like
 Media thumbnails.
 
 ### Thumbnails that fail to load
@@ -1066,7 +1091,7 @@ the folder would not show.
 
 `createBulkThumbnailSubmenu` is the multi-selection form, over
 `bulkThumbnailTargetsFromSelection` (folders and tag entries mixed; the root
-and storage stubs excluded). `bulkThumbnailActionAvailability` decides what
+and hidden cards excluded). `bulkThumbnailActionAvailability` decides what
 to offer: Default / Shuffle / Blank appear when **any** target would change,
 Random only when **every** target has a candidate — a Random that silently
 skipped half the selection would be worse than not offering it. It hangs off the
@@ -1633,9 +1658,9 @@ keybinds: the key bound to `enterDir` confirms ("yes"), the key bound to
   button, so the option walker skips it and it can never take the cursor.
 - `appMenuSelectionTarget()` resolves what the section acts on — the bulk
   selection when there is one, else the single item the active pane has
-  selected. `selectedItemQuarantineActions()` replaces the whole dropdown with a
-  single `Remove from Trash` / `Remove from Storage` button for an item in
-  either, tested via `trashTopLevelItemPathForPath()` so the Trash root portal
+  selected. `selectedItemQuarantineActions()` replaces the whole dropdown with
+  `Remove from Trash` for an item in the Trash, or `Unhide` / `Check out` for a
+  hidden folder (see "Hidden folders"), the Trash tested via `trashTopLevelItemPathForPath()` so the Trash root portal
   (a container, not a removable item) is correctly excluded.
 
 **Keyboard model.** An open menu takes the whole keyboard: the handler runs in
@@ -2045,9 +2070,10 @@ The search field shares `.tagEditInput` and is excluded.
 ### Undo (⌘Z / ⇧⌘Z, `features/undo.js`)
 
 Undo takes back changes to what the library knows: scores (and their
-history), favorites, hidden, Tags and everything about them (Tag in Tag,
+history), favorites, hiding and unhiding folders, Tags and everything about them (Tag in Tag,
 Exclusive, Use anywhere, Overrides kept in the tags document), thumbnail picks
-and Cmd+arrow edits, folder filter presets. It does not ask the dozens of
+and Cmd+arrow edits, folder filter presets, and Tag changes made outside the
+app (`outsideEditsApplyTagsDoc` names that step). It does not ask the dozens of
 places that make such changes; it watches the documents they are saved in
 (`UNDO_DOC_IDS`). `metaScheduleSave` calls `undoNoteMetadataChange`; 700ms
 after the last call the documents are read again (`metaDocObjectForId`,
@@ -2058,11 +2084,30 @@ selection keys, the pressed menu row, outside edits). Undo puts the documents
 back through `metaApplyDocLogById`, marks them dirty and redraws
 (`refreshAfterTagMetadataChange`). **Anything that changes disk calls
 `undoBarrier()`**, which forgets every step: rename and file rename on disk,
-`updateMetaPathsForRename`, Trash, Put Back, delete, empty Trash, Storage,
-merges (`moveEntryWithCollisionRename`), `resetWorkspace` and loading
+`updateMetaPathsForRename`, Trash, Put Back, delete, empty Trash, merges (`moveEntryWithCollisionRename`), `resetWorkspace` and loading
 (`metaFinalizeLoadedState`). A new disk operation that moves metadata must
 call it too, or an undo would put metadata back under paths that are gone.
 Container sort lives in the general preferences and is not covered.
+
+**Hidden reloads the library and keeps the steps.** A hidden folder is left
+out of the scan, so a change to which folders are hidden needs a reload, and
+a reload passes `undoBarrier()` twice (`resetWorkspace`,
+`metaFinalizeLoadedState`). No folder moves, so the steps stay valid:
+`rebuildAfterHiddenChange` (in `tags/tag-editing.js`) saves, then reloads
+inside `undoKeepingSteps`, which puts the undo and redo lists back after.
+`setStorageStateForFolderPaths` takes its step at once (`undoSettleNow`,
+named Hide / Unhide unless a key or menu row named it first) before the
+reload. `undoApplyText` compares the folders marked Hidden before and after
+(`undoHiddenFoldersKey`); when they differ it ends those folders' check-outs
+and reloads the same way instead of only redrawing. ⌘Z during that reload
+says to wait (`UNDO.rebuilding`).
+
+**The journal follows the score history.** The journal is never part of a
+step (an undo must not take writing back), but a score change writes a
+"## <Model>" heading into that day's journal. `undoSyncJournalHeadings`
+takes out the heading of a score change that was undone, only when nothing is
+written under it and no other change that day still accounts for it, and a
+redo puts it back.
 
 The keys come from the Edit menu (`electron/main.js`, `routeUndo`), not a
 keydown: the menu would take ⌘Z first. It asks the page
@@ -2161,7 +2206,7 @@ skipped when unchanged). The empty grid reads it too (`makeFolderEmptyState`,
 via `titleFilterSummaryLines`): a folder with nothing on disk is "Empty
 folder"; one whose contents are all off the screen says "Nothing here matches
 your filters" and names them, or, with none on, that its contents are hidden,
-stored, trashed or held by an Exclusive Tag. A search with no results names
+in the Trash or held by an Exclusive Tag. A search with no results names
 them too. The counts of a Tag's own grid count its folders and,
 at any depth, those of the Tags it holds (`getActiveTagPreviewMetricNodes`);
 with nothing to count they read "Empty" -- they used to fall back to the
@@ -2397,7 +2442,7 @@ kind to the highest (`scoreFilterCycleValues(kind)`; the Set cycle counts only
 Sets holding media, so its top can never empty every Set), then Off. Both are
 general preferences, null is Off. The old single `minScoreFilter` is read once
 as the Set filter, since it counted only media folders. The root always shows;
-the Trash and Storage are never filtered.
+the Trash and hidden cards are never filtered.
 
 **Overrides.** `WS.meta.scoreFilterOverrides` (saved as `scoreFilterOverrides`
 in `tags.log.json`) maps `dir:<Model path>` or `tag:<name>` to `{ set, model }`,
@@ -2434,11 +2479,12 @@ while a filter may apply, drops the listing caches.
 ### Tags (the only simulated folder)
 
 Tags, albums and galleries used to be three things; they are one now, **Tags**,
-plus the special buckets (Favorites, Hidden, Untagged, Storage), which are
-unchanged and stay per folder. The storage is deliberately small:
+plus the special buckets (Favorites, Untagged, and Hidden, which holds hidden
+folders), which stay per folder. The storage is deliberately small:
 
-- `WS.meta.dirTags` still maps folder -> Tag names (the reserved `__favorite__` /
-  `__hidden__` / `__storage__` markers live in the same list). **Names are
+- `WS.meta.dirTags` still maps folder -> Tag names (the reserved `__favorite__` and
+  `__storage__` markers live in the same list; `__storage__` is the Hidden mark,
+  and an old `__hidden__` is converted on load, see "Hidden folders"). **Names are
   library-wide**: one Tag per name, wherever its folders are.
 - `WS.meta.tagParents` maps a Tag to the Tags that hold it (Tags can hold Tags).
 - `WS.meta.exclusiveTags` is the Exclusive switch.
@@ -2509,7 +2555,7 @@ of a folder's Tags.
   the name, its links, its Exclusive flag and its settings, and touches no
   folder or held Tag.
 - **Any unique name is a valid Tag name**, including the utility folders'
-  ("All tags", "Storage", "Favorites"...): Tags and utility folders are
+  ("All tags", "Hidden", "Favorites"...): Tags and utility folders are
   different things. The Tag-shaped utility containers are keyed by internal
   `__name__` keys (`ALL_TAGS_NAME` = `"__all_tags__"`, ...), and
   `INTERNAL_TAG_NAMES` -- those keys and nothing else -- is the only set
@@ -2583,7 +2629,7 @@ in the tag model, holds nothing on disk, and has no select menu
 The All Models / All Sets utility containers are two more root cards built the same way, under the
 reserved names `ALL_MODELS_NAME` / `ALL_SETS_NAME`, but holding **folders**:
 `tagMemberPaths` answers them from `libraryShapeViewMemberPaths` -- every Model,
-or every Set, read off the tree (Trash and Storage left out), memoized on the tag
+or every Set, read off the tree (Trash and hidden folders left out), memoized on the tag
 model. Tags, Exclusive and contents rules play no part, so a folder an Exclusive
 Tag took out of its Model is still listed, and `recordIsHeldByExclusiveFileTag`
 lets their views see files an Exclusive Tag claimed. Like All tags they have no
@@ -2874,7 +2920,7 @@ a refresh is enough and a relaunch is never needed:
   looked up by that identity -- only a *unique* match counts -- and crops,
   frames and picks follow it; a pick whose folder is gone moves to the folder
   holding the file at the same depth (its Set for a Set's pick, that Set's
-  Model for a Model's), never over a pick of its own. Files under a stored
+  Model for a Model's), never over a pick of its own. Files under a hidden
   folder are never "missing". **Folder fingerprints cannot do this job**: a
   file's id contains its path, so a renamed folder's fingerprint changes too,
   which also means the fingerprint fallback for scores and tags does not in
@@ -3064,8 +3110,8 @@ it is open. Three parts:
   `.local-gallery`. Every change is a list of "ops" (`add`, `remove`,
   `set-tags`, `nest`, `unnest`, `flag`, `hide-media`, `contents` (only
   `--off` now, for an old rule; making one is refused), `favorite`,
-  `hide`, `move`, `moved`, and the app-only `rename-tag`, `delete-tag`,
-  `trash`, `storage`); each command builds ops and `apply` reads them from a
+  `move`, `moved`, and the app-only `rename-tag`, `delete-tag`,
+  `trash`, `hide` (`storage` is its old name)); each command builds ops and `apply` reads them from a
   plan file. It mirrors the app's rules: lowercase names, reserved names,
   no commas in new Tag names, loops in Tag-in-Tag, every Tag held to its place unless `use-anywhere`
   (`lock_kind` / `lockers` / `lock_refuses_paths` / `lock_refuses_tag` copy

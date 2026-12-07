@@ -759,7 +759,10 @@ function makeFolderEmptyState(dirNode) {
   const realChildren =
     dirNode &&
     ((dirNode.childrenDirs || []).some((d) => d && !d.isMissingPlaceholder) ||
-      (dirNode.childrenFiles || []).some((r) => r && !r.isMissingPlaceholder));
+      (dirNode.childrenFiles || []).some((r) => r && !r.isMissingPlaceholder) ||
+      // Hidden folders are not loaded, so they are not among its children.
+      ((dirNode === WS.root || WS.dirByPath.get(dirNode.path) === dirNode) &&
+        storedStubChildDirsForNode(dirNode).length > 0));
   if (!realChildren) return makePreviewEmptyState("Empty folder", "folder");
   const lines = titleFilterSummaryLines();
   if (lines.length) {
