@@ -306,10 +306,10 @@ function refreshThumbCropUi(rec) {
 
 // A video's new thumbnail frame, put on the pictures of it already on screen.
 // Each keeps showing the frame it has until the new one has been made and
-// decoded (tauriThumbForImgEl answers the last one made meanwhile, and swaps
+// decoded (nativeThumbForImgEl answers the last one made meanwhile, and swaps
 // the new one in when it lands). False when nothing on screen can take it.
 function updateVideoThumbFrameInPlace(rec) {
-  if (!rec || !rec.id || !previewBodyEl || !tauriThumbnailsActive()) return false;
+  if (!rec || !rec.id || !previewBodyEl || !nativeThumbnailsActive()) return false;
   const id =
     typeof CSS !== "undefined" && typeof CSS.escape === "function"
       ? CSS.escape(String(rec.id))
@@ -322,10 +322,10 @@ function updateVideoThumbFrameInPlace(rec) {
   }
   if (!els.length) return false;
   for (const img of els) {
-    const src = tauriThumbForImgEl(img);
+    const src = nativeThumbForImgEl(img);
     if (
       src &&
-      src !== TAURI_TRANSPARENT_PX &&
+      src !== NATIVE_TRANSPARENT_PX &&
       src !== String(img.getAttribute("src") || "")
     ) {
       try {

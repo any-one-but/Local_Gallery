@@ -15,15 +15,14 @@
      work, render timings and frame rate, and the last key with the action it
      resolved to.
    - A log of recent errors, warnings, status messages, failed thumbnails and
-     keys. It records even while the panel is off, so turning debug mode on
-     after something went wrong still shows it.
+     keys, recorded while debug mode is on.
    - Outlines on thumbnails: red dashed for one that failed and was replaced,
      amber for a slot still waiting on a picture.
    - window.__lgDebug: state(), report(), log, toggle(on) -- for an agent
      driving the page.
 
-   It only observes. Nothing here changes what the app does, and with the panel
-   off the cost is a few array pushes. */
+   It only observes. Nothing here changes what the app does, and with debug
+   mode off it records nothing. */
 const DEBUG_MODE_LOG_LIMIT = 200;
 const DEBUG_MODE_LOG = [];
 const DEBUG_MODE_STORAGE_KEY = "lgDebugMode";
@@ -64,6 +63,7 @@ function debugModeShort(value, max = 240) {
 }
 
 function debugModeLog(kind, message, detail = null) {
+  if (!DEBUG_MODE.on) return;
   try {
     DEBUG_MODE_LOG.push({
       t: debugModeTime(),
@@ -156,7 +156,7 @@ function debugModeState() {
       loading: `${thumbs.img} images, ${thumbs.video} videos`,
       "failed (red)": document.querySelectorAll("[data-broken-thumb]").length,
       "waiting (amber)": document.querySelectorAll(".thumbIconPending").length,
-      "cached thumbs": debugModeSafe(() => TAURI_THUMB_INDEX.size, 0),
+      "cached thumbs": debugModeSafe(() => NATIVE_THUMB_INDEX.size, 0),
     },
     performance: {
       fps: debugModeFps(),
@@ -338,6 +338,7 @@ function debugModeWrapRender(name) {
   const original = window[name];
   if (typeof original !== "function" || original.__lgDebugWrapped) return;
   const wrapped = function (...args) {
+    if (!DEBUG_MODE.on) return original.apply(this, args);
     const start = performance.now();
     try {
       return original.apply(this, args);

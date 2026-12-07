@@ -477,8 +477,7 @@ function seedPreviewViewportWithRecordHint(rec) {
     // Ensure color filters via CSS on preview video before the element is visible.
     try { applyDirectMediaCssEffectsForTarget(previewVideoEl, rec); } catch {}
     // Start loading the video src as early as possible (selection hint time)
-    // so decode starts before full render. This reduces the first-select lag
-    // under Tauri asset protocol (was faster with direct file:// in Electron).
+    // so decode starts before full render, which shortens the first-select lag.
     const vsrc = ensureMediaUrl(rec) || "";
     if (vsrc) {
       previewVideoEl.preload = "auto";

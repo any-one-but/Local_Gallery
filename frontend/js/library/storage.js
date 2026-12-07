@@ -493,13 +493,13 @@ async function resolveStorageStubThumb(path) {
   // for its thumbnail edits (crop and zoom, a video's frame), which are keyed
   // by the file's path.
   const rec = storageStubThumbRecord(entry);
-  if (tauriThumbnailsActive()) {
+  if (nativeThumbnailsActive()) {
     // The app makes a small copy of either kind, as it does for every tile.
     const nativePath = getNativePathForFile(file);
     if (!nativePath) return null;
     const frameTime =
       entry.type === "video" ? metaGetVideoThumbnailTimeForRecord(rec) : null;
-    const edge = fullResThumbnailsEnabled() ? FULL_QUALITY_THUMB_EDGE : TAURI_THUMB_EDGE;
+    const edge = fullResThumbnailsEnabled() ? FULL_QUALITY_THUMB_EDGE : NATIVE_THUMB_EDGE;
     const src = await window.__lg.requestThumb(nativePath, edge, frameTime);
     return src ? { src: String(src), kind: "img", rec } : null;
   }

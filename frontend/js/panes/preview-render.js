@@ -117,8 +117,8 @@ function renderTagPreviewFolderEntriesInHareChunks(
     // until the file's shape is known some other way.
     reapplyInlineThumbCropsIn(gridF);
     if (folderMediaPreviewGrid) {
-      if (tauriThumbnailsActive()) {
-        tauriThumbnailizeContainer(gridF);
+      if (nativeThumbnailsActive()) {
+        nativeThumbnailizeContainer(gridF);
       } else {
         upgradeContainerPreviewVideoThumbs(gridF, {
           renderToken,

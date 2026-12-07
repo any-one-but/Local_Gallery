@@ -308,7 +308,7 @@ pass was mechanical, so it can be repeated after any feature is retired: parse
 every classic script (acorn), and remove each top-level function no other
 file -- the scripts, the Variations modules, `index.html`, `electron/` and
 `scripts/` -- names anywhere in its code or strings (a name in a string still
-counts, because debug mode and the navigation watcher wrap functions by
+counts, because debug mode wraps functions by
 name); also every unnamed top-level constant with a side-effect-free value, a
 function body after an unconditional `return`, and a body behind an `if
 (!el) return` guard on an element that is no longer in the page; repeat until
@@ -693,8 +693,9 @@ remembered in `localStorage` (`lgDebugMode`).
   `renderPreviewPane` / `renderDirectoriesPane` / `rebuildDirectoriesEntries`.
 - **`DEBUG_MODE_LOG`** (200 entries) records errors, `console.error/warn`,
   status messages, failed thumbnails, renders over 120ms and main-thread stalls
-  over 250ms. It records while the panel is off, so turning it on after a
-  problem still shows it. `debugModeLog(kind, message)` is the one way in.
+  over 250ms, only while debug mode is on (off, `debugModeLog` returns at
+  once and the render wrappers time nothing). `debugModeLog(kind, message)` is
+  the one way in.
 - **Outlines**: `html.lgDebugMode` marks replaced thumbnails
   (`[data-broken-thumb]`) red and still-waiting slots (`.thumbIconPending`)
   amber.
@@ -703,47 +704,6 @@ remembered in `localStorage` (`lgDebugMode`).
 It only observes. The render timings work by reassigning the top-level
 function names (`window[name] = wrapper`), which replaces them for every caller;
 `showStatusMessage` is wrapped the same way.
-
-### Navigation watcher (`features/nav-watch.js`)
-
-A trap for a rare bug (2026-10-27): leaving a folder sometimes landed in
-another Model or the Trash, and it could not be made to happen on purpose
-(a scripted run of hundreds of random keys never did). Always on, installed
-from `boot.js` after debug mode (`installNavWatch`). When the screen lands
-somewhere it should not, it writes `YYMMDD-HHMMSS - Navigation slip.md` to
-Downloads (`write_download_file`, at most one per 2 minutes; later ones are
-counted in the next) and says so. What it judges (`navWatchJudge`), 2.5s
-after the key or at the next key, whichever is first:
-
-- **an exit** (the leave key, Escape) must land at or above where you were
-  (`previewLocationDirNode`, an open file's own Set), on the card you came out
-  of (`navWatchExpectedCard`), and in a Tag or special view only when that view
-  shows the folder or has it selected (an Exclusive Tag's, see "Stepping up to
-  a folder an Exclusive Tag holds"); out of a view, only a plain folder that is
-  not above where you were counts;
-- **a selection key** must not change the place (an open file may run on
-  into a sibling Set); **the open key** must land inside what it opened, or in
-  a Tag's view when the card was a Tag;
-- **the place changing with no key** for 2.5s (`navWatchTick`, every 500ms;
-  a slideshow, or a video moving on to a sibling Set, excepted).
-
-Nothing is judged while a rebuild holds the busy overlay
-(`BUSY_OVERLAY_HOLD_COUNT`: a refresh, hiding or unhiding a folder), and `resetWorkspace`
-/ `restoreRefreshSelection` count as a key, so a rebuild putting you back
-where you were is not "moved with no key" (most of the slips of 2026-11-05
-were that). A run with `LG_DEV_SCRIPT` sets `window.__LG_DEV_SCRIPTED` and
-writes no slips at all: test scripts move the screen with no keys, and their
-slips used to land in Jo's Downloads.
-
-Keys typed into fields, menus, Variations, the journal and the slideshow are
-not judged; folder steps and random jumps never are. The report is the slip,
-the exit's saved way back (`navWatchBridgeSummary`), a timeline of keys,
-landings and the navigation calls that ran (`NAV_WATCH_CALLS`, wrapped like
-debug mode's renders; `syncPreviewToSelection` only when it moved
-something), and the debug report. A test can replace `navWatchSave` to keep
-reports out of Downloads; stubbing `lgInvoke` would catch every other
-command too. Its first report found the bug (see "Stepping up to a
-folder an Exclusive Tag holds"); it stays on to catch any other cause.
 
 ### Jump to... (the library as a tree in the menu)
 
@@ -3195,8 +3155,8 @@ never draw.
 
 ### Stepping up to a folder an Exclusive Tag holds
 
-The rare "exit lands in another Model / the Trash / a Tag" bug, found by the
-navigation watcher on 2026-10-27: a Model in an Exclusive Tag ("Low Quality
+The rare "exit lands in another Model / the Trash / a Tag" bug, found on
+2026-10-27: a Model in an Exclusive Tag ("Low Quality
 Compressed") was opened through the Tag, then `r` (random set) landed on a Set
 directly -- `jumpToLocationTarget`, which keeps no Tag to return through. Two
 exits later `leaveDirectory` stepped up to the root and looked for the Model

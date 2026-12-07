@@ -104,32 +104,32 @@ function assignHeldThumbsNow(container) {
 }
 
 // The source assignThumbSrc would give `el` this moment, when that needs
-// nothing made or asked for; "" otherwise. Mirrors tauriThumbForImgEl.
+// nothing made or asked for; "" otherwise. Mirrors nativeThumbForImgEl.
 function thumbSrcIfReady(el) {
   if (!el || !el.dataset) return "";
   const own = String(el.dataset.thumbSrc || "");
-  if (!tauriThumbnailsActive() || el.tagName !== "IMG") return own;
+  if (!nativeThumbnailsActive() || el.tagName !== "IMG") return own;
   const recId = String(el.dataset.dirPreviewId || el.dataset.fileId || "");
   const rec = recId ? WS.fileById.get(recId) : null;
   if (!rec || (rec.type !== "image" && rec.type !== "video")) return own;
-  const key = tauriThumbKeyForRecord(rec);
+  const key = nativeThumbKeyForRecord(rec);
   if (!key) return own;
-  const cached = TAURI_THUMB_INDEX.get(key);
+  const cached = NATIVE_THUMB_INDEX.get(key);
   if (cached) return cached;
-  const earlier = TAURI_THUMB_LAST_BY_REC.get(recId);
+  const earlier = NATIVE_THUMB_LAST_BY_REC.get(recId);
   if (earlier) return earlier;
   if (rec.type === "video") return "";
   const bytes = Number(rec.size);
   return Number.isFinite(bytes) &&
     bytes > 0 &&
-    bytes <= TAURI_THUMB_ORIGINAL_FALLBACK_MAX_BYTES
+    bytes <= NATIVE_THUMB_ORIGINAL_FALLBACK_MAX_BYTES
     ? own
     : "";
 }
 
-// The generated thumbnail's place in TAURI_THUMB_INDEX: the file, the size
+// The generated thumbnail's place in NATIVE_THUMB_INDEX: the file, the size
 // in use and, for a video, its chosen frame.
-function tauriThumbKeyForRecord(rec) {
+function nativeThumbKeyForRecord(rec) {
   const path = nativePathForRecord(rec);
   if (!path) return "";
   const frameTime =
@@ -137,23 +137,23 @@ function tauriThumbKeyForRecord(rec) {
   const ftKey = Number.isFinite(frameTime) ? Math.round(frameTime * 1000) : "d";
   const thumbEdge = fullResThumbnailsEnabled()
     ? FULL_QUALITY_THUMB_EDGE
-    : TAURI_THUMB_EDGE;
+    : NATIVE_THUMB_EDGE;
   return `${path}::${thumbEdge}::${ftKey}`;
 }
 
-// ---- Tauri: native downscaled thumbnails -------------------------------
-// Under Tauri, route lazy <img> thumbnails through the Rust thumbnail cache so
+// ---- Native downscaled thumbnails ----------------------------------------
+// Route lazy <img> thumbnails through the app's thumbnail cache so
 // grids load small JPEGs instead of full-resolution media. Bulletproof: if a
 // cached thumb isn't ready we fall back to a placeholder (or, for small files, the
 // original), then swap in the lighter thumbnail once generated. The full-size viewer
 // bypasses assignThumbSrc, so it stays full-resolution.
-const TAURI_THUMB_INDEX = new Map(); // `${path}::${edge}` -> asset URL
+const NATIVE_THUMB_INDEX = new Map(); // `${path}::${edge}` -> asset URL
 // Same reasoning as REVEALED_THUMB_SRCS: a pure lookup cache, capped so a long
 // session over a large library cannot grow it without limit. A dropped entry
-// just means one more round-trip to the Rust thumbnail cache on disk.
-const TAURI_THUMB_INDEX_LIMIT = 20000;
+// just means one more round-trip to the thumbnail cache on disk.
+const NATIVE_THUMB_INDEX_LIMIT = 20000;
 // url -> key, so a failed thumbnail can be forgotten without scanning the index.
-const TAURI_THUMB_KEY_BY_URL = new Map();
+const NATIVE_THUMB_KEY_BY_URL = new Map();
 // File record id -> the last generated thumbnail made for it. When the
 // one a card wants is still being made (a new video frame, the other size),
 // the card shows this meanwhile instead of an empty tile, and the new one
@@ -161,33 +161,33 @@ const TAURI_THUMB_KEY_BY_URL = new Map();
 // held Cmd+arrow never blanks the card between frames. The record id carries
 // the file's size and modification time, so a changed file never gets its
 // old picture.
-const TAURI_THUMB_LAST_BY_REC = new Map();
-function rememberLastTauriThumb(recId, url) {
+const NATIVE_THUMB_LAST_BY_REC = new Map();
+function rememberLastNativeThumb(recId, url) {
   if (!recId || !url) return;
-  TAURI_THUMB_LAST_BY_REC.delete(recId);
-  TAURI_THUMB_LAST_BY_REC.set(recId, url);
-  while (TAURI_THUMB_LAST_BY_REC.size > TAURI_THUMB_INDEX_LIMIT) {
-    const oldest = TAURI_THUMB_LAST_BY_REC.keys().next();
+  NATIVE_THUMB_LAST_BY_REC.delete(recId);
+  NATIVE_THUMB_LAST_BY_REC.set(recId, url);
+  while (NATIVE_THUMB_LAST_BY_REC.size > NATIVE_THUMB_INDEX_LIMIT) {
+    const oldest = NATIVE_THUMB_LAST_BY_REC.keys().next();
     if (oldest.done) break;
-    TAURI_THUMB_LAST_BY_REC.delete(oldest.value);
+    NATIVE_THUMB_LAST_BY_REC.delete(oldest.value);
   }
 }
-function rememberTauriThumb(key, url) {
+function rememberNativeThumb(key, url) {
   if (!key || !url) return;
-  if (TAURI_THUMB_INDEX.has(key)) {
-    TAURI_THUMB_KEY_BY_URL.delete(TAURI_THUMB_INDEX.get(key));
-    TAURI_THUMB_INDEX.delete(key);
+  if (NATIVE_THUMB_INDEX.has(key)) {
+    NATIVE_THUMB_KEY_BY_URL.delete(NATIVE_THUMB_INDEX.get(key));
+    NATIVE_THUMB_INDEX.delete(key);
   }
-  TAURI_THUMB_INDEX.set(key, url);
-  TAURI_THUMB_KEY_BY_URL.set(url, key);
-  while (TAURI_THUMB_INDEX.size > TAURI_THUMB_INDEX_LIMIT) {
-    const oldest = TAURI_THUMB_INDEX.entries().next();
+  NATIVE_THUMB_INDEX.set(key, url);
+  NATIVE_THUMB_KEY_BY_URL.set(url, key);
+  while (NATIVE_THUMB_INDEX.size > NATIVE_THUMB_INDEX_LIMIT) {
+    const oldest = NATIVE_THUMB_INDEX.entries().next();
     if (oldest.done) break;
-    TAURI_THUMB_INDEX.delete(oldest.value[0]);
-    TAURI_THUMB_KEY_BY_URL.delete(oldest.value[1]);
+    NATIVE_THUMB_INDEX.delete(oldest.value[0]);
+    NATIVE_THUMB_KEY_BY_URL.delete(oldest.value[1]);
   }
 }
-const TAURI_THUMB_EDGE = 512;
+const NATIVE_THUMB_EDGE = 512;
 // Full-quality thumbnails are user-switchable (the app-menu Thumbnails submenu,
 // "Full resolution"). When on, image and video tiles both paint a generated
 // copy 2048px on its long side -- sharper than any tile can show -- and when
@@ -204,27 +204,27 @@ const TAURI_THUMB_EDGE = 512;
 // generate_thumbnail clamps its edge to 2048, so that is "full quality".
 const FULL_QUALITY_THUMB_EDGE = 2048;
 // Above this, a tile must NOT fall back to the original while its thumb generates.
-// TAURI_THUMB_INDEX is in-memory only, so every session starts cold and every tile
+// NATIVE_THUMB_INDEX is in-memory only, so every session starts cold and every tile
 // takes the fallback path at least once — and the fallback used to be the full-res
 // original. A 24MP photo decodes to ~100MB of bitmap; six of those in flight (see
 // THUMB_MAX_IMG_CONCURRENT), replaced continuously as you scroll, pegs the decoder
 // threads and cooks the machine for a picture that is about to be thrown away and
 // replaced by a 512px JPEG anyway. Below the threshold the original is already
 // thumbnail-sized, so decoding it is cheap and the progressive preview is free.
-const TAURI_THUMB_ORIGINAL_FALLBACK_MAX_BYTES = 1024 * 1024;
+const NATIVE_THUMB_ORIGINAL_FALLBACK_MAX_BYTES = 1024 * 1024;
 // 1x1 transparent gif — used for not-yet-generated thumbnails so an <img> never
 // tries to load a video file (which it can't render) or a huge original.
-const TAURI_TRANSPARENT_PX =
+const NATIVE_TRANSPARENT_PX =
   "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
-function tauriThumbnailsActive() {
+function nativeThumbnailsActive() {
   return !!(
     typeof window !== "undefined" &&
     window.__lg &&
     typeof window.__lg.requestThumb === "function"
   );
 }
-function tauriThumbForImgEl(el) {
-  if (!tauriThumbnailsActive()) return "";
+function nativeThumbForImgEl(el) {
+  if (!nativeThumbnailsActive()) return "";
   if (!el || el.tagName !== "IMG") return "";
   const recId = String(el.dataset.dirPreviewId || el.dataset.fileId || "");
   if (!recId) return "";
@@ -237,11 +237,11 @@ function tauriThumbForImgEl(el) {
   // Electron build); the key includes it so changing the frame regenerates.
   const frameTime =
     rec.type === "video" ? metaGetVideoThumbnailTimeForRecord(rec) : null;
-  const thumbEdge = fullRes ? FULL_QUALITY_THUMB_EDGE : TAURI_THUMB_EDGE;
-  const key = tauriThumbKeyForRecord(rec);
-  const cached = TAURI_THUMB_INDEX.get(key);
+  const thumbEdge = fullRes ? FULL_QUALITY_THUMB_EDGE : NATIVE_THUMB_EDGE;
+  const key = nativeThumbKeyForRecord(rec);
+  const cached = NATIVE_THUMB_INDEX.get(key);
   if (cached) {
-    rememberLastTauriThumb(recId, cached);
+    rememberLastNativeThumb(recId, cached);
     const colF = getCurrentColorFilterCssForTarget(rec);
     if (colF) {
       try { el.style.filter = colF; } catch {}
@@ -250,15 +250,15 @@ function tauriThumbForImgEl(el) {
     }
     return cached;
   }
-  if (!el.__tauriThumbPending) {
-    el.__tauriThumbPending = true;
+  if (!el.__nativeThumbPending) {
+    el.__nativeThumbPending = true;
     window.__lg
       .requestThumb(path, thumbEdge, frameTime)
       .then((url) => {
-        el.__tauriThumbPending = false;
+        el.__nativeThumbPending = false;
         if (!url) return;
-        rememberTauriThumb(key, url);
-        rememberLastTauriThumb(recId, url);
+        rememberNativeThumb(key, url);
+        rememberLastNativeThumb(recId, url);
         const stillSame =
           el.isConnected &&
           String(el.dataset.dirPreviewId || el.dataset.fileId || "") === recId;
@@ -267,9 +267,9 @@ function tauriThumbForImgEl(el) {
           // stepped on while this one was being made): ask for that one too,
           // which shows this one meanwhile.
           let next = url;
-          if (tauriThumbKeyForRecord(rec) !== key) {
-            const wanted = tauriThumbForImgEl(el);
-            if (wanted && wanted !== TAURI_TRANSPARENT_PX) next = wanted;
+          if (nativeThumbKeyForRecord(rec) !== key) {
+            const wanted = nativeThumbForImgEl(el);
+            if (wanted && wanted !== NATIVE_TRANSPARENT_PX) next = wanted;
           }
           try { el.src = next; } catch {}
           const colF = getCurrentColorFilterCssForTarget(rec);
@@ -280,12 +280,12 @@ function tauriThumbForImgEl(el) {
           }
         }
       })
-      .catch(() => { el.__tauriThumbPending = false; });
+      .catch(() => { el.__nativeThumbPending = false; });
   }
   // Nothing cached yet; the request above is in flight. Video: an <img> can't render
   // the video file, so hold a transparent pixel. Image: hold a transparent pixel too
   // unless the original is small enough to decode for free — see
-  // TAURI_THUMB_ORIGINAL_FALLBACK_MAX_BYTES. Returning "" here makes assignThumbSrc
+  // NATIVE_THUMB_ORIGINAL_FALLBACK_MAX_BYTES. Returning "" here makes assignThumbSrc
   // fall back to dataset.thumbSrc, which is the full-resolution original.
   const colF = getCurrentColorFilterCssForTarget(rec);
   if (colF) {
@@ -293,27 +293,27 @@ function tauriThumbForImgEl(el) {
   } else {
     try { el.style.removeProperty("filter"); } catch {}
   }
-  const earlier = TAURI_THUMB_LAST_BY_REC.get(recId);
+  const earlier = NATIVE_THUMB_LAST_BY_REC.get(recId);
   if (earlier) return earlier;
-  if (rec.type === "video") return TAURI_TRANSPARENT_PX;
+  if (rec.type === "video") return NATIVE_TRANSPARENT_PX;
   const bytes = Number(rec.size);
   const cheapToDecode =
     Number.isFinite(bytes) &&
     bytes > 0 &&
-    bytes <= TAURI_THUMB_ORIGINAL_FALLBACK_MAX_BYTES;
-  return cheapToDecode ? "" : TAURI_TRANSPARENT_PX;
+    bytes <= NATIVE_THUMB_ORIGINAL_FALLBACK_MAX_BYTES;
+  return cheapToDecode ? "" : NATIVE_TRANSPARENT_PX;
 }
 
 // Post-render pass for inline folder/tag lead thumbnails (img.dirInlinePreview /
 // img.folderThumb), which set their src in markup and bypass assignThumbSrc.
 // Routes them through the same cached-thumbnail path (image + video).
-function tauriThumbnailizeContainer(container) {
-  if (!tauriThumbnailsActive() || !container || !container.querySelectorAll) return;
+function nativeThumbnailizeContainer(container) {
+  if (!nativeThumbnailsActive() || !container || !container.querySelectorAll) return;
   const imgs = container.querySelectorAll(
     "img.dirInlinePreview[data-dir-preview-id], img.folderThumb[data-dir-preview-id]",
   );
   imgs.forEach((img) => {
-    const s = tauriThumbForImgEl(img);
+    const s = nativeThumbForImgEl(img);
     if (s) {
       try { img.src = s; } catch {}
     }
@@ -326,7 +326,7 @@ function assignThumbSrc(el) {
   if (!src) return;
   if (el.dataset.thumbState === "loading" || el.dataset.thumbState === "loaded")
     return;
-  const thumbSrc = tauriThumbForImgEl(el);
+  const thumbSrc = nativeThumbForImgEl(el);
   if (thumbSrc) src = thumbSrc;
   el.dataset.thumbState = "loading";
   THUMB_LOADING.add(el);
@@ -500,7 +500,7 @@ function holdLeavingThumb(img) {
   if (!img || img.tagName !== "IMG") return false;
   if (img.__lgHeld) return true;
   const src = String(img.getAttribute("src") || "");
-  if (!src || src === TAURI_TRANSPARENT_PX) return false;
+  if (!src || src === NATIVE_TRANSPARENT_PX) return false;
   if (!img.complete || !((Number(img.naturalWidth) || 0) > 1)) return false;
   const prev = THUMB_HOLD.get(src);
   if (prev) {
@@ -691,13 +691,13 @@ function forgetFailedThumbSrc(src) {
   const failed = String(src || "");
   if (!failed) return;
   REVEALED_THUMB_SRCS.delete(failed);
-  const key = TAURI_THUMB_KEY_BY_URL.get(failed);
+  const key = NATIVE_THUMB_KEY_BY_URL.get(failed);
   if (key != null) {
-    TAURI_THUMB_KEY_BY_URL.delete(failed);
-    if (TAURI_THUMB_INDEX.get(key) === failed) TAURI_THUMB_INDEX.delete(key);
+    NATIVE_THUMB_KEY_BY_URL.delete(failed);
+    if (NATIVE_THUMB_INDEX.get(key) === failed) NATIVE_THUMB_INDEX.delete(key);
   }
-  for (const [recId, url] of TAURI_THUMB_LAST_BY_REC) {
-    if (url === failed) TAURI_THUMB_LAST_BY_REC.delete(recId);
+  for (const [recId, url] of NATIVE_THUMB_LAST_BY_REC) {
+    if (url === failed) NATIVE_THUMB_LAST_BY_REC.delete(recId);
   }
   const held = THUMB_HOLD.get(failed);
   if (held) {
@@ -771,7 +771,7 @@ function recoverBrokenInlineThumb(img, failedSrc = "") {
   const rec = recId ? WS.fileById.get(recId) || null : null;
   const attempts = Number(img.dataset.thumbRecoveries || 0);
   img.dataset.thumbRecoveries = String(attempts + 1);
-  if (rec && attempts === 0 && !rec.isMissingPlaceholder && tauriThumbnailsActive()) {
+  if (rec && attempts === 0 && !rec.isMissingPlaceholder && nativeThumbnailsActive()) {
     // The app: ask for the generated thumbnail once more (the failed one was
     // just forgotten, so this is a fresh request). Never fall back to the
     // original file or a <video> here -- a library with many failures would
@@ -779,7 +779,7 @@ function recoverBrokenInlineThumb(img, failedSrc = "") {
     // A transparent placeholder means the request is in flight: hold the empty
     // pixel (never the broken glyph) and let the request set the src when it
     // lands. An empty answer means a small image may use its original.
-    const retry = tauriThumbForImgEl(img);
+    const retry = nativeThumbForImgEl(img);
     if (retry && retry !== failed) {
       img.src = retry;
       return true;
@@ -791,7 +791,7 @@ function recoverBrokenInlineThumb(img, failedSrc = "") {
         original &&
         original !== failed &&
         bytes > 0 &&
-        bytes <= TAURI_THUMB_ORIGINAL_FALLBACK_MAX_BYTES
+        bytes <= NATIVE_THUMB_ORIGINAL_FALLBACK_MAX_BYTES
       ) {
         img.src = original;
         return true;

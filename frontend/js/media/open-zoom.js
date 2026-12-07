@@ -448,14 +448,14 @@ async function firstFilePictureCopy(rec, timeoutMs) {
   if (!path || !window.__lg || typeof window.__lg.requestThumb !== "function") return null;
   const timeout = new Promise((resolve) => setTimeout(() => resolve(null), timeoutMs));
   const fetch = (async () => {
-    const edge = fullResThumbnailsEnabled() ? FULL_QUALITY_THUMB_EDGE : TAURI_THUMB_EDGE;
+    const edge = fullResThumbnailsEnabled() ? FULL_QUALITY_THUMB_EDGE : NATIVE_THUMB_EDGE;
     const frameTime = rec.type === "video" ? metaGetVideoThumbnailTimeForRecord(rec) : null;
     const ftKey = Number.isFinite(frameTime) ? Math.round(frameTime * 1000) : "d";
     const key = `${path}::${edge}::${ftKey}`;
-    let url = TAURI_THUMB_INDEX.get(key);
+    let url = NATIVE_THUMB_INDEX.get(key);
     if (!url) {
       url = await window.__lg.requestThumb(path, edge, frameTime);
-      if (url) rememberTauriThumb(key, url);
+      if (url) rememberNativeThumb(key, url);
     }
     if (!url) return null;
     const img = new Image();

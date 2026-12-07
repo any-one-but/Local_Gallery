@@ -200,11 +200,11 @@ function makePreviewFileCard(
         });
       }
       mediaEl = img;
-    } else if (rec.type === "video" && !tauriThumbnailsActive()) {
+    } else if (rec.type === "video" && !nativeThumbnailsActive()) {
       // No cached frame yet: show the live <video> still and queue a background
-      // capture so future renders use a cached <img> instead. (Under Tauri this
-      // branch is skipped — video falls through to the <img> path below, which
-      // renders a cached native thumbnail instead of a live WebMediaPlayer.)
+      // capture so future renders use a cached <img> instead. (With native
+      // thumbnails this branch is skipped: video falls through to the <img>
+      // path below, which shows a cached native thumbnail instead.)
       videoThumbCacheEnqueue(rec);
       const video = document.createElement("video");
       prepareMediaElementForCanvas(video);

@@ -316,8 +316,8 @@ function renderSelectedFolderMediaPreview(
 
   resetPreviewGridRenderRecovery();
   swapPreviewGridRenderStage(stage);
-  if (tauriThumbnailsActive()) {
-    tauriThumbnailizeContainer(previewBodyEl);
+  if (nativeThumbnailsActive()) {
+    nativeThumbnailizeContainer(previewBodyEl);
   } else {
     upgradeContainerPreviewVideoThumbs(previewBodyEl, {
       renderToken,

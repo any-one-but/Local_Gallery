@@ -89,11 +89,11 @@ ensureThumbnailServiceHeartbeat();
     "keydown",
     (e) => {
       if (!debugModeKeyIsToggle(e) || e.metaKey || e.ctrlKey) {
-        const key = keybindValueFromEvent(e);
+        const key = DEBUG_MODE.on ? keybindValueFromEvent(e) : "";
         if (key) {
           const action = debugModeSafe(() => keybindActionFor(key), "");
           DEBUG_MODE.lastKey = `${key} -> ${action || "(no action)"}`;
-          if (DEBUG_MODE.on) debugModeLog("key", DEBUG_MODE.lastKey);
+          debugModeLog("key", DEBUG_MODE.lastKey);
         }
         return;
       }
@@ -131,10 +131,6 @@ ensureThumbnailServiceHeartbeat();
     .then((v) => (DEBUG_MODE.version = String(v || "")))
     .catch(() => {});
 })();
-
-// Watch for the screen landing somewhere it should not; a report goes to
-// Downloads when it does (features/nav-watch.js).
-installNavWatch();
 
 function dismissBootSplash() {
   const el = document.getElementById("bootSplash");

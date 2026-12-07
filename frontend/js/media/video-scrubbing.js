@@ -12,10 +12,9 @@
    hold (videoScrubRate), capped by the video's length (videoScrubMaxRate) so a
    short clip never flies past.
 
-   In the app, whether scrubbing freezes depends on the media protocol, not on
-   anything here: Tauri's asset:// read every seek's bytes on the main thread
-   and froze the window. The app serves media through lgmedia:// instead
-   (src-tauri/src/media.rs).
+   Whether scrubbing freezes depends on the media protocol, not on anything
+   here: the app serves media through lgmedia:// (electron/media.js), which
+   answers range requests off the main thread.
 
    How the picture follows is what keeps the machine responsive:
    - Forward, up to VIDEO_SCRUB_PLAY_MAX_RATE, the video simply plays, muted,

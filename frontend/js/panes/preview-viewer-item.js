@@ -308,8 +308,7 @@ function renderPreviewViewerItem(idx) {
     );
     // Direct CSS color filter on preview video for reliable application
     try { applyDirectMediaCssEffectsForTarget(previewVideoEl, rec); } catch {}
-    // Explicit play kick helps eliminate the initial 1-2s hesitation on first
-    // selection under Tauri/WKWebView (was instant with direct file: in Electron).
+    // Explicit play kick: removes a 1-2s hesitation on the first selection.
     if (shouldAutoPlay) {
       try {
         const p = previewVideoEl.play();

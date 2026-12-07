@@ -764,7 +764,7 @@ function getGlassDiffusionFromOptions(opt = null) {
 
 // Default for workspaces that have never set fullResThumbnails. Must live above
 // defaultOptions() / META_GENERAL_PREFERENCE_OPTION_KEYS (which call it at
-// init). See tauriThumbForImgEl for what each mode paints.
+// init). See nativeThumbForImgEl for what each mode paints.
 const FULL_QUALITY_THUMBNAILS_DEFAULT = true;
 
 // The master switch for painting media into thumbnails at all. Off, no card
@@ -789,8 +789,8 @@ function applyFullResThumbnailsModeChange(enabled) {
     "full-res-thumbnails",
   );
   try {
-    if (typeof TAURI_THUMB_INDEX !== "undefined" && TAURI_THUMB_INDEX?.clear) {
-      TAURI_THUMB_INDEX.clear();
+    if (typeof NATIVE_THUMB_INDEX !== "undefined" && NATIVE_THUMB_INDEX?.clear) {
+      NATIVE_THUMB_INDEX.clear();
     }
   } catch {}
   const kickRefresh = () => {
@@ -819,8 +819,8 @@ function applyMediaThumbnailsModeChange(enabled) {
     "media-thumbnails",
   );
   try {
-    if (typeof TAURI_THUMB_INDEX !== "undefined" && TAURI_THUMB_INDEX?.clear) {
-      TAURI_THUMB_INDEX.clear();
+    if (typeof NATIVE_THUMB_INDEX !== "undefined" && NATIVE_THUMB_INDEX?.clear) {
+      NATIVE_THUMB_INDEX.clear();
     }
   } catch {}
   const kickRefresh = () => {

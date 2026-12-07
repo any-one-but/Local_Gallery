@@ -317,7 +317,7 @@ function showFreshPreviewGridTop() {
    does (same list, same order, same quick-navigation dive). Ends clamp.
 
    Cmd+Shift+W is also the native "Close Grok / Claude / Variations" menu key.
-   With none of those up, Rust hands the press back here (source "native"), so
+   With none of those up, the main process hands the press back here (source "native"), so
    depending on which side sees the key first it can arrive twice; a press from
    the other source inside that window is the same press. */
 const ROOT_FOLDER_STEP_DUPLICATE_MS = 250;

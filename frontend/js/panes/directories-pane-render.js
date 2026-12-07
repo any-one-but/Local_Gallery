@@ -1454,7 +1454,7 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
 
   directoriesListEl.appendChild(frag);
   if (naturalThumbCards) syncDirectoryInlineAspectForRenderedImages();
-  if (tauriThumbnailsActive()) tauriThumbnailizeContainer(directoriesListEl);
+  if (nativeThumbnailsActive()) nativeThumbnailizeContainer(directoriesListEl);
   reapplyInlineThumbCropsIn(directoriesListEl);
   if (gridModeActive) scheduleGridModeCardSizing();
   updateGridModeListTopInset();
