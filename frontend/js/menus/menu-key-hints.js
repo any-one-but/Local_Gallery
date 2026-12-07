@@ -48,7 +48,8 @@ const SELECT_MENU_ROW_KEY_ACTIONS = Object.freeze({
   "Edit tags": "tagSelection",
   Rename: "renameSelection",
   Favorite: "favoriteSelection",
-  Hidden: "hiddenSelection",
+  Hide: "hiddenSelection",
+  Unhide: "hiddenSelection",
 });
 const SELECT_MENU_ROW_KEY_SECTIONS = new Set(["", "Folder options", "Tag options"]);
 

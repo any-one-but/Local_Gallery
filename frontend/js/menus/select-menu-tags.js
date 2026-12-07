@@ -479,6 +479,14 @@ function createSelectMenuToggleButton(label, on, onToggle, disabled = false) {
   return btn;
 }
 
+// Hiding is a verb in the menus: "Hide" while the items are shown, "Unhide"
+// while they are hidden. Pressing it does the same switch either way.
+function createSelectMenuHideButton(hidden, onToggle, disabled = false) {
+  const btn = createSelectMenuToggleButton("", hidden, onToggle, disabled);
+  btn.textContent = hidden ? "Unhide" : "Hide";
+  return btn;
+}
+
 // The folder's full path on disk, as Finder has it: the library's own folder
 // plus the folder's path inside it. A folder showing an ALT is on disk under
 // that ALT's name (`sourcePath`), so that is the path copied.
@@ -566,14 +574,13 @@ function createFolderOptionsSubmenu(paths, disabled = false, extras = {}) {
     },
     disabled,
   );
-  const hiddenButton = createSelectMenuToggleButton(
-    "Hidden",
+  const hiddenButton = createSelectMenuHideButton(
     allHidden,
     () => {
       metaSetHiddenBulk(list, !allHidden);
       metaScheduleSave();
       const subject = list.length === 1 ? "Folder" : `${list.length} folders`;
-      showStatusMessage(`${subject} ${allHidden ? "no longer hidden" : "hidden"}.`);
+      showStatusMessage(`${subject} ${allHidden ? "unhidden" : "hidden"}.`);
     },
     disabled,
   );

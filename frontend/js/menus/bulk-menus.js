@@ -581,7 +581,7 @@ function openPreviewBulkTagActionMenu(entries, anchorSelectionKey, opts = {}) {
   }
   if (TAGS_CAN_BE_HIDDEN && nestableTagNames.length && hideableTagKeys.length) {
     bulkTagOptionsItems.push(
-      createSelectMenuToggleButton("Hidden", allHiddenTags, () => {
+      createSelectMenuHideButton(allHiddenTags, () => {
         let changed = false;
         for (let i = 0; i < hideableTagKeys.length; i++) {
           if (metaSetHiddenTagByKey(hideableTagKeys[i], !allHiddenTags))

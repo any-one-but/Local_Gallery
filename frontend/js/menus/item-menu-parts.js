@@ -355,7 +355,7 @@ function buildFolderAddToSubmenuHtml(state) {
   items += containerSubmenu("Album", "album", restricted);
   items += containerSubmenu("Gallery", "gallery", restricted);
   if (!state.isFavorite) items += button("Favorites", "favorite", restricted);
-  if (!state.isHidden) items += button("Hidden", "hidden", restricted);
+  if (!state.isHidden) items += button("Hide", "hidden", restricted);
   return buildDropdownMenuSubmenuHtml("Add To...", items);
 }
 

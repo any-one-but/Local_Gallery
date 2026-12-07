@@ -137,7 +137,7 @@ function openTagContextMenu(context) {
   }
   if (canHide) {
     tagOptionsItems.push(
-      createSelectMenuToggleButton("Hidden", isHidden, () =>
+      createSelectMenuHideButton(isHidden, () =>
         handleTagMenuAction("hidden"),
       ),
     );
