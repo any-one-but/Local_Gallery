@@ -68,10 +68,13 @@ function renderFolderContents(
       );
     }
 
-    gridF.appendChild(fragF);
+    // The column count is read from the grid's width while it is still
+    // empty: read after the cards are in, it makes the browser lay out every
+    // card once just to answer, then again once the columns are set.
     container.appendChild(gridF);
+    if (!useFolderFitInsideJustified) applyPreviewGridTracks(gridF);
+    gridF.appendChild(fragF);
     if (useFolderFitInsideJustified) applyFitInsideJustifiedLayout(gridF);
-    else applyPreviewGridTracks(gridF);
     container.appendChild(makeSpacer());
     hasContent = true;
   }

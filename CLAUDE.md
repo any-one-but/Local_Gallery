@@ -3009,16 +3009,27 @@ Linux dev harness:
 - **The root is drawn once at open.** The selection sync during the open
   scheduled a redraw for the next frame on top of the open's own
   (`cancelPendingSelectedDirectoryRerender`); that second full drawing was a
-  1 s freeze on the copy just after the library appeared.
+  1 s freeze on the copy just after the library appeared. A restored location
+  (Jump to root, going back, closing a file) is drawn once the same way
+  (`restoreViewerCloseState` cancels the queued redraw).
+- **A folder grid's columns are measured while it is empty**
+  (`renderFolderContents`): measured after the cards were in, the browser laid
+  out every card just to answer and again once the columns were set. With the
+  two fixes above, Jump to root shows in 1.6–2.0 s on the copy instead of
+  3.1–3.6 s.
 - **Timings.** Every open records how long each part took
   (`LIBRARY_OPEN_TIMINGS.last`: prepare, scan, savedData, aspectAndAlts,
   counts, navigation, navigationSnapshot, render); the debug report has it
   under "Last library open", and the debug log gets one `open` line.
 
-Still to do (the plan in the project): loading a folder's files only when it
-is opened. On the copy an open from the catalog now takes about 4.7 s, of which
-drawing the root is about 2.3 s (the root's Tag cards still sample every record
-of their folders, `sampleRecursivePreviewRecords`).
+Where the time goes now: on the copy an open from the catalog takes about
+4.5 s, of which reading is about 0.8 s and drawing the root about 2.2 s. Most of
+the drawing is the root's Tag cards, which still walk every folder of their
+Tags (`sampleRecursivePreviewRecords`, `filterTagEntryDirsByVisibleRecords`);
+each card walks different folders, so sharing one walk between a card's
+requests does not help. Loading a folder's files only when it is opened (the
+plan's step 4) would shorten the reading, which is no longer the slow part, and
+every count, filter and Tag card reads the files, so it was left for now.
 
 ### Staying open (memory)
 

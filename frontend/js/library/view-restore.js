@@ -591,6 +591,9 @@ function restoreViewerCloseState(state, opts = null) {
     restoreDirectoriesScroll();
   }
   renderPreviewPane(false, true);
+  // Just drawn for the restored state: a redraw the selection change queued
+  // would only draw the same grid again (a second ~1 s at the root).
+  cancelPendingSelectedDirectoryRerender();
   if (WS.view.activePane === "preview") activatePreviewPaneSelection();
   else updatePreviewSelectionClasses();
   syncButtons();
