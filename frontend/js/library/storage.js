@@ -9,7 +9,98 @@
    Its mark is STORAGE_TAG; the code still says "storage" and "stored" for it,
    from when it was called Storage and sat in a container of its own. */
 
-const STORED_FOLDER_OPEN_MESSAGE = "Unhide this folder before opening it.";
+
+/* Checking out. A hidden folder can be checked out for the session: it is
+   loaded and can be opened like any folder, and stays hidden (its mark, its
+   eye icon, and the Hidden filter on its card are unchanged) -- only what is
+   inside it is no longer hidden along with it. Nothing is saved: the list
+   lives in this page (and its sessionStorage, so a reload of the page keeps
+   it) and is gone once the app quits. Any number at a time.
+
+   Opening a hidden folder says it is hidden and how to check it out; trying to
+   open the same folder again while that message is up checks it out and opens
+   it. The select menu of a hidden folder offers Check out as well. */
+const CHECKED_OUT_STORAGE_KEY = "lgCheckedOutHiddenFolders";
+const CHECKED_OUT_HIDDEN_FOLDERS = new Set(
+  (() => {
+    try {
+      const raw = JSON.parse(sessionStorage.getItem(CHECKED_OUT_STORAGE_KEY) || "[]");
+      return Array.isArray(raw) ? raw.map((p) => normalizeDirPathValue(p)).filter(Boolean) : [];
+    } catch {
+      return [];
+    }
+  })(),
+);
+const HIDDEN_OPEN_OFFER_MS = 5000;
+let HIDDEN_OPEN_OFFER = { path: "", until: 0 };
+
+function rememberCheckedOutHiddenFolders() {
+  try {
+    sessionStorage.setItem(
+      CHECKED_OUT_STORAGE_KEY,
+      JSON.stringify(Array.from(CHECKED_OUT_HIDDEN_FOLDERS)),
+    );
+  } catch {}
+}
+
+function hiddenFolderIsCheckedOut(path) {
+  return CHECKED_OUT_HIDDEN_FOLDERS.has(normalizeDirPathValue(path));
+}
+
+// Hiding or unhiding a folder ends its check-out.
+function forgetHiddenFolderCheckOut(path) {
+  if (CHECKED_OUT_HIDDEN_FOLDERS.delete(normalizeDirPathValue(path)))
+    rememberCheckedOutHiddenFolders();
+}
+
+// Whether a folder may be opened: not hidden, or hidden and checked out.
+function hiddenFolderBlocksOpen(node) {
+  if (!node || node === WS.root) return false;
+  if (isStorageStubDirNode(node)) return true;
+  if (!isDirHidden(node)) return false;
+  return !hiddenFolderIsCheckedOut(node.path || "");
+}
+
+// Called instead of opening a hidden folder. The first try explains; a second
+// try on the same folder while the message is up checks it out and opens it.
+function refuseOrCheckOutHiddenFolder(node) {
+  const path = normalizeDirPathValue(node && node.path);
+  if (!path) return;
+  const now = performance.now();
+  if (HIDDEN_OPEN_OFFER.path === path && now < HIDDEN_OPEN_OFFER.until) {
+    HIDDEN_OPEN_OFFER = { path: "", until: 0 };
+    checkOutHiddenFolders([path], { open: true }).catch(() => {});
+    return;
+  }
+  HIDDEN_OPEN_OFFER = { path, until: now + HIDDEN_OPEN_OFFER_MS };
+  const name = path.split("/").pop() || path;
+  showStatusMessage(
+    `${name} is Hidden. Unhide it to open it, or open it again to check it out for this session.`,
+  );
+}
+
+async function checkOutHiddenFolders(paths, opts = {}) {
+  const list = (Array.isArray(paths) ? paths : [])
+    .map((p) => normalizeDirPathValue(p))
+    .filter((p) => p && metaHasStorage(p) && !CHECKED_OUT_HIDDEN_FOLDERS.has(p));
+  if (!list.length) return false;
+  try {
+    allowMenuClose();
+    closeActionMenus();
+  } catch {}
+  list.forEach((p) => CHECKED_OUT_HIDDEN_FOLDERS.add(p));
+  rememberCheckedOutHiddenFolders();
+  const rebuilt = await rebuildWorkspaceAfterStorageStateChange();
+  if (!rebuilt) return false;
+  const node = opts.open && list.length === 1 ? WS.dirByPath.get(list[0]) : null;
+  if (node) await navigateToDirectory(node);
+  showStatusMessage(
+    list.length === 1
+      ? `Checked out ${list[0].split("/").pop()} for this session.`
+      : `Checked out ${list.length} hidden folders for this session.`,
+  );
+  return true;
+}
 
 function getStoredFolderPaths() {
   const out = [];
@@ -152,12 +243,20 @@ function resolveDirNodeForPathOrStorageStub(path) {
   return makeStorageStubDirNode(normalizedPath);
 }
 
-// Every hidden folder in the library that is really on disk: the Hidden
-// utility container's contents.
-function getAllStorageDirNodes() {
-  return getStoredFolderPaths()
-    .filter((path) => HIDDEN_FOLDERS_ON_DISK.has(path))
-    .map((path) => makeStorageStubDirNode(path))
+// The hidden folders really on disk directly inside one folder: what that
+// folder's Hidden utility container holds, the way Untagged holds its untagged
+// children (hidden Models in the root's, hidden Sets in their Model's). With no
+// folder given, every one in the library.
+function getAllStorageDirNodes(scopePath) {
+  const paths =
+    scopePath === undefined || scopePath === null
+      ? getStoredFolderPaths()
+      : (storedFolderPathsByParent().get(normalizeDirPathValue(scopePath)) || []);
+  return paths
+    .map((path) =>
+      WS.dirByPath.get(path) ||
+      (HIDDEN_FOLDERS_ON_DISK.has(path) ? makeStorageStubDirNode(path) : null),
+    )
     .filter((node) => node && dirCanAppearUnderCurrentContentFilters(node));
 }
 

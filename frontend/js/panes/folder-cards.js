@@ -115,7 +115,7 @@ function makeFolderPreviewCard(dirNode, sizeMemo = null, displayPosition = null)
     card.dataset.previewItemKind = "dir";
     card.dataset.previewThumbKind = folderThumbnailKindForNode(dirNode);
     card.__previewOpenAction = () => {
-      showStatusMessage(STORED_FOLDER_OPEN_MESSAGE);
+      refuseOrCheckOutHiddenFolder(dirNode);
     };
     // Laid out like any folder card in the same thumbnail mode, so a Stored
     // folder looks the way it does when it is not Stored.

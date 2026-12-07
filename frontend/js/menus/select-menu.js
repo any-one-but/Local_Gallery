@@ -105,8 +105,11 @@ function fileRecordIsTrashQuarantine(rec) {
 function fileRecordIsStorageQuarantine(rec) {
   if (!rec) return false;
   // A file is "in storage" by virtue of its parent folder (including stubs that
-  // are not loaded into dirByPath).
-  return pathIsStorageQuarantine(String(rec.dirPath || ""));
+  // are not loaded into dirByPath) -- unless that folder is checked out, which
+  // makes what is inside it ordinary for the session.
+  const dirPath = String(rec.dirPath || "");
+  if (hiddenFolderIsCheckedOut(dirPath)) return false;
+  return pathIsStorageQuarantine(dirPath);
 }
 
 function makeSelectedItemQuarantineAction(label, kind, target) {
@@ -125,14 +128,12 @@ function selectedItemQuarantineActions(target) {
     if (!p) return [];
     if (pathIsTrashQuarantine(p))
       return [makeSelectedItemQuarantineAction("Remove from Trash", "trash", target)];
-    if (pathIsStorageQuarantine(p) || isStorageStubDirNode(target.node))
-      return [
-        makeSelectedItemQuarantineAction(
-          "Unhide",
-          "storage",
-          target,
-        ),
-      ];
+    if (pathIsStorageQuarantine(p) || isStorageStubDirNode(target.node)) {
+      const actions = [makeSelectedItemQuarantineAction("Unhide", "storage", target)];
+      if (!hiddenFolderIsCheckedOut(p))
+        actions.push(makeSelectedItemQuarantineAction("Check out", "checkout", target));
+      return actions;
+    }
     return [];
   }
 
@@ -196,6 +197,13 @@ function selectedItemQuarantineActions(target) {
         target,
       ),
     );
+  if (
+    anyStorage &&
+    !anyTrash &&
+    !recs.length &&
+    paths.some((p) => !hiddenFolderIsCheckedOut(p))
+  )
+    actions.push(makeSelectedItemQuarantineAction("Check out", "checkout", target));
   return actions;
 }
 
@@ -248,7 +256,9 @@ function buildSelectedItemQuarantineButton(quarantine) {
       if (p) paths.add(p);
     }
     if (paths.size) {
-      setStorageStateForFolderPaths(Array.from(paths), false);
+      if (quarantine.kind === "checkout")
+        checkOutHiddenFolders(Array.from(paths)).catch(() => {});
+      else setStorageStateForFolderPaths(Array.from(paths), false);
       if (target.kind === "bulk") finalizeBulkSelectionAction();
     }
   }, null, true);
@@ -721,6 +731,7 @@ const SELECT_MENU_ITEM_ICON_KEYS = Object.freeze({
   "Empty Trash": "selectTrash",
   "Remove from Trash": "selectTrashOff",
   "Unhide": "hidden",
+  "Check out": "folder",
 });
 
 function selectMenuItemIconKey(label, item) {

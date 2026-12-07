@@ -276,7 +276,8 @@ function getUnfilteredMembershipDirsForTagEntry(entry) {
     const tag = normalizeTag(entry.tag || "");
     return tag ? tagMemberDirNodes(tag) : [];
   }
-  if (entry.special === "storage") return getAllStorageDirNodes();
+  if (entry.special === "storage")
+    return getAllStorageDirNodes(normalizeTagAlbumScopePath(entry.originPath || ""));
   const originPath = normalizeTagAlbumScopePath(entry.originPath || "");
   const baseNode = WS.dirByPath.get(originPath) || WS.root;
   if (!baseNode) return [];

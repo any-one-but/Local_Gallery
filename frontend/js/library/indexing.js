@@ -12,20 +12,25 @@ function isDirHidden(dirNode) {
   return metaHasHidden(dirNode.path || "");
 }
 
+// A hidden folder that is checked out (library/storage.js) is still hidden
+// itself, but no longer hides what is inside it.
 function isDirOrAncestorHidden(dirNode) {
   const visitedPaths = new Set();
+  const selfPath = normalizeDirPathValue(dirNode && dirNode.path);
+  const hides = (path) =>
+    metaHasHidden(path) &&
+    (path === selfPath || !hiddenFolderIsCheckedOut(path));
   let cur = dirNode;
   while (cur) {
     const path = normalizeDirPathValue(cur.path || "");
     if (path) visitedPaths.add(path);
-    if (metaHasHidden(path)) return true;
+    if (hides(path)) return true;
     cur = cur.parent;
   }
-  const path = normalizeDirPathValue(dirNode && dirNode.path);
-  const parts = path.split("/").filter(Boolean);
+  const parts = selfPath.split("/").filter(Boolean);
   for (let i = parts.length - 1; i > 0; i--) {
     const ancestorPath = parts.slice(0, i).join("/");
-    if (!visitedPaths.has(ancestorPath) && metaHasHidden(ancestorPath))
+    if (!visitedPaths.has(ancestorPath) && hides(ancestorPath))
       return true;
   }
   return false;

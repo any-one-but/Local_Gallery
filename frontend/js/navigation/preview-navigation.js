@@ -97,7 +97,7 @@ async function navigateToDirectory(node) {
   if (!node) return;
   FAST_NAV.mark();
   if (isStorageStubDirNode(node)) {
-    showStatusMessage(STORED_FOLDER_OPEN_MESSAGE);
+    refuseOrCheckOutHiddenFolder(node);
     return;
   }
   if (WS.catalog && WS.catalog.enabled && node.loadState !== "loaded") {
@@ -204,9 +204,9 @@ function navigateFromPreviewFolderCard(node) {
     showStatusMessage("This item is missing from the current ALT.");
     return;
   }
-  // Hidden, by its own mark or a hidden Tag: shown in place, never opened.
-  if (isDirHidden(node)) {
-    showStatusMessage(STORED_FOLDER_OPEN_MESSAGE);
+  // Hidden: shown in place, opened only once checked out.
+  if (hiddenFolderBlocksOpen(node)) {
+    refuseOrCheckOutHiddenFolder(node);
     return;
   }
   navigateToDirectory(node).catch((error) => {

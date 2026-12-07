@@ -54,8 +54,8 @@ function getTagFolderEntriesForDir(dirNode, opts = null) {
         originPath,
       }
     : null;
-  if (dirNode === WS.root && showStorageFolderEnabled()) {
-    const hidden = getAllStorageDirNodes();
+  if (showStorageFolderEnabled() && !isStorageStubDirNode(dirNode)) {
+    const hidden = getAllStorageDirNodes(originPath);
     if (hidden.length)
       entries.push({
         kind: "tag",
@@ -300,7 +300,7 @@ function getDirsForTagFolderView() {
     return setCached(
       sortDirsForTagEntryContainer(
         sortDirCollectionForDisplay(
-          getAllStorageDirNodes(),
+          getAllStorageDirNodes(basePath),
           `tag-folder-storage:${basePath}`,
         ),
         entry,
@@ -347,7 +347,7 @@ function getDirsForTagViewFrame(frame) {
     };
     return sortDirsForTagEntryContainer(
       sortDirCollectionForDisplay(
-        getAllStorageDirNodes(),
+        getAllStorageDirNodes(basePath),
         `tag-frame-storage:${basePath}`,
       ),
       entry,
@@ -389,7 +389,7 @@ function getDirsForTagEntry(entry) {
     return remember(
       sortDirsForTagEntryContainer(
         sortDirCollectionForDisplay(
-          getAllStorageDirNodes(),
+          getAllStorageDirNodes(originPath),
           `tag-entry-storage:${originPath}`,
         ),
         entry,

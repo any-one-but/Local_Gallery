@@ -776,6 +776,9 @@ function computeDirectorySearchResults() {
   const canIncludeNode = (node) => {
     if (!node) return false;
     if (skipHidden && isDirOrAncestorHidden(node)) return false;
+    // A hidden folder that isn't loaded counts nothing but still shows up
+    // while hidden items are shown.
+    if (isStorageStubDirNode(node)) return !skipHidden;
     if (getCount(node) <= 0) return false;
     return true;
   };

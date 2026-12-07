@@ -260,6 +260,8 @@ function collectStorageTaggedFolderPathsFromTagsLog(log) {
     const tags = item && Array.isArray(item.tags) ? normalizeTagList(item.tags) : [];
     if (!normalizedPath || isPathInsideInternalTrash(normalizedPath)) continue;
     if (!tags.includes(STORAGE_TAG)) continue;
+    // Checked out for this session: loaded like any folder.
+    if (hiddenFolderIsCheckedOut(normalizedPath)) continue;
     out.add(normalizedPath);
   }
   return out;

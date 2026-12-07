@@ -129,7 +129,7 @@ Only folders go in the root, only folders go in Models, and only files go in
 Sets. The tree is exactly that deep and no deeper. In code, a Model is a node
 whose `parent === WS.root`, and a Set is a node whose `parent.parent ===
 WS.root`. Use these names in labels, messages and docs ("Jump to random set in
-root", not "sibling folder"). Tags, Favorites, Hidden, Storage
+root", not "sibling folder"). Tags, Favorites, Hidden
 and Trash are views over this tree, not extra levels of it.
 
 ## Architecture
@@ -377,7 +377,7 @@ which list to build.
   unless the option already rebuilt it, tracked by
   `APP_MENU_REBUILD_GENERATION`), which is what keeps every ●/○ toggle live.
 
-**Utility containers** -- Trash, Storage, Untagged, All tags, All Models,
+**Utility containers** -- Trash, Hidden (only while hidden items are revealed too), Untagged, All tags, All Models,
 All Sets, Certified fresh, Tag storage and each Model's media views -- are shown and hidden together by one switch: `showUtilityContainers`
 (on by default), the `Utility containers` toggle in Basics and the one bindable
 `toggleUtilityContainers` action (`u` by default). The six per-container
@@ -793,9 +793,47 @@ Two things make the rest work without a second implementation of the menu:
 Storage and Trash are dropped at every level whatever their visibility toggles
 say (`appMenuJumpTargetIsExcluded`), so nothing quarantined is reachable here.
 
-### Storage cards (the one thing loaded for a stored folder)
+### Hidden folders
 
-A folder in Storage is left out of every scan, so its card is a stub (`makeStorageStubDirNode`) with no records.
+Hidden is a state of a **folder only**, never of a file or a Tag
+(`TAGS_CAN_BE_HIDDEN = false` in `tags/container-settings.js`; old hidden-Tag
+entries in `hiddenTagByKey` are kept on disk and ignored). It replaced both the
+old Hidden and Storage (2026-12); the code still says "storage"/"stored" for
+it. The mark is the folder's own `STORAGE_TAG`; an old `HIDDEN_TAG` mark is
+converted once on load (`convertLegacyHiddenFolders`, `HIDDEN_FOLDERS_VERSION`,
+after backing the tags doc up to `tags.before-hidden-merge.log.json`). Only a
+folder's own mark hides it; `setStorageStateForFolderPaths` is the one writer.
+
+- **It keeps its place.** A hidden folder is left out of the scan
+  (`collectStorageTaggedFolderPathsFromTagsLog`) and listed where it lives as
+  a stub (`storedStubChildDirsForNode`), filtered like any hidden item: `h`
+  shows it with the eye icon. Only folders really on disk get a stub
+  (`HIDDEN_FOLDERS_ON_DISK`, noted by the scan), so leftover records of deleted
+  folders never show.
+- **Its picture is the one it had.** Hiding remembers the card's lead file in
+  `storedThumbByPath` (saved in the tags doc); see "Hidden cards" below.
+- **It can't be opened, but can be checked out.** Opening one says
+  "<name> is Hidden. Unhide it to open it, or open it again to check it out
+  for this session." Opening it again within 5 s (`HIDDEN_OPEN_OFFER_MS`), or
+  the select menu's **Check out** row, checks it out (`checkOutHiddenFolders`):
+  it stays hidden but loads and opens until the app quits
+  (`CHECKED_OUT_HIDDEN_FOLDERS`, kept in `sessionStorage` so a reload keeps
+  it). A checked-out folder no longer hides what is inside it
+  (`isDirOrAncestorHidden`). Every open path goes through
+  `hiddenFolderBlocksOpen` / `refuseOrCheckOutHiddenFolder`. Hiding or
+  unhiding ends a check-out.
+- **The Hidden utility container** (special `"storage"`, label
+  `STORAGE_UI_LABEL`) works like Untagged: each folder gets one holding the
+  hidden folders directly inside it (`getAllStorageDirNodes(scopePath)`), so
+  hidden Models sit in the root's and hidden Sets in their Model's. It shows
+  only while utility containers and hidden items are both revealed
+  (`showStorageFolderEnabled`).
+- **Search** finds hidden folders, stubs included, while hidden items are
+  shown (`computeDirectorySearchResults`).
+
+### Hidden cards (the one thing loaded for a hidden folder)
+
+A hidden folder is left out of every scan, so its card is a stub (`makeStorageStubDirNode`) with no records.
 The one thing loaded for it is **a picture**, so you can see what it is:
 `mountStorageStubThumb` asks `storageStubThumb(path)`, which finds the
 folder's pinned thumbnail (`dirThumbPresets` or `pendingDirThumbPresets`;

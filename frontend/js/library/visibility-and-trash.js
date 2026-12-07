@@ -55,8 +55,8 @@ function showTrashFolderEnabled() {
   return showUtilityContainersEnabled();
 }
 
-// The Hidden utility container (special "storage"): every hidden folder in the
-// library, in one place. Shown only while utility containers and hidden items
+// The Hidden utility container (special "storage"): a folder's hidden folders,
+// in one place, the way Untagged gathers its untagged ones. Shown only while utility containers and hidden items
 // are both revealed.
 function showStorageFolderEnabled() {
   return showUtilityContainersEnabled() && showHiddenFolderEnabled();

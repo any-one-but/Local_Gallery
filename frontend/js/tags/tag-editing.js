@@ -1215,6 +1215,7 @@ async function setStorageStateForFolderPaths(paths, enable) {
     const next = enable ? [STORAGE_TAG].concat(rest) : rest;
     if (enable) rememberStoredFolderThumb(path);
     else WS.meta.storedThumbByPath.delete(path);
+    forgetHiddenFolderCheckOut(path);
     if (metaSetTagsForPath(path, next)) changedCount++;
   }
   if (!changedCount) {
