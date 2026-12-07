@@ -234,42 +234,6 @@ function applyCapturedPreviewStateAfterRebuild(previewState) {
   return false;
 }
 
-// Snapshot everything a same-root workspace rebuild (storage toggle, add
-// content, refresh via a file list) must restore so it does not dump the user
-// back at the root's first item: the authoritative directory + selection + view
-// flags and the exact previewed location. Captured before the tree is torn
-// down; the previewed location is re-applied with
-// applyCapturedPreviewStateAfterRebuild().
-function captureSameRootRebuildState() {
-  const state = snapshotRefreshState();
-  state.previewState = capturePreviewRestoreState();
-  return state;
-}
-
-// Re-apply the directory + selection + previewed location captured by
-// captureSameRootRebuildState() after the tree has been rebuilt. The preview is
-// restored verbatim when its target still exists; only when it is gone (e.g. the
-// previewed folder is the one just sent to storage) do we derive it from the
-// restored selection.
-function applySameRootRebuildLocation(preservedState) {
-  restoreRefreshViewState(preservedState.view);
-  WS.nav.dirNode = WS.dirByPath.get(preservedState.dirPath || "") || WS.root;
-  syncActivePaneWithLayout();
-  syncBulkSelectionForCurrentDir();
-  syncFavoritesUi();
-  syncTagUiForCurrentDir();
-  if (WS.view.dirSearchPinned || String(WS.view.dirSearchQuery || "").trim()) {
-    computeDirectorySearchResults();
-  }
-  rebuildDirectoriesEntries();
-  primeTagDerivedCachesForDir(WS.root);
-  const restoredIdx = restoreRefreshSelection(preservedState.entryKey);
-  WS.nav.selectedIndex = findNearestSelectableIndex(restoredIdx, 1);
-  if (!applyCapturedPreviewStateAfterRebuild(preservedState.previewState)) {
-    syncPreviewToSelection({ force: true });
-  }
-}
-
 function cloneViewerCloseRestoreState(state) {
   if (!state || typeof state !== "object") return null;
   return {

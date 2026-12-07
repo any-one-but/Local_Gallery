@@ -980,7 +980,6 @@ async function renameFolderDirNode(dirNode, nextName) {
 
     try {
       if (WS.meta.storageMode === "fs") await metaSaveFsNow();
-      else metaSaveLocalNow();
     } catch {}
     const entryKey = state?.entryKey || null;
     if (entryKey && entryKey.kind === "dir") {
@@ -1016,52 +1015,3 @@ if (refreshBtn)
       await refreshWorkspaceFromRootHandle();
     } catch {}
   });
-
-async function chooseRootDirectoryFromMenu() {
-  // In the managed single-folder model, "Choose Root" now reveals the app's
-  // Local Gallery media folder in Finder/Explorer.
-  try {
-    const mediaPath = String((await lgInvoke("get_media_root")) || window.__lg.rootPath || "");
-    if (mediaPath) {
-      try {
-        await window.__lg.revealPath(mediaPath);
-        return;
-      } catch (e) {
-        console.warn(e);
-      }
-      showStatusMessage("Media folder: " + mediaPath);
-      return;
-    }
-    if (openWritableInput) {
-      openWritableInput.value = "";
-      openWritableInput.click();
-      return;
-    }
-    showStatusMessage("Couldn't find where the library folder is.");
-  } catch (err) {
-    console.error("Reveal media folder failed.", err);
-    showStatusMessage("Couldn't show the library folder in Finder.");
-  }
-}
-
-[openWritableBtn, keybindsOpenWritableBtn, calendarOpenWritableBtn]
-  .filter(Boolean)
-  .forEach((btn) => {
-    btn.addEventListener("click", chooseRootDirectoryFromMenu);
-  });
-
-// The folder input is the last-resort picker.
-if (openWritableInput) {
-  openWritableInput.addEventListener("change", async () => {
-    const files = openWritableInput.files;
-    if (!files || !files.length) return;
-    try {
-      await buildWorkspaceFromFileList(files);
-    } catch (err) {
-      console.error("Load folder from file list failed.", err);
-      showStatusMessage("Couldn't open that folder. Refresh the app (Tab menu, last row) and try again.");
-    } finally {
-      openWritableInput.value = "";
-    }
-  });
-}

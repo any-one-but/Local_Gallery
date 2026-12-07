@@ -90,7 +90,6 @@ async function renameSingleFile(rec, nextName) {
     ]);
     try {
       if (WS.meta.storageMode === "fs") await metaSaveFsNow();
-      else metaSaveLocalNow();
     } catch {}
     refreshCurrentViewAfterCatalogMutation();
 

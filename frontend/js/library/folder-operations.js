@@ -86,7 +86,6 @@ async function moveDirectoryOnDiskToParent(oldPath, destParentPath, newName) {
 
 async function persistDirtyMetadataNow() {
   if (WS.meta.storageMode === "fs") await metaSaveFsNow();
-  else metaSaveLocalNow();
 }
 
 async function moveFolderPathsToTrash(paths) {

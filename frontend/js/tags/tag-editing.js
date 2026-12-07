@@ -1182,11 +1182,6 @@ async function rebuildWorkspaceAfterStorageStateChange() {
     await buildWorkspaceFromDirectoryHandle(WS.meta.fsRootHandle);
     return true;
   }
-  if (Array.isArray(LAST_LOADED_FILE_LIST) && LAST_LOADED_FILE_LIST.length) {
-    return await buildWorkspaceFromFileList(LAST_LOADED_FILE_LIST, {
-      preserveView: true,
-    });
-  }
   showStatusMessage("Refresh the app (Tab menu, last row) to see the change.");
   return false;
 }

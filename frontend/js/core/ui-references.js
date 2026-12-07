@@ -11,18 +11,14 @@ const $ = (id) => document.getElementById(id);
 
 // Title Pane
 const refreshBtn = $("refreshBtn");
-const openWritableBtn = $("openWritableBtn");
-const openWritableInput = $("openWritableInput");
 const titleLabel = $("titleLabel");
 const titleInfo = $("titleInfo");
 
 // Menu Overlay
 
 
-const keybindsOpenWritableBtn = $("keybindsOpenWritableBtn");
 const keybindHelpOverlayEl = $("keybindHelpOverlay");
 const keybindHelpCloseBtn = $("keybindHelpCloseBtn");
-const calendarOpenWritableBtn = $("calendarOpenWritableBtn");
 
 let keybindHelpPreviousFocusEl = null;
 

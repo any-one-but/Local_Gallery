@@ -121,76 +121,6 @@ function metaParseText(text) {
   }
 }
 
-function metaLocalKeysForStorageKey(storageKey) {
-  const k = String(storageKey || "");
-  if (!k) return null;
-  const docs = {};
-  for (let i = 0; i < META_ALL_DOC_IDS.length; i++) {
-    const docId = META_ALL_DOC_IDS[i];
-    const prefix = META_LOCAL_KEY_PREFIXES[docId];
-    if (!prefix) continue;
-    docs[docId] = `${prefix}::${k}`;
-  }
-  return {
-    docs,
-    legacy: {
-      scores: `LocalGalleryScores::${k}`,
-      tags: `LocalGalleryTags::${k}`,
-      options: `LocalGalleryPreferences::${k}`,
-      keybinds: `LocalGalleryKeyboard::${k}`,
-      combined: `LocalGalleryVotes::${k}`,
-    },
-  };
-}
-
-function metaLocalKeys() {
-  return metaLocalKeysForStorageKey(WS.meta.storageKey || "");
-}
-
-function metaLoadLocalDoc(key) {
-  if (!key) return null;
-  try {
-    const txt = localStorage.getItem(key);
-    return metaParseText(txt);
-  } catch {
-    return null;
-  }
-}
-
-function metaSaveLocalDoc(key, obj) {
-  if (!key) return;
-  try {
-    localStorage.setItem(key, JSON.stringify(obj));
-  } catch {}
-}
-
-function metaClearLegacyLocalDocs(keys) {
-  const legacy = keys && keys.legacy;
-  if (!legacy) return;
-  const doomed = [legacy.combined, legacy.scores, legacy.tags, legacy.options];
-  for (let i = 0; i < doomed.length; i++) {
-    const key = doomed[i];
-    if (!key) continue;
-    try {
-      localStorage.removeItem(key);
-    } catch {}
-  }
-}
-
-function metaSaveLocalNow(docIds = null) {
-  const keys = metaLocalKeys();
-  if (!keys) return;
-  const ids = metaNormalizeDocIdsToSave(docIds);
-  for (let i = 0; i < ids.length; i++) {
-    const docId = ids[i];
-    const key = keys.docs && keys.docs[docId];
-    const obj = metaDocObjectForId(docId);
-    if (!key || !obj) continue;
-    metaSaveLocalDoc(key, obj);
-  }
-  metaClearSavedDocIds(ids);
-}
-
 function normalizeWorkspaceRelPath(path) {
   const raw = String(path || "")
     .replace(/\\/g, "/")
@@ -222,22 +152,14 @@ async function metaEnsureFsHandles(rootHandle) {
       if (!fileName) continue;
       docHandles[docId] = await sys.getFileHandle(fileName, { create: true });
     }
+    // Files from early versions, read once to bring their contents over when
+    // the current ones are empty; never made where they are not.
+    const existing = (name) => sys.getFileHandle(name).catch(() => null);
     const legacyHandles = {
-      scores: await sys.getFileHandle("folder-scores.log.json", {
-        create: true,
-      }),
-      tags: await sys.getFileHandle("folder-tags.log.json", { create: true }),
-      options: await sys.getFileHandle("preferences.log.json", {
-        create: true,
-      }),
-      keybinds:
-        docHandles[META_DOC_IDS.keybinds] ||
-        (await sys.getFileHandle("keyboard-configuration.log.json", {
-          create: true,
-        })),
-      combined: await sys.getFileHandle("folder-votes.log.json", {
-        create: true,
-      }),
+      scores: await existing("folder-scores.log.json"),
+      tags: await existing("folder-tags.log.json"),
+      options: await existing("preferences.log.json"),
+      combined: await existing("folder-votes.log.json"),
     };
     WS.meta.fsRootHandle = rootHandle;
     WS.meta.fsSysDirHandle = sys;
@@ -325,7 +247,6 @@ function metaScheduleSave(...docIds) {
     const ids = metaNormalizeDocIdsToSave();
     if (!ids.length) return;
     if (WS.meta.storageMode === "fs") await metaSaveFsNow(ids);
-    else metaSaveLocalNow(ids);
   }, 500);
 }
 
@@ -338,5 +259,4 @@ async function flushPendingMetadataSaveNow(docIds = null) {
   const ids = metaNormalizeDocIdsToSave(docIds);
   if (!ids.length) return;
   if (WS.meta.storageMode === "fs") await metaSaveFsNow(ids);
-  else metaSaveLocalNow(ids);
 }

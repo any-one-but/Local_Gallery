@@ -70,7 +70,7 @@ const WS = {
     dirFingerprints: new Map(),
     dirFingerprintMemory: new Map(),
     dirSortMode: "score",
-    storageMode: "local",
+    storageMode: "none",
     storageKey: "",
     fsRootHandle: null,
     fsSysDirHandle: null,
@@ -369,7 +369,7 @@ function resetWorkspace() {
   WS.meta.dirFingerprints.clear();
   WS.meta.dirFingerprintMemory.clear();
   WS.meta.dirSortMode = "score";
-  WS.meta.storageMode = "local";
+  WS.meta.storageMode = "none";
   WS.meta.storageKey = "";
   WS.meta.fsRootHandle = null;
   WS.meta.fsSysDirHandle = null;

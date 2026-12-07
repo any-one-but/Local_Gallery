@@ -1,98 +1,11 @@
 /* Loading metadata
-   Loading a library's metadata, building a workspace from a file list and
-   finding stored folders. */
+   Loading a library's metadata and finding stored folders. */
 
-function metaInitForCurrentWorkspace(opts = null) {
-  const options = opts && typeof opts === "object" ? opts : {};
-  const loadHeavyLogs = options.loadHeavyLogs !== false;
+// When the library's data folder cannot be opened: start from nothing saved,
+// and keep nothing (workspace-build.js says so on screen).
+function metaInitForCurrentWorkspace() {
   metaComputeFingerprints();
   const dirtyDocs = new Set();
-
-  if (WS.meta.storageMode === "local") {
-    const keys = metaLocalKeys();
-    if (keys) {
-      const loadOrder = [
-        META_DOC_IDS.appearancePresets,
-        META_DOC_IDS.prefGeneral,
-        META_DOC_IDS.prefAppearance,
-        META_DOC_IDS.prefPlayback,
-        META_DOC_IDS.prefThumbnails,
-        META_DOC_IDS.prefFilenames,
-        META_DOC_IDS.prefControls,
-        META_DOC_IDS.scores,
-        META_DOC_IDS.scoreHistory,
-        META_DOC_IDS.dailyJournals,
-        META_DOC_IDS.tags,
-        META_DOC_IDS.tagAlbums,
-        META_DOC_IDS.trash,
-        META_DOC_IDS.thumbnails,
-        META_DOC_IDS.aspectRatios,
-        META_DOC_IDS.appearanceAssignments,
-        META_DOC_IDS.keybinds,
-      ];
-      const splitDocs = [];
-      for (let i = 0; i < loadOrder.length; i++) {
-        const docId = loadOrder[i];
-        if (!loadHeavyLogs && docId === META_DOC_IDS.aspectRatios) continue;
-        if (!metadataDocEnabled(docId)) continue;
-        const log = metaLoadLocalDoc(keys.docs && keys.docs[docId]);
-        if (!log) continue;
-        splitDocs.push([docId, log]);
-      }
-      for (const docId of convertLoadedTagDocsSync(splitDocs, (originals) =>
-        backupTagDocsToLocal(keys, originals),
-      ))
-        dirtyDocs.add(docId);
-
-      if (splitDocs.length) {
-        for (let i = 0; i < splitDocs.length; i++) {
-          metaApplyDocLogById(splitDocs[i][0], splitDocs[i][1]);
-        }
-        const legacyDisabledPaths = new Set();
-        const legacyCombinedLog = metaLoadLocalDoc(keys.legacy.combined);
-        const legacyTagsLog = metaLoadLocalDoc(keys.legacy.tags);
-        for (const path of collectLegacyProcessingDisabledPathsFromLog(
-          legacyCombinedLog,
-        ))
-          legacyDisabledPaths.add(path);
-        for (const path of collectLegacyProcessingDisabledPathsFromLog(
-          legacyTagsLog,
-        ))
-          legacyDisabledPaths.add(path);
-        if (cleanupLegacyProcessingDisabledMetadata(legacyDisabledPaths)) {
-          dirtyDocs.add(META_DOC_IDS.tags);
-          dirtyDocs.add(META_DOC_IDS.appearanceAssignments);
-        }
-        metaClearLegacyLocalDocs(keys);
-      } else {
-        const legacyCombinedLog = metaLoadLocalDoc(keys.legacy.combined);
-        const legacyScoresLog = metaLoadLocalDoc(keys.legacy.scores);
-        const legacyTagsLog = metaLoadLocalDoc(keys.legacy.tags);
-        const legacyOptionsLog = metaLoadLocalDoc(keys.legacy.options);
-
-        if (legacyCombinedLog) {
-          metaApplyFromLog(legacyCombinedLog);
-          for (let i = 0; i < META_ALL_DOC_IDS.length; i++)
-            dirtyDocs.add(META_ALL_DOC_IDS[i]);
-        }
-        if (legacyScoresLog) {
-          metaApplyScoresLog(legacyScoresLog);
-          for (let i = 0; i < META_ALL_DOC_IDS.length; i++)
-            dirtyDocs.add(META_ALL_DOC_IDS[i]);
-        }
-        if (legacyTagsLog) {
-          metaApplyTagsLog(legacyTagsLog);
-          for (let i = 0; i < META_ALL_DOC_IDS.length; i++)
-            dirtyDocs.add(META_ALL_DOC_IDS[i]);
-        }
-        if (legacyOptionsLog) {
-          metaApplyOptionsLog(legacyOptionsLog);
-          for (let i = 0; i < META_ALL_DOC_IDS.length; i++)
-            dirtyDocs.add(META_ALL_DOC_IDS[i]);
-        }
-      }
-    }
-  }
 
   if (cleanupLegacyProcessingDisabledMetadata()) {
     dirtyDocs.add(META_DOC_IDS.tags);
@@ -303,37 +216,3 @@ async function preloadStoragePathsForRootHandle(rootHandle) {
   const log = await metaLoadFsDoc(tagsHandle);
   return collectStorageTaggedFolderPathsFromTagsLog(log);
 }
-
-function computeWorkspaceSeedForFileList(fileList) {
-  const files = Array.from(fileList || []).filter(Boolean);
-  const keys = [];
-  for (let i = 0; i < files.length; i++) {
-    const f = files[i];
-    const rawRelPath = String(f.webkitRelativePath || f.name || "");
-    const relParts = rawRelPath.split("/").filter(Boolean);
-    if (!relParts.length) continue;
-    const relPath =
-      relParts.length > 1 ? relParts.slice(1).join("/") : relParts[0];
-    if (!relPath) continue;
-    const parts = relPath.split("/").filter(Boolean);
-    if (!parts.length) continue;
-    if (parts[0] === ".local-gallery") continue; // in-library metadata/cache dir
-    if (parts[0] === INTERNAL_MUSIC_DIR_NAME) continue; // music player folder
-    const filename = parts[parts.length - 1];
-    if (!isImageName(filename) && !isVideoName(filename) && !isMarkdownName(filename)) continue;
-    keys.push(fileKey(f, relPath));
-  }
-  keys.sort();
-  let seed = "";
-  for (let i = 0; i < keys.length; i++) seed += keys[i] + "||";
-  return hash32(seed) >>> 0;
-}
-
-function preloadStoragePathsForFileList(fileList) {
-  const storageKey = String(computeWorkspaceSeedForFileList(fileList) >>> 0);
-  const keys = metaLocalKeysForStorageKey(storageKey);
-  if (!keys || !keys.docs) return new Set();
-  const log = metaLoadLocalDoc(keys.docs[META_DOC_IDS.tags]);
-  return collectStorageTaggedFolderPathsFromTagsLog(log);
-}
-

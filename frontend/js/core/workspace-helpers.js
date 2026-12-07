@@ -168,29 +168,6 @@ function ensureDirPath(path) {
   return cur;
 }
 
-function normalizeRootIfSingleDir() {
-  const rootDirs = WS.root.childrenDirs;
-  const rootFiles = WS.root.childrenFiles;
-  if (rootDirs.some((dirNode) => isInternalTrashDirNode(dirNode))) return;
-  if (rootDirs.length === 1 && rootFiles.length === 0) {
-    const actual = rootDirs[0];
-    actual.parent = null;
-    actual.path = "";
-    WS.root = actual;
-
-    WS.dirByPath.clear();
-    WS.dirByPath.set("", WS.root);
-    (function reindex(node, basePath) {
-      node.path = basePath;
-      for (const d of node.childrenDirs) {
-        const p = basePath ? basePath + "/" + d.name : d.name;
-        WS.dirByPath.set(p, d);
-        reindex(d, p);
-      }
-    })(WS.root, "");
-  }
-}
-
 function hash32(str) {
   let h = 2166136261 >>> 0;
   const s = String(str || "");

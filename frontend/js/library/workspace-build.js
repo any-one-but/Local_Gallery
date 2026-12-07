@@ -28,7 +28,6 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
       updateBlockingLoaderOverlay("Preparing workspace...", "Resetting previous gallery state...");
       await waitForBusyOverlayPaint();
     }
-    LAST_LOADED_FILE_LIST = [];
     resetWorkspace();
     clearWorkspaceEmptyState();
 
@@ -185,9 +184,14 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
     }
     try {
       if (!ok) {
-        WS.meta.storageMode = "local";
+        WS.meta.storageMode = "none";
         WS.meta.storageKey = String(computeWorkspaceSeed() >>> 0);
-        metaInitForCurrentWorkspace({ loadHeavyLogs: true });
+        metaInitForCurrentWorkspace();
+        showStatusMessage(
+          "Local Gallery can't open this library's data folder (.local-gallery), so tags, scores and settings won't be saved. Check the folder isn't locked, then refresh the app (Tab menu, last row).",
+          "",
+          { force: true },
+        );
       } else {
         WS.meta.storageKey = String(computeWorkspaceSeed() >>> 0);
         await metaInitForCurrentWorkspaceFs({
@@ -311,148 +315,4 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
     // thumbnails start loading on startup without needing a navigation nudge.
     scheduleInitialThumbnailPrime();
   }
-}
-
-async function buildWorkspaceFromFileList(fileList, opts = null) {
-  const files = Array.from(fileList || []).filter(Boolean);
-  if (!files.length) return false;
-  const workspaceStorageKey = String(computeWorkspaceSeedForFileList(files) >>> 0);
-  const storedPaths = preloadStoragePathsForFileList(files);
-  // A same-root rebuild (e.g. the non-fs storage toggle fallback) must preserve
-  // the location instead of teleporting to the root's first item.
-  const preserveView = !!(opts && opts.preserveView && WS.root);
-  const preservedState = preserveView ? captureSameRootRebuildState() : null;
-  LAST_LOADED_FILE_LIST = files.slice();
-
-  resetWorkspace();
-  clearWorkspaceEmptyState();
-
-  let rootName = "root";
-  for (let i = 0; i < files.length; i++) {
-    const rel = String(files[i]?.webkitRelativePath || "");
-    const parts = rel.split("/").filter(Boolean);
-    if (parts.length > 1) {
-      rootName = parts[0];
-      break;
-    }
-  }
-
-  WS.root = makeDirNode(rootName, null);
-  WS.root.path = "";
-  WS.dirByPath.set("", WS.root);
-  applyMediaFilterFromOptions();
-
-  for (let i = 0; i < files.length; i++) {
-    const f = files[i];
-    if (!f) continue;
-    const rawRelPath = String(f.webkitRelativePath || f.name || "");
-    const relParts = rawRelPath.split("/").filter(Boolean);
-    if (!relParts.length) continue;
-    const relPath =
-      relParts.length > 1 ? relParts.slice(1).join("/") : relParts[0];
-    if (!relPath) continue;
-    if (pathIsWithinStoredFolder(relPath, storedPaths)) {
-      for (const hiddenPath of storedPaths) {
-        const prefix = normalizeDirPathValue(hiddenPath);
-        if (prefix && relPath.startsWith(prefix + "/"))
-          noteHiddenFolderOnDisk(prefix);
-      }
-      continue;
-    }
-
-    const parts = relPath.split("/").filter(Boolean);
-    if (!parts.length) continue;
-    if (parts[0] === ".local-gallery") continue; // in-library metadata/cache dir
-    if (parts[0] === INTERNAL_MUSIC_DIR_NAME) continue; // music player folder
-
-    const filename = parts[parts.length - 1];
-    const dirPath = parts.slice(0, -1).join("/");
-    const isImg = isImageName(filename);
-    const isVid = isVideoName(filename);
-    if (!isImg && !isVid && !isMarkdownName(filename)) continue;
-
-    const id = fileKey(f, relPath);
-    if (WS.fileById.has(id)) continue;
-
-    const extDot = filename.lastIndexOf(".");
-    const ext = extDot >= 0 ? filename.slice(extDot).toLowerCase() : "";
-
-    const rec = {
-      id,
-      file: f,
-      name: filename,
-      relPath,
-      dirPath,
-      ext,
-      type: fileTypeForName(filename),
-      size: f.size,
-      lastModified: f.lastModified,
-      url: null,
-      thumbUrl: null,
-      videoThumbUrl: null,
-      indices: null,
-      thumbMode: null,
-      videoThumbMode: null,
-      nativePath: "",
-      aspectRatio: null,
-      aspectRatioBucket: "",
-    };
-
-    rec.nativePath = getNativePathForFile(f);
-    WS.fileById.set(id, rec);
-    const dirNode = ensureDirPath(dirPath);
-    dirNode.childrenFiles.push(id);
-  }
-
-  normalizeRootIfSingleDir();
-
-  WS.view.randomSeed = computeWorkspaceSeed();
-  WS.view.randomFolderCache = new Map();
-
-  WS.meta.storageMode = "local";
-  WS.meta.storageKey = workspaceStorageKey;
-  WS.meta.fsRootHandle = null;
-  WS.meta.fsSysDirHandle = null;
-  WS.meta.fsDocHandles = Object.create(null);
-  WS.meta.fsLegacyDocHandles = Object.create(null);
-  metaInitForCurrentWorkspace();
-
-  await finalizeAspectRatiosAndStorageForLoadedWorkspace();
-  finalizeFolderAltsForWorkspace();
-  rebuildDirectoryDerivedIndex();
-
-  if (preservedState) {
-    applySameRootRebuildLocation(preservedState);
-  } else {
-    WS.nav.dirNode = WS.root;
-    WS.view.aboveRootView = false;
-    syncActivePaneWithLayout();
-    syncBulkSelectionForCurrentDir();
-    syncFavoritesUi();
-    syncTagUiForCurrentDir();
-    rebuildDirectoriesEntries();
-    primeTagDerivedCachesForDir(WS.root);
-    WS.nav.selectedIndex = 0;
-    WS.nav.selectedIndex = findNearestSelectableIndex(WS.nav.selectedIndex, 1);
-    syncPreviewToSelection();
-  }
-  primeDirectoryNavManifests(WS.root);
-  syncPinnedHotNavigationDirectories(WS.root);
-  applySessionResumeView();
-
-  await prepareNavigationSnapshot(
-    currentNavigationSnapshot(),
-    "Preparing directory view...",
-  );
-
-  renderDirectoriesPane();
-  renderPreviewPane(true);
-  syncButtons();
-  kickVideoThumbsForPreview();
-  kickImageThumbsForPreview();
-  scheduleWorkspaceNavigationWarm(WS.root, 1000);
-  syncMetaButtons();
-  initDirHistory();
-  showStatusMessage("The library opened, but changes can't be saved to it.");
-  return true;
 }

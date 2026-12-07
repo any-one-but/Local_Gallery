@@ -50,26 +50,6 @@ const META_DOC_ID_BY_FILE_NAME = (() => {
   return out;
 })();
 
-const META_LOCAL_KEY_PREFIXES = Object.freeze({
-  [META_DOC_IDS.scores]: "LocalGalleryScoresV2",
-  [META_DOC_IDS.scoreHistory]: "LocalGalleryScoreHistoryV2",
-  [META_DOC_IDS.dailyJournals]: "LocalGalleryDailyJournalsV1",
-  [META_DOC_IDS.tags]: "LocalGalleryTagsV2",
-  [META_DOC_IDS.tagAlbums]: "LocalGalleryTagAlbumsV2",
-  [META_DOC_IDS.trash]: "LocalGalleryTrashV1",
-  [META_DOC_IDS.thumbnails]: "LocalGalleryThumbnailsV2",
-  [META_DOC_IDS.aspectRatios]: "LocalGalleryAspectRatiosV1",
-  [META_DOC_IDS.appearancePresets]: "LocalGalleryAppearancePresetsV2",
-  [META_DOC_IDS.appearanceAssignments]: "LocalGalleryAppearanceAssignmentsV2",
-  [META_DOC_IDS.prefGeneral]: "LocalGalleryPreferencesGeneralV2",
-  [META_DOC_IDS.prefAppearance]: "LocalGalleryPreferencesAppearanceV2",
-  [META_DOC_IDS.prefPlayback]: "LocalGalleryPreferencesPlaybackV2",
-  [META_DOC_IDS.prefThumbnails]: "LocalGalleryPreferencesThumbnailsV2",
-  [META_DOC_IDS.prefFilenames]: "LocalGalleryPreferencesFilenamesV2",
-  [META_DOC_IDS.prefControls]: "LocalGalleryPreferencesControlsV2",
-  [META_DOC_IDS.keybinds]: "LocalGalleryKeyboard",
-});
-
 const META_ALL_DOC_IDS = Object.freeze([
   META_DOC_IDS.scores,
   META_DOC_IDS.scoreHistory,

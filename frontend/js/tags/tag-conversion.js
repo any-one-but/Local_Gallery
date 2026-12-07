@@ -496,53 +496,6 @@ async function convertLoadedTagDocs(splitDocs, backup = null) {
   return changed;
 }
 
-function convertLoadedTagDocsSync(splitDocs, backup = null) {
-  const list = Array.isArray(splitDocs) ? splitDocs : [];
-  const byId = new Map(list.map((pair) => [pair[0], pair[1]]));
-  if (
-    !legacyTagMetadataNeedsConversion(
-      byId.get(META_DOC_IDS.tags) || null,
-      byId.get(META_DOC_IDS.tagAlbums) || null,
-    )
-  )
-    return [];
-  if (typeof backup === "function") {
-    const saved = backup({
-      tags: byId.get(META_DOC_IDS.tags) || null,
-      tagAlbums: byId.get(META_DOC_IDS.tagAlbums) || null,
-    });
-    if (saved === false) {
-      console.error("Tag conversion skipped: the backup could not be written.");
-      return [];
-    }
-  }
-  const converted = convertLegacyTagMetadata({
-    tags: byId.get(META_DOC_IDS.tags) || null,
-    tagAlbums: byId.get(META_DOC_IDS.tagAlbums) || null,
-    trash: byId.get(META_DOC_IDS.trash) || null,
-    thumbnails: byId.get(META_DOC_IDS.thumbnails) || null,
-    prefGeneral: byId.get(META_DOC_IDS.prefGeneral) || null,
-    appearanceAssignments: byId.get(META_DOC_IDS.appearanceAssignments) || null,
-  });
-  if (converted.report && converted.report.skipped) return [];
-  const changed = [];
-  for (const [docId, doc] of [
-    [META_DOC_IDS.tags, converted.tags],
-    [META_DOC_IDS.tagAlbums, converted.tagAlbums],
-    [META_DOC_IDS.thumbnails, converted.thumbnails],
-    [META_DOC_IDS.prefGeneral, converted.prefGeneral],
-    [META_DOC_IDS.appearanceAssignments, converted.appearanceAssignments],
-  ]) {
-    if (!doc) continue;
-    const index = list.findIndex((pair) => pair[0] === docId);
-    if (index >= 0) list[index] = [docId, doc];
-    else list.push([docId, doc]);
-    changed.push(docId);
-  }
-  console.info("Converted tags, albums and galleries to Tags.", converted.report);
-  return changed;
-}
-
 /* Writes the originals next to the documents they came from, once. An existing
    backup is never overwritten: if a library is converted, restored from that
    backup and converted again, the first copy is the one worth keeping. */
@@ -569,17 +522,3 @@ async function backupTagDocsToFs(originals) {
   }
 }
 
-function backupTagDocsToLocal(keys, originals) {
-  try {
-    for (const key of Object.keys(TAG_CONVERSION_BACKUP_FILE_NAMES)) {
-      const doc = originals && originals[key];
-      const storageKey = `${String(keys && keys.docs && keys.docs[META_DOC_IDS.tags] || "LocalGalleryTags")}:${TAG_CONVERSION_BACKUP_FILE_NAMES[key]}`;
-      if (!doc || localStorage.getItem(storageKey)) continue;
-      localStorage.setItem(storageKey, JSON.stringify(doc));
-    }
-    return true;
-  } catch (err) {
-    console.error("Could not back up tag metadata before conversion.", err);
-    return false;
-  }
-}

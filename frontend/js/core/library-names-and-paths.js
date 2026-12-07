@@ -41,7 +41,6 @@ const GRID_CROPPED_COLS_BY_SCALE = Object.freeze({
   row3: 3,
 });
 
-let LAST_LOADED_FILE_LIST = [];
 
 function isInternalTrashDirName(name) {
   return String(name || "") === INTERNAL_TRASH_DIR_NAME;
