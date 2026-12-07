@@ -183,6 +183,7 @@ function removeFileRecordFromWorkspace(rec) {
   const dirPath = String(rec.dirPath || "");
   const dirNode = WS.dirByPath && WS.dirByPath.get(dirPath);
   if (dirNode && Array.isArray(dirNode.childrenFiles)) {
+    clearDirItemCountPassCache();
     dirNode.childrenFiles = dirNode.childrenFiles.filter(
       (fileId) => String(fileId || "") !== id,
     );

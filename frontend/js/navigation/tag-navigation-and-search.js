@@ -415,7 +415,21 @@ function openTagFolderEntry(entry) {
 }
 
 // A folder held by an Exclusive Tag lives in that Tag, not in its real parent.
+// Asked many times per drawing pass for the same folders, so the answer is kept
+// for the rest of the current task (DIR_ITEM_COUNT_PASS_CACHE).
 function getChildDirsForNode(dirNode) {
+  if (!dirNode) return [];
+  const pass = dirItemCountPassCache();
+  const key = `kids@@${effectiveFilterCacheKey()}@@${dirItemCountViewKey()}@@${String(dirNode.path || "")}`;
+  let kids = pass.get(key);
+  if (!kids || kids.node !== dirNode) {
+    kids = { node: dirNode, list: getChildDirsForNodeUncached(dirNode) };
+    pass.set(key, kids);
+  }
+  return kids.list.slice();
+}
+
+function getChildDirsForNodeUncached(dirNode) {
   const held = getTagModel().exclusiveFolders;
   return getChildDirsForNodeBase(dirNode).filter(
     (child) => !held.has(normalizeDirPathValue(child?.path || "")),

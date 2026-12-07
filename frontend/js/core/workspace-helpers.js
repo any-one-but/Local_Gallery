@@ -161,6 +161,7 @@ function ensureDirPath(path) {
       node = makeDirNode(seg, cur);
       node.path = accum;
       WS.dirByPath.set(accum, node);
+      clearDirItemCountPassCache();
       cur.childrenDirs.push(node);
     }
     cur = node;

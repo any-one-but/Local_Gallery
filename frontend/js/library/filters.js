@@ -145,7 +145,7 @@ function dirItemCountViewKey() {
   const stack = Array.isArray(view.tagNavStack) ? view.tagNavStack : [];
   let key = `${WS.nav?.dirNode?.path || ""}|${view.tagFolderActiveMode || ""}|${
     view.tagFolderActiveTag || ""
-  }|${view.tagFolderOriginPath || ""}|${view.hiddenMode ? 1 : 0}`;
+  }|${view.tagFolderOriginPath || ""}|${hiddenContentVisibleInCurrentView() ? 1 : 0}`;
   for (let i = 0; i < stack.length; i++) {
     const f = stack[i];
     if (f) key += `|${f.type || ""}:${f.mode || ""}:${f.tag || ""}:${f.originPath || ""}:${f.baseDirPath || ""}`;

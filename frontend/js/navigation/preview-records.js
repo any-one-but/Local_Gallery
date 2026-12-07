@@ -27,13 +27,26 @@ function shuffleArrayInPlace(arr) {
 }
 
 function topRootBucketKeyForDirPath(dirPath) {
-  const parts = String(dirPath || "")
-    .split("/")
-    .filter(Boolean);
-  return parts.length ? String(parts[0] || "") : "";
+  let path = String(dirPath || "");
+  while (path[0] === "/") path = path.slice(1);
+  const cut = path.indexOf("/");
+  return cut < 0 ? path : path.slice(0, cut);
 }
 
+// Files per top-level folder. Every rotating pool asks for it; it is counted
+// once for the current task (DIR_ITEM_COUNT_PASS_CACHE) rather than once per
+// pool, each a walk over every file in the library.
 function buildRootBucketRecursiveMediaCounts() {
+  const pass = dirItemCountPassCache();
+  const key = `rootBuckets@@${WS.fileById.size}`;
+  const cached = pass.get(key);
+  if (cached) return cached;
+  const counts = buildRootBucketRecursiveMediaCountsUncached();
+  pass.set(key, counts);
+  return counts;
+}
+
+function buildRootBucketRecursiveMediaCountsUncached() {
   const counts = new Map();
   for (const rec of WS.fileById.values()) {
     if (!rec) continue;
@@ -43,21 +56,26 @@ function buildRootBucketRecursiveMediaCounts() {
   return counts;
 }
 
-function pickWeightedRotationId(ids, weights, totalWeight) {
+// A weighted pick: each id is as likely as its weight. `cumulative[i]` is the
+// sum of the weights up to and including i, so the pick is a binary search
+// (a big rotating pool draws once per id, which a linear scan made quadratic).
+function pickWeightedRotationId(ids, cumulative, totalWeight) {
   const list = Array.isArray(ids) ? ids : [];
-  const w = Array.isArray(weights) ? weights : [];
   if (!list.length) return "";
   if (list.length === 1) return String(list[0] || "");
   const total = Number(totalWeight);
   if (!Number.isFinite(total) || total <= 0) {
     return String(list[Math.floor(Math.random() * list.length)] || "");
   }
-  let needle = Math.random() * total;
-  for (let i = 0; i < list.length; i++) {
-    needle -= Number(w[i] || 0);
-    if (needle <= 0) return String(list[i] || "");
+  const needle = Math.random() * total;
+  let lo = 0;
+  let hi = list.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (cumulative[mid] >= needle) hi = mid;
+    else lo = mid + 1;
   }
-  return String(list[list.length - 1] || "");
+  return String(list[lo] || "");
 }
 
 function buildWeightedRotationOrder(ids) {
@@ -73,7 +91,7 @@ function buildWeightedRotationOrder(ids) {
   if (uniq.length < 2) return uniq.slice();
 
   const rootBucketCounts = buildRootBucketRecursiveMediaCounts();
-  const weights = [];
+  const cumulative = new Float64Array(uniq.length);
   let totalWeight = 0;
   for (let i = 0; i < uniq.length; i++) {
     const rec = WS.fileById.get(uniq[i]);
@@ -82,9 +100,8 @@ function buildWeightedRotationOrder(ids) {
       1,
       Number(rootBucketCounts.get(bucketKey) || 0),
     );
-    const weight = 1 / bucketCount;
-    weights.push(weight);
-    totalWeight += weight;
+    totalWeight += 1 / bucketCount;
+    cumulative[i] = totalWeight;
   }
   if (!Number.isFinite(totalWeight) || totalWeight <= 0) {
     return shuffleArrayInPlace(uniq.slice());
@@ -93,10 +110,10 @@ function buildWeightedRotationOrder(ids) {
   const out = [];
   let lastId = "";
   for (let i = 0; i < uniq.length; i++) {
-    let picked = pickWeightedRotationId(uniq, weights, totalWeight);
+    let picked = pickWeightedRotationId(uniq, cumulative, totalWeight);
     if (picked && picked === lastId && uniq.length > 1) {
       for (let tries = 0; tries < 3 && picked === lastId; tries++) {
-        picked = pickWeightedRotationId(uniq, weights, totalWeight);
+        picked = pickWeightedRotationId(uniq, cumulative, totalWeight);
       }
     }
     if (!picked) picked = uniq[Math.floor(Math.random() * uniq.length)] || "";

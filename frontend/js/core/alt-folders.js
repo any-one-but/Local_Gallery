@@ -133,6 +133,7 @@ function unindexDirTree(node) {
 function detachAltFolderNode(parent, altNode) {
   if (!parent || !altNode) return;
   registerAltSourcePath(altNode.path);
+  clearDirItemCountPassCache();
   parent.childrenDirs = (parent.childrenDirs || []).filter(
     (child) => child !== altNode,
   );
@@ -358,6 +359,7 @@ function projectAltSourceOntoNode(node, source, rootVariants, relParts) {
   node.fsHandle = sourceHere ? sourceHere.fsHandle || null : null;
   node.isMissingPlaceholder = !sourceHere;
   if (!sourceHere) {
+    clearDirItemCountPassCache();
     node.childrenFiles = [];
     node.childrenDirs = [];
     return;
@@ -384,6 +386,7 @@ function projectAltSourceOntoNode(node, source, rootVariants, relParts) {
     if (!childSource) {
       child.isMissingPlaceholder = true;
       child.childrenDirs = [];
+      clearDirItemCountPassCache();
       child.childrenFiles = [];
       child.fsHandle = null;
       child.sourcePath = "";
@@ -420,6 +423,7 @@ function projectAltSourceOntoNode(node, source, rootVariants, relParts) {
     }
   }
   node.childrenDirs = nextDirs;
+  clearDirItemCountPassCache();
   node.childrenFiles = nextFiles;
 }
 

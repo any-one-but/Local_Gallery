@@ -581,6 +581,7 @@ function applyDirectoryMoveInMemory(dirNode, newParentNode, newName) {
   const nextName = String(newName || dirNode.name || "");
   const newPath = parentPath ? `${parentPath}/${nextName}` : nextName;
 
+  clearDirItemCountPassCache();
   if (oldParent && Array.isArray(oldParent.childrenDirs)) {
     oldParent.childrenDirs = oldParent.childrenDirs.filter((child) => child !== dirNode);
   }
@@ -623,6 +624,7 @@ function remapIdValue(idMap, value) {
 }
 
 function remapFileIdsInDirTree(idMap) {
+  clearDirItemCountPassCache();
   for (const node of WS.dirByPath.values()) {
     if (!node || !node.childrenFiles) continue;
     for (let i = 0; i < node.childrenFiles.length; i++) {

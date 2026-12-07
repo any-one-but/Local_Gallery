@@ -16,7 +16,27 @@ function escapeHtml(s) {
   );
 }
 
+// A folder's own files in display order, filtered as they are shown here. One
+// drawing pass asks for the same folders many times (a card's picture, its
+// parent's, the Tag around them), so a folder's list is kept for the rest of
+// the current task, beside the counts (DIR_ITEM_COUNT_PASS_CACHE: keyed by the
+// filter and where you are looking from, cleared by any metadata change and
+// by the few places that change a folder's files in memory).
 function getOrderedFileIdsForDir(dirNode, includeChildren = false) {
+  const node = canonicalDirNodeForActiveState(dirNode) || dirNode;
+  if (!node) return [];
+  if (includeChildren) return orderedFileIdsForDirUncached(node, true);
+  const pass = dirItemCountPassCache();
+  const key = `files@@${effectiveFilterCacheKey()}@@${dirItemCountViewKey()}@@${String(node.path || "")}`;
+  let ids = pass.get(key);
+  if (!ids) {
+    ids = orderedFileIdsForDirUncached(node, false);
+    pass.set(key, ids);
+  }
+  return ids.slice();
+}
+
+function orderedFileIdsForDirUncached(dirNode, includeChildren = false) {
   dirNode = canonicalDirNodeForActiveState(dirNode) || dirNode;
   if (!dirNode) return [];
   let ids = [];

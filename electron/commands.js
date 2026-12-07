@@ -17,7 +17,7 @@ const { execFile } = require("child_process");
 
 const { devMode } = require("./dev");
 const libraryCleanup = require("./library-cleanup");
-const { scanTree } = require("./library-scan");
+const { scanTree, readCatalog, scanTreeIntoCatalog } = require("./library-scan");
 const media = require("./media");
 const session = require("./session");
 const systemAuth = require("./system-auth");
@@ -437,6 +437,9 @@ const COMMANDS = {
 
   // The whole library in one answer; see library-scan.js.
   scan_tree: (args) => scanTree(args),
+  // The last whole-library answer, saved, and a fresh one saved in its place.
+  library_catalog_read: (args) => readCatalog(path.join(app.getPath("userData"), "library-catalogs"), args),
+  library_catalog_scan: (args) => scanTreeIntoCatalog(path.join(app.getPath("userData"), "library-catalogs"), args),
 
   path_kind: ({ path: p }) => {
     try {

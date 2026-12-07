@@ -182,6 +182,24 @@ class LgDirHandle {
       skipRootNames: (opts && opts.skipRootNames) || [],
     });
   }
+  // The library's saved catalog (the last whole-library answer), or null.
+  readCatalog(opts = null) {
+    return lgInvoke("library_catalog_read", {
+      path: this._path,
+      skip: (opts && opts.skip) || [],
+      skipRootNames: (opts && opts.skipRootNames) || [],
+    });
+  }
+  // A fresh whole-library reading, saved as the catalog: { stamp, listingText },
+  // or { same: true } when it matches `knownStamp`.
+  scanTreeIntoCatalog(opts = null, knownStamp = "") {
+    return lgInvoke("library_catalog_scan", {
+      path: this._path,
+      skip: (opts && opts.skip) || [],
+      skipRootNames: (opts && opts.skipRootNames) || [],
+      knownStamp: String(knownStamp || ""),
+    });
+  }
   async *values() {
     for await (const [, handle] of this.entries()) yield handle;
   }

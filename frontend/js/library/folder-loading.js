@@ -255,6 +255,21 @@ function rerenderSelectedDirectoryPreviewIfCurrent(dirNode, keepScroll = true) {
   return true;
 }
 
+// The preview was just drawn for the current state (the library opening draws
+// it itself): the redraw a selection change scheduled for the next frame would
+// only draw the same grid again. Leaves the media check, which redraws only if
+// it had something to load.
+function cancelPendingSelectedDirectoryRerender() {
+  if (SELECTED_DIR_PREVIEW_REFRESH.raf) {
+    try { cancelAnimationFrame(SELECTED_DIR_PREVIEW_REFRESH.raf); } catch {}
+    SELECTED_DIR_PREVIEW_REFRESH.raf = 0;
+  }
+  if (SELECTED_DIR_PREVIEW_REFRESH.timer) {
+    try { clearTimeout(SELECTED_DIR_PREVIEW_REFRESH.timer); } catch {}
+    SELECTED_DIR_PREVIEW_REFRESH.timer = 0;
+  }
+}
+
 function scheduleSelectedDirectoryPreviewRefresh(dirNode, opts = null) {
   const node = canonicalDirNodeForActiveState(dirNode) || dirNode;
   if (!node) return;

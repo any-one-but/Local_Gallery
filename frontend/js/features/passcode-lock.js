@@ -865,7 +865,7 @@ async function openFixedAppMediaFolder() {
     if (handle) {
       // Build workspace directly from the managed folder. This replaces the
       // old "user must pick a root" flow.
-      await buildWorkspaceFromDirectoryHandle(handle, { silent: true });
+      await buildWorkspaceFromDirectoryHandle(handle, { silent: true, fromCatalog: true });
       // No status message on initial silent startup
       return true;
     }

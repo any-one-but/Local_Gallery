@@ -2981,15 +2981,44 @@ Linux dev harness:
   Tags container 11 s → 0.4 s, choosing Sources in it 3.3 s → 0.1 s, switching
   playboy's Exclusive 20 s → 0.5 s. Every count, list and card text was
   checked against the old code view by view.
+- **The catalog** (Checkpoint 0420; `electron/library-scan.js`,
+  `library_catalog_read` / `library_catalog_scan`). Every whole-library reading
+  is saved in the app's own data folder (`<userData>/library-catalogs/`, one
+  file per library, never inside the library): a first line naming the library,
+  the scan options and a stamp (SHA-1 of the answer, written in a fixed order so
+  the same library always gives the same text), then the answer. At launch
+  (`openFixedAppMediaFolder` passes `fromCatalog`) the library is built from it
+  instead of from the disk; 2.5 s later (`scheduleCatalogCheck`) the main
+  process reads the disk again, compares stamps, and answers only "same" when
+  nothing changed. If something did (a folder added while the app was closed),
+  the library is rebuilt silently from the new reading, keeping where you are,
+  as a refresh does. Refreshes and every other rebuild read the disk and save a
+  new catalog. The debug report's "Last library open" says `fromCatalog`. On
+  the copy: reading 3.8 s → 0.9 s, the same tree, records and counts.
+- **One drawing pass computes each folder's lists once.** Besides counts,
+  `getOrderedFileIdsForDir` (a folder's own files, sorted and filtered),
+  `getChildDirsForNode` and `buildRootBucketRecursiveMediaCounts` keep their
+  answers in `DIR_ITEM_COUNT_PASS_CACHE` for the rest of the task. The key
+  carries the filter and where you are looking from, now including whether
+  hidden items are shown; the few places that change a folder's files or
+  subfolders in memory (renames, alt folders, aspect-ratio pruning,
+  `ensureDirNodeForPath`) clear it, as any metadata change does.
+- **Rotating pools draw in O(n log n)** (`buildWeightedRotationOrder`,
+  `pickWeightedRotationId` on cumulative weights): drawing a big pool's order
+  was quadratic.
+- **The root is drawn once at open.** The selection sync during the open
+  scheduled a redraw for the next frame on top of the open's own
+  (`cancelPendingSelectedDirectoryRerender`); that second full drawing was a
+  1 s freeze on the copy just after the library appeared.
 - **Timings.** Every open records how long each part took
   (`LIBRARY_OPEN_TIMINGS.last`: prepare, scan, savedData, aspectAndAlts,
   counts, navigation, navigationSnapshot, render); the debug report has it
   under "Last library open", and the debug log gets one `open` line.
 
-Still to do (the plan in the project): a saved catalog so the root shows before
-the library is read, then loading a folder's files only when it is opened. What remains of an open is about
-5 s of reading the disk and about 3 s drawing the root (Tag cards sample
-every record of their folders).
+Still to do (the plan in the project): loading a folder's files only when it
+is opened. On the copy an open from the catalog now takes about 4.7 s, of which
+drawing the root is about 2.3 s (the root's Tag cards still sample every record
+of their folders, `sampleRecursivePreviewRecords`).
 
 ### Staying open (memory)
 

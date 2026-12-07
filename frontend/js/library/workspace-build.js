@@ -38,6 +38,8 @@ function libraryOpenTimer() {
 
 async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
   const openTimer = libraryOpenTimer();
+  const buildToken = ++WORKSPACE_BUILD_TOKEN;
+  let catalogCheck = null;
   const silent = !!(opts && (opts.silent || opts.noLoader || opts.skipLoader));
   // A rebuild of the *same* already-open root (refresh, add content, storage
   // toggle, processing, ...) should never dump the user back at the root's first
@@ -202,11 +204,27 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
       const skip = Array.from(storedPaths || [])
         .map((p) => normalizeDirPathValue(p))
         .filter(Boolean);
-      const listing =
-        (opts && opts.reuseLastReading
-          ? await listingAfterHiddenChange(rootHandle, skip)
-          : null) ||
-        (await rootHandle.scanTree({ skip, skipRootNames: [INTERNAL_MUSIC_DIR_NAME] }));
+      const scanOpts = { skip, skipRootNames: [INTERNAL_MUSIC_DIR_NAME] };
+      let listing = (opts && opts.listing) || null;
+      if (!listing && opts && opts.reuseLastReading)
+        listing = await listingAfterHiddenChange(rootHandle, skip);
+      // Launch: draw from the catalog, then check it against the disk.
+      if (!listing && opts && opts.fromCatalog && typeof rootHandle.readCatalog === "function") {
+        const saved = await rootHandle.readCatalog(scanOpts).catch(() => null);
+        if (saved && saved.listingText) {
+          try {
+            listing = JSON.parse(saved.listingText);
+            catalogCheck = { rootHandle, scanOpts, stamp: saved.stamp };
+          } catch {
+            listing = null;
+          }
+        }
+      }
+      if (!listing && typeof rootHandle.scanTreeIntoCatalog === "function") {
+        const fresh = await rootHandle.scanTreeIntoCatalog(scanOpts).catch(() => null);
+        if (fresh && fresh.listingText) listing = JSON.parse(fresh.listingText);
+      }
+      if (!listing) listing = await rootHandle.scanTree(scanOpts);
       LAST_LIBRARY_LISTING = { rootPath: String(rootHandle._path || ""), listing };
       buildWorkspaceTreeFromListing(rootHandle, listing, stats);
     } else {
@@ -354,6 +372,7 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
     openTimer.step("navigationSnapshot");
     renderDirectoriesPane();
     renderPreviewPane(true);
+    cancelPendingSelectedDirectoryRerender();
     syncButtons();
     openTimer.step("render");
     kickVideoThumbsForPreview();
@@ -363,11 +382,13 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
     syncMetaButtons();
     initDirHistory();
     scheduleWorkspaceCacheWarm();
+    if (catalogCheck) scheduleCatalogCheck(catalogCheck, buildToken);
     openTimer.step("finish");
     openTimer.finish({
       folders: WS.dirByPath.size,
       files: WS.fileById.size,
       silent,
+      fromCatalog: !!catalogCheck,
     });
   } finally {
     if (!silent) {
@@ -379,6 +400,48 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
     // thumbnails start loading on startup without needing a navigation nudge.
     scheduleInitialThumbnailPrime();
   }
+}
+
+/* The catalog (electron/library-scan.js). At launch the library is drawn from
+   the last whole-library reading saved on disk, so the root is up before the
+   library has been read. Shortly after, the library is read again in the
+   background (the page stays free while the main process reads); if anything
+   changed on disk since the catalog was saved, the library is rebuilt from the
+   new reading in place, keeping where you are, exactly as a refresh does.
+   Any later rebuild (refresh, a change on disk the app made) reads the disk
+   and saves a new catalog. */
+let WORKSPACE_BUILD_TOKEN = 0;
+const catalogLog = (...args) => {
+  if (typeof debugModeLog === "function") debugModeLog(...args);
+};
+const CATALOG_CHECK_DELAY_MS = 2500;
+
+function scheduleCatalogCheck(check, buildToken) {
+  setTimeout(async () => {
+    if (buildToken !== WORKSPACE_BUILD_TOKEN) return;
+    let fresh = null;
+    try {
+      fresh = await check.rootHandle.scanTreeIntoCatalog(check.scanOpts, check.stamp);
+    } catch (err) {
+      catalogLog("open", "catalog check failed", String(err && err.message ? err.message : err));
+      return;
+    }
+    if (!fresh || fresh.same || !fresh.listingText) {
+      catalogLog("open", "catalog matches the disk");
+      return;
+    }
+    // Something else was built meanwhile (a refresh, another library): it read
+    // the disk itself.
+    if (buildToken !== WORKSPACE_BUILD_TOKEN) return;
+    let listing = null;
+    try {
+      listing = JSON.parse(fresh.listingText);
+    } catch {
+      return;
+    }
+    catalogLog("open", "library changed on disk since the catalog; rebuilding");
+    await buildWorkspaceFromDirectoryHandle(check.rootHandle, { silent: true, listing });
+  }, CATALOG_CHECK_DELAY_MS);
 }
 
 // Names sort the way Finder sorts them (numbers by value, case ignored). One
