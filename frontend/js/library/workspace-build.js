@@ -412,7 +412,7 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
    and saves a new catalog. */
 // Off: the library is read from the disk at every launch and no catalog is
 // read or saved (for comparing the two).
-const LIBRARY_CATALOG_ON = true;
+const LIBRARY_CATALOG_ON = false;
 let WORKSPACE_BUILD_TOKEN = 0;
 const catalogLog = (...args) => {
   if (typeof debugModeLog === "function") debugModeLog(...args);
