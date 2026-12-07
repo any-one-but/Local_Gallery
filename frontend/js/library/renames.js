@@ -393,18 +393,6 @@ function updateMetaPathsForRename(oldPrefix, newPrefix) {
     newPrefix,
   );
   WS.meta.dirTags = remapPathMapKeys(WS.meta.dirTags, oldPrefix, newPrefix);
-  if (WS.meta.contentTags instanceof Map) {
-    const nextContent = new Map();
-    for (const [key, tags] of WS.meta.contentTags.entries()) {
-      nextContent.set(
-        key.startsWith("dir:")
-          ? `dir:${remapPathPrefix(oldPrefix, newPrefix, key.slice(4))}`
-          : key,
-        tags,
-      );
-    }
-    WS.meta.contentTags = nextContent;
-  }
   bumpScoreRevision();
   WS.meta.pendingTagsByPath = remapPathMapKeys(
     WS.meta.pendingTagsByPath,

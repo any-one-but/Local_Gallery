@@ -1,6 +1,5 @@
 /* Tag scopes
-   What a Tag view lists, contents rules (Add tag to all contents) and the
-   legacy album/gallery scopes. */
+   What a Tag view lists, and the legacy album/gallery scopes. */
 
 function getUntaggedDirsForNode(dirNode) {
   if (!dirNode) return [];
@@ -389,7 +388,7 @@ function getFastTagScopeModel(dirNode) {
     // A folder that lives inside an album is contained there, not loose in the
     // parent, so it must not surface in the parent's "Untagged" bucket. It stays
     // discoverable through its own tags/Favorites, which are cross-cutting refs.
-    if (!tags.length && !contentTagsForDirPath(childPath).length && !directAlbum) {
+    if (!tags.length && !directAlbum) {
       untagged.push(child);
       untaggedScore += childScore;
     }
@@ -630,70 +629,4 @@ function tagModelFolderExists(path) {
   if (node) return !node.isMissingPlaceholder && !dirNodeIsHiddenAlt(node);
   // A hidden folder the last scan found on disk (and left unloaded).
   return hiddenFolderIsOnDisk(p);
-}
-
-/* Contents rules: "the contents of this folder (or Tag) are in these Tags",
-   kept in WS.meta.contentTags keyed "dir:<path>" or "tag:<name>". They can no
-   longer be made (Add tag to all contents was removed, 2026-10-25): a library
-   that has some has them turned into ordinary tags when it opens
-   (metaMaterializeContentRules). Until then getTagModel still folds them into
-   membership, so nothing they hold is lost on the way. */
-function metaGetContentTags(key) {
-  const set =
-    WS.meta && WS.meta.contentTags instanceof Map
-      ? WS.meta.contentTags.get(String(key || ""))
-      : null;
-  return set
-    ? Array.from(set).sort((a, b) => String(a).localeCompare(String(b)))
-    : [];
-}
-
-// Tags a folder is in only because the folder holding it has a contents rule.
-function contentTagsForDirPath(path) {
-  const p = normalizeDirPathValue(path);
-  if (!p) return [];
-  const parent = p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "";
-  return metaGetContentTags(`dir:${parent}`);
-}
-
-/* Turns the library's contents rules into ordinary tags, once, as it opens:
-   every folder a rule holds right now gets the Tag directly, and the rule
-   goes. A folder rule whose folder is not in the tree (yet) is left as it is,
-   since what it holds cannot be read -- it still counts through getTagModel,
-   and goes at a later open. Answers whether anything changed. */
-function metaMaterializeContentRules() {
-  const rules = WS.meta && WS.meta.contentTags instanceof Map ? WS.meta.contentTags : null;
-  if (!rules || !rules.size) return false;
-  const readable = [];
-  for (const key of rules.keys()) {
-    const k = String(key || "");
-    if (k.startsWith("tag:")) {
-      readable.push(k);
-      continue;
-    }
-    if (!k.startsWith("dir:")) continue;
-    const sourcePath = k.slice(4);
-    const source = sourcePath ? WS.dirByPath.get(sourcePath) : WS.root;
-    if (!source) continue;
-    readable.push(k);
-  }
-  if (!readable.length) return false;
-  clearTagEntryDerivedCaches();
-  const members = getTagModel().membersByTag;
-  const ruleTags = new Set();
-  for (const key of readable) for (const tag of rules.get(key) || []) ruleTags.add(tag);
-  let changed = false;
-  for (const tag of ruleTags) {
-    for (const path of Array.from(members.get(tag) || [])) {
-      const have = metaGetTags(path);
-      if (have.includes(tag)) continue;
-      if (metaSetTagsForPath(path, have.concat(tag))) changed = true;
-    }
-  }
-  for (const key of readable) if (rules.delete(key)) changed = true;
-  if (!changed) return false;
-  metaTrackDirtyDocIds([META_DOC_IDS.tags]);
-  clearTagEntryDerivedCaches();
-  invalidateDirMetricsCaches();
-  return true;
 }

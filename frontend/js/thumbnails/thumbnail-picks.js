@@ -179,11 +179,7 @@ function thumbnailMenuTargetsFromFolder(startNode, opts = {}) {
     const scopeNode = cur.parent || WS.root || null;
     const scopePath = String(scopeNode && scopeNode.path || "");
     const scopeLabel = thumbnailMenuScopeLabel(scopeNode);
-    // A folder in a Tag through a contents rule is in it as surely as one
-    // tagged by hand.
-    const tags = folderPath
-      ? metaGetUserTags(folderPath).concat(contentTagsForDirPath(folderPath))
-      : [];
+    const tags = folderPath ? metaGetUserTags(folderPath) : [];
     for (let i = 0; i < tags.length; i++) {
       const tag = normalizeTag(tags[i] || "");
       if (!tag) continue;

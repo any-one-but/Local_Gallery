@@ -19,9 +19,6 @@ const WS = {
     // Tags that take anything from anywhere (Tag options -> Use anywhere);
     // every other Tag is held to the place its content is in.
     useAnywhereTags: new Set(),
-    // "dir:<path>" / "tag:<name>" -> the Tags that source's contents are always
-    // in (Add tag to all contents). Live: folded in by getTagModel, never copied.
-    contentTags: new Map(),
     tagAlbumByTag: new Map(),
     folderAlbumByPath: new Map(),
     albumTagsByAlbum: new Map(),
@@ -35,7 +32,6 @@ const WS = {
     tagMediaFilterByKey: new Map(),
     folderMediaFilterByPath: new Map(),
     storedThumbByPath: new Map(),
-    hiddenFoldersVersion: 0,
     dirThumbPresets: new Map(),
     pendingDirThumbPresets: new Map(),
     dirAppearancePresetIds: new Map(),
@@ -61,7 +57,6 @@ const WS = {
     fsRootHandle: null,
     fsSysDirHandle: null,
     fsDocHandles: Object.create(null),
-    fsLegacyDocHandles: Object.create(null),
     saveTimer: null,
     dirty: false,
     dirtyDocIds: new Set(),
@@ -305,7 +300,6 @@ function resetWorkspace() {
   WS.meta.tagParents.clear();
   WS.meta.exclusiveTags.clear();
   if (WS.meta.useAnywhereTags instanceof Set) WS.meta.useAnywhereTags.clear();
-  if (WS.meta.contentTags instanceof Map) WS.meta.contentTags.clear();
   WS.meta.tagAlbumByTag.clear();
   WS.meta.folderAlbumByPath.clear();
   WS.meta.albumTagsByAlbum.clear();
@@ -319,7 +313,6 @@ function resetWorkspace() {
   WS.meta.tagMediaFilterByKey.clear();
   WS.meta.folderMediaFilterByPath.clear();
   WS.meta.storedThumbByPath.clear();
-  WS.meta.hiddenFoldersVersion = 0;
   WS.meta.dirThumbPresets.clear();
   WS.meta.pendingDirThumbPresets.clear();
   if (WS.meta.thumbFileIdentity instanceof Map) WS.meta.thumbFileIdentity.clear();
@@ -345,7 +338,6 @@ function resetWorkspace() {
   WS.meta.fsRootHandle = null;
   WS.meta.fsSysDirHandle = null;
   WS.meta.fsDocHandles = Object.create(null);
-  WS.meta.fsLegacyDocHandles = Object.create(null);
   WS.meta.dirty = false;
   WS.meta.dirtyDocIds = new Set();
   WS.meta.options = normalizeOptions(null);

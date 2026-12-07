@@ -110,7 +110,6 @@ function normalizeTagList(list) {
   for (let i = 0; i < arr.length; i++) {
     const t = normalizeTag(arr[i]);
     if (!t) continue;
-    if (t === LEGACY_PROCESSING_DISABLED_TAG) continue;
     if (seen.has(t)) continue;
     seen.add(t);
     out.push(t);
@@ -120,7 +119,7 @@ function normalizeTagList(list) {
 
 function isReservedFolderTag(tag) {
   const t = String(tag || "");
-  return t === FAVORITE_TAG || t === HIDDEN_TAG || t === STORAGE_TAG;
+  return t === FAVORITE_TAG || t === STORAGE_TAG;
 }
 
 function normalizeTagsFromText(text) {
@@ -201,8 +200,7 @@ function metaGetUserTags(path) {
 
 // Hidden, the way a folder is put away now: it keeps its place, is left out of
 // every scan and cannot be opened. STORAGE_TAG is its mark (the name is from
-// when this was called Storage); HIDDEN_TAG is the mark Hidden used before the
-// two became one, converted on load (convertLegacyHiddenFolders).
+// when this was called Storage).
 function metaHasStorage(path) {
   const tags = metaGetTags(path);
   return tags.includes(STORAGE_TAG);
@@ -580,11 +578,6 @@ function pathIsFavoriteFolder(path) {
   return metaHasFavorite(normalized);
 }
 
-function metaHasLegacyHidden(path) {
-  const tags = metaGetTags(path);
-  return tags.includes(HIDDEN_TAG);
-}
-
 function hiddenTagScopePathForDirPath(path) {
   const normalized = normalizeDirPathValue(path);
   if (!normalized) return "";
@@ -680,5 +673,5 @@ function hiddenTagKeyForEntry(entry) {
 // A folder is hidden when it carries its own Hidden mark (Tags never hide).
 function metaHasHidden(path) {
   const normalizedPath = normalizeDirPathValue(path);
-  return metaHasStorage(normalizedPath) || metaHasLegacyHidden(normalizedPath);
+  return metaHasStorage(normalizedPath);
 }

@@ -1150,11 +1150,9 @@ function metaSetHiddenBulk(paths, enable) {
   return setStorageStateForFolderPaths(list, !!enable);
 }
 
-// The folder's own Hidden mark: the current one, or the one written before
-// Hidden and Storage became one (converted on load).
+// The folder's own Hidden mark.
 function folderPathHasOwnHiddenMark(path) {
-  const tags = metaGetTags(normalizeDirPathValue(path));
-  return tags.includes(STORAGE_TAG) || tags.includes(HIDDEN_TAG);
+  return metaGetTags(normalizeDirPathValue(path)).includes(STORAGE_TAG);
 }
 
 // Hidden folders are left out of the scan, so a change to which folders are
@@ -1209,7 +1207,7 @@ async function setStorageStateForFolderPaths(paths, enable) {
     const tags = metaGetTags(path);
     const has = folderPathHasOwnHiddenMark(path);
     if (!!enable === has) continue;
-    const rest = tags.filter((t) => t !== STORAGE_TAG && t !== HIDDEN_TAG);
+    const rest = tags.filter((t) => t !== STORAGE_TAG);
     const next = enable ? [STORAGE_TAG].concat(rest) : rest;
     if (enable) rememberStoredFolderThumb(path);
     else WS.meta.storedThumbByPath.delete(path);

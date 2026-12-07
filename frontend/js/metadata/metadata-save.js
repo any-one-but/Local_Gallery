@@ -152,19 +152,9 @@ async function metaEnsureFsHandles(rootHandle) {
       if (!fileName) continue;
       docHandles[docId] = await sys.getFileHandle(fileName, { create: true });
     }
-    // Files from early versions, read once to bring their contents over when
-    // the current ones are empty; never made where they are not.
-    const existing = (name) => sys.getFileHandle(name).catch(() => null);
-    const legacyHandles = {
-      scores: await existing("folder-scores.log.json"),
-      tags: await existing("folder-tags.log.json"),
-      options: await existing("preferences.log.json"),
-      combined: await existing("folder-votes.log.json"),
-    };
     WS.meta.fsRootHandle = rootHandle;
     WS.meta.fsSysDirHandle = sys;
     WS.meta.fsDocHandles = docHandles;
-    WS.meta.fsLegacyDocHandles = legacyHandles;
     WS.meta.storageMode = "fs";
     return true;
   } catch {
@@ -194,28 +184,6 @@ async function metaSaveFsDoc(fh, obj) {
     return txt;
   } catch {
     return "";
-  }
-}
-
-async function metaClearFsDoc(fh) {
-  if (!fh) return;
-  try {
-    const writable = await fh.createWritable();
-    await writable.write("");
-    await writable.close();
-  } catch {}
-}
-
-async function metaClearLegacyFsDocs(handles) {
-  if (!handles || typeof handles !== "object") return;
-  const doomed = [
-    handles.combined,
-    handles.scores,
-    handles.tags,
-    handles.options,
-  ];
-  for (let i = 0; i < doomed.length; i++) {
-    await metaClearFsDoc(doomed[i]);
   }
 }
 

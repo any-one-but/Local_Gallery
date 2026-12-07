@@ -912,27 +912,6 @@ function enforceUniqueKeybinds(bindings, lockedIds = null) {
 function normalizeKeybinds(log, presets = null) {
   const bindings = defaultKeybinds(presets);
   const byId = new Map(bindings.map((b) => [b.id, b]));
-  let legacyRandomJumpKey = "";
-  // The six per-container toggles became one. A library that saved keys for
-  // them hands the first one (Untagged's, then Trash's, ...) to the new action,
-  // unless it has a key saved for the new one already.
-  const LEGACY_UTILITY_CONTAINER_IDS = [
-    "toggleShowUntaggedFolder",
-    "toggleShowTrashFolder",
-    "toggleShowStorageFolder",
-    "toggleShowAllTagsFolder",
-    "toggleShowAllModelsFolder",
-    "toggleShowAllSetsFolder",
-  ];
-  const legacyUtilityKeys = new Map();
-  let utilityContainersKeySaved = false;
-  const migrateIfKeyMatches = (id, legacyKey, nextKey) => {
-    const binding = byId.get(id);
-    if (!binding) return;
-    if (normalizeKeyValue(binding.key || "") !== normalizeKeyValue(legacyKey))
-      return;
-    binding.key = normalizeKeyValue(nextKey || "");
-  };
   if (log && Array.isArray(log.bindings)) {
     for (const entry of log.bindings) {
       const idRaw = entry && entry.id ? String(entry.id) : "";
@@ -940,60 +919,11 @@ function normalizeKeybinds(log, presets = null) {
       const key = normalizeKeyValue(entry.key || "");
       if (!id) continue;
       if (key && !isSafeKeybindValue(key)) continue;
-      if (id === "randomJump") {
-        legacyRandomJumpKey = key;
-        continue;
-      }
-      if (LEGACY_UTILITY_CONTAINER_IDS.includes(id)) {
-        legacyUtilityKeys.set(id, key);
-        continue;
-      }
-      if (id === "toggleUtilityContainers") utilityContainersKeySaved = true;
       if (!byId.has(id)) continue;
       if (KEYBIND_LOCKED_IDS.has(id)) continue;
       byId.get(id).key = key;
     }
   }
-  if (!utilityContainersKeySaved && legacyUtilityKeys.size) {
-    const binding = byId.get("toggleUtilityContainers");
-    const legacyKey = LEGACY_UTILITY_CONTAINER_IDS.map(
-      (id) => legacyUtilityKeys.get(id) || "",
-    ).find(Boolean);
-    if (binding) binding.key = legacyKey || "";
-  }
-  if (legacyRandomJumpKey) {
-    const firstJumpBinding = byId.get("randomFirstFileJump");
-    if (firstJumpBinding && !normalizeKeyValue(firstJumpBinding.key || "")) {
-      firstJumpBinding.key = legacyRandomJumpKey;
-    }
-  }
-  // v8: Do not migrate saved Quick navigation bindings onto retired pane actions.
-  // selectLeft/selectRight restored (v1.6.0 layout); leaveDir/enterDir
-  // moved back to q/e — undo the earlier migration that sent them to a/d.
-  migrateIfKeyMatches("leaveDir", "a", "q");
-  migrateIfKeyMatches("enterDir", "d", "e");
-  migrateIfKeyMatches("selectLeft", "", "a");
-  migrateIfKeyMatches("selectRight", "", "d");
-  migrateIfKeyMatches("randomFirstFileJump", "x", "r");
-  // App menu is Tab (was F); free f and drop legacy cycleFilter f binds.
-  migrateIfKeyMatches("cycleFilter", "Command+f", "");
-  migrateIfKeyMatches("cycleFilter", "Command+x", "");
-  migrateIfKeyMatches("cycleFilter", "f", "");
-  migrateIfKeyMatches("slideshow", "v", "v");
-  migrateIfKeyMatches("slideshow", "Command+Shift+x", "v");
-  migrateIfKeyMatches("seekBack", "Command+q", "z");
-  migrateIfKeyMatches("seekBack", "q", "z");
-  migrateIfKeyMatches("seekForward", "Command+e", "c");
-  migrateIfKeyMatches("seekForward", "e", "c");
-  migrateIfKeyMatches("playPause", "Space", "x");
-  // Settings pane is gone; clear any leftover binding for the retired action.
-  migrateIfKeyMatches("toggleSettingsAndDirectoriesPanes", "Space", "");
-  migrateIfKeyMatches("toggleSettingsAndDirectoriesPanes", "Cmd+,", "");
-  migrateIfKeyMatches("toggleSettingsAndDirectoriesPanes", "Tab", "");
-  migrateIfKeyMatches("toggleAnimatedFilters", "5", "Command+i");
-  migrateIfKeyMatches("toggleAnimatedFilters", "6", "Command+i");
-  migrateIfKeyMatches("favoriteSelection", "Ctrl+f", "Cmd+f");
-  migrateIfKeyMatches("favoriteSelection", "f", "Cmd+f");
   applyFixedKeybinds(bindings);
   enforceUniqueKeybinds(bindings, KEYBIND_LOCKED_IDS);
   return { bindings };
@@ -1044,25 +974,6 @@ function normalizeGridKeybinds(log) {
       byId.get(id).key = key;
     }
   }
-  const legacyGridDefaults = {
-    gridMoveUp: "w",
-    gridMoveDown: "s",
-  };
-  Object.entries(legacyGridDefaults).forEach(([id, legacyKey]) => {
-    const binding = byId.get(id);
-    if (!binding) return;
-    if (normalizeKeyValue(binding.key || "") === normalizeKeyValue(legacyKey)) {
-      binding.key = "";
-    }
-  });
-  const migrateIfKeyMatches = (id, legacyKey, nextKey) => {
-    const binding = byId.get(id);
-    if (!binding) return;
-    if (normalizeKeyValue(binding.key || "") !== normalizeKeyValue(legacyKey))
-      return;
-    binding.key = normalizeKeyValue(nextKey || "");
-  };
-  migrateIfKeyMatches("gridOpenSelection", "e", "d");
   enforceUniqueKeybinds(bindings);
   return { bindings };
 }

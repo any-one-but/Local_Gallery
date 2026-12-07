@@ -7,22 +7,11 @@ function metaInitForCurrentWorkspace() {
   metaComputeFingerprints();
   const dirtyDocs = new Set();
 
-  if (cleanupLegacyProcessingDisabledMetadata()) {
-    dirtyDocs.add(META_DOC_IDS.tags);
-    dirtyDocs.add(META_DOC_IDS.appearanceAssignments);
-  }
   if (metaReclaimRestoredTrashOrigins()) {
     for (let i = 0; i < META_ALL_DOC_IDS.length; i++)
       dirtyDocs.add(META_ALL_DOC_IDS[i]);
   }
   if (metaFollowMovedThumbnailFiles()) dirtyDocs.add(META_DOC_IDS.thumbnails);
-  // Tags made simpler (2026-10-25): contents rules become ordinary tags, and
-  // commas leave Tag names. Renaming touches every document keyed by a Tag.
-  if (metaMaterializeContentRules()) dirtyDocs.add(META_DOC_IDS.tags);
-  if (metaRemoveCommasFromTagNames()) {
-    for (let i = 0; i < META_ALL_DOC_IDS.length; i++)
-      dirtyDocs.add(META_ALL_DOC_IDS[i]);
-  }
   if (metaPromotePendingFolderMetadata()) {
     dirtyDocs.add(META_DOC_IDS.scores);
     dirtyDocs.add(META_DOC_IDS.tags);
@@ -44,8 +33,6 @@ async function metaInitForCurrentWorkspaceFs(opts = null) {
   const loadHeavyLogs = options.loadHeavyLogs !== false;
   metaComputeFingerprints();
   const dirtyDocs = new Set();
-  const legacyHandles =
-    WS.meta && WS.meta.fsLegacyDocHandles ? WS.meta.fsLegacyDocHandles : {};
 
   const loadOrder = [
     META_DOC_IDS.appearancePresets,
@@ -75,55 +62,8 @@ async function metaInitForCurrentWorkspaceFs(opts = null) {
     if (!log) continue;
     splitDocs.push([docId, log]);
   }
-  for (const docId of await convertLoadedTagDocs(splitDocs, backupTagDocsToFs))
-    dirtyDocs.add(docId);
-
-  if (splitDocs.length) {
-    for (let i = 0; i < splitDocs.length; i++) {
-      metaApplyDocLogById(splitDocs[i][0], splitDocs[i][1]);
-    }
-    const legacyDisabledPaths = new Set();
-    const legacyCombinedLog = await metaLoadFsDoc(legacyHandles.combined);
-    const legacyTagsLog = await metaLoadFsDoc(legacyHandles.tags);
-    for (const path of collectLegacyProcessingDisabledPathsFromLog(
-      legacyCombinedLog,
-    ))
-      legacyDisabledPaths.add(path);
-    for (const path of collectLegacyProcessingDisabledPathsFromLog(
-      legacyTagsLog,
-    ))
-      legacyDisabledPaths.add(path);
-    if (cleanupLegacyProcessingDisabledMetadata(legacyDisabledPaths)) {
-      dirtyDocs.add(META_DOC_IDS.tags);
-      dirtyDocs.add(META_DOC_IDS.appearanceAssignments);
-    }
-    await metaClearLegacyFsDocs(legacyHandles);
-  } else {
-    const legacyCombinedLog = await metaLoadFsDoc(legacyHandles.combined);
-    const legacyScoresLog = await metaLoadFsDoc(legacyHandles.scores);
-    const legacyTagsLog = await metaLoadFsDoc(legacyHandles.tags);
-    const legacyOptionsLog = await metaLoadFsDoc(legacyHandles.options);
-
-    if (legacyCombinedLog) {
-      metaApplyFromLog(legacyCombinedLog);
-      for (let i = 0; i < META_ALL_DOC_IDS.length; i++)
-        dirtyDocs.add(META_ALL_DOC_IDS[i]);
-    }
-    if (legacyScoresLog) {
-      metaApplyScoresLog(legacyScoresLog);
-      for (let i = 0; i < META_ALL_DOC_IDS.length; i++)
-        dirtyDocs.add(META_ALL_DOC_IDS[i]);
-    }
-    if (legacyTagsLog) {
-      metaApplyTagsLog(legacyTagsLog);
-      for (let i = 0; i < META_ALL_DOC_IDS.length; i++)
-        dirtyDocs.add(META_ALL_DOC_IDS[i]);
-    }
-    if (legacyOptionsLog) {
-      metaApplyOptionsLog(legacyOptionsLog);
-      for (let i = 0; i < META_ALL_DOC_IDS.length; i++)
-        dirtyDocs.add(META_ALL_DOC_IDS[i]);
-    }
+  for (let i = 0; i < splitDocs.length; i++) {
+    metaApplyDocLogById(splitDocs[i][0], splitDocs[i][1]);
   }
 
   if (metaReclaimRestoredTrashOrigins()) {
@@ -131,13 +71,6 @@ async function metaInitForCurrentWorkspaceFs(opts = null) {
       dirtyDocs.add(META_ALL_DOC_IDS[i]);
   }
   if (metaFollowMovedThumbnailFiles()) dirtyDocs.add(META_DOC_IDS.thumbnails);
-  // Tags made simpler (2026-10-25): contents rules become ordinary tags, and
-  // commas leave Tag names. Renaming touches every document keyed by a Tag.
-  if (metaMaterializeContentRules()) dirtyDocs.add(META_DOC_IDS.tags);
-  if (metaRemoveCommasFromTagNames()) {
-    for (let i = 0; i < META_ALL_DOC_IDS.length; i++)
-      dirtyDocs.add(META_ALL_DOC_IDS[i]);
-  }
   if (metaPromotePendingFolderMetadata()) {
     dirtyDocs.add(META_DOC_IDS.scores);
     dirtyDocs.add(META_DOC_IDS.tags);
@@ -145,10 +78,6 @@ async function metaInitForCurrentWorkspaceFs(opts = null) {
     dirtyDocs.add(META_DOC_IDS.appearanceAssignments);
   }
 
-  if (cleanupLegacyProcessingDisabledMetadata()) {
-    dirtyDocs.add(META_DOC_IDS.tags);
-    dirtyDocs.add(META_DOC_IDS.appearanceAssignments);
-  }
 
   metaFinalizeLoadedState();
   if (dirtyDocs.size) metaMarkDirty(...Array.from(dirtyDocs));

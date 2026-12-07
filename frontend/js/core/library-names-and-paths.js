@@ -13,12 +13,7 @@ const mdRE = /\.(md|markdown)$/i;
 const indexPrefixRE = /^(\d+)\s-\s/;
 
 const FAVORITE_TAG = "__favorite__";
-const HIDDEN_TAG = "__hidden__";
 const STORAGE_TAG = "__storage__";
-// 2: Hidden and Storage are one (a hidden folder stops loading). Written in
-// the tags document once a library has been converted to it.
-const HIDDEN_FOLDERS_VERSION = 2;
-const LEGACY_PROCESSING_DISABLED_TAG = "__processing_disabled__";
 const FOLDER_THUMB_NONE_SENTINEL = "__thumb_none__";
 const FOLDER_THUMB_ROTATE_SENTINEL = "__thumb_rotate__";
 const INTERNAL_TRASH_DIR_NAME = "__LOCAL_GALLERY_TRASH__";

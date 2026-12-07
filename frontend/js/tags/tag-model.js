@@ -16,7 +16,6 @@ function getTagModel() {
         if (
           !tag ||
           isReservedFolderTag(tag) ||
-          tag === LEGACY_PROCESSING_DISABLED_TAG ||
           tag === TAG_STORAGE_NAME
         )
           continue;
@@ -28,39 +27,6 @@ function getTagModel() {
   };
   collect(WS.meta && WS.meta.dirTags);
   collect(WS.meta && WS.meta.pendingTagsByPath);
-
-  // Contents rules (see contentsSourceKeysForSelection). A folder rule puts
-  // every folder directly inside it in the Tag -- whatever is there now, which
-  // is what makes it live; a Tag rule puts every folder of that Tag in it.
-  // Folder rules first, so a Tag rule also sees members they added.
-  const contentRules =
-    WS.meta && WS.meta.contentTags instanceof Map ? WS.meta.contentTags : new Map();
-  const addMember = (tag, path) => {
-    if (tag === TAG_STORAGE_NAME) return;
-    names.add(tag);
-    if (!members.has(tag)) members.set(tag, new Set());
-    members.get(tag).add(path);
-  };
-  for (const [key, tagSet] of contentRules.entries()) {
-    if (!String(key).startsWith("dir:")) continue;
-    const sourcePath = String(key).slice(4);
-    const source = sourcePath ? WS.dirByPath.get(sourcePath) : WS.root;
-    for (const child of (source && source.childrenDirs) || []) {
-      const childPath = normalizeDirPathValue(child?.path || "");
-      if (!childPath || child.isMissingPlaceholder || isInternalTrashDirNode(child))
-        continue;
-      for (const tag of tagSet || []) addMember(tag, childPath);
-    }
-  }
-  for (const [key, tagSet] of contentRules.entries()) {
-    if (!String(key).startsWith("tag:")) continue;
-    const sourceTag = String(key).slice(4);
-    const sourceMembers = Array.from(members.get(sourceTag) || []);
-    for (const tag of tagSet || []) {
-      if (tag === sourceTag) continue;
-      for (const path of sourceMembers) addMember(tag, path);
-    }
-  }
 
   const children = new Map();
   const parentsMap = WS.meta && WS.meta.tagParents instanceof Map ? WS.meta.tagParents : new Map();
@@ -178,8 +144,8 @@ function tagMemberPaths(name) {
 }
 
 // Every Model (the folders directly inside the root) or every Set (the folders
-// directly inside a Model), read off the tree itself. Tags, Exclusive and
-// contents rules play no part. The Trash and Storage are not the library's
+// directly inside a Model), read off the tree itself. Tags and Exclusive play
+// no part. The Trash and Storage are not the library's
 // Models, so neither they nor anything in them is listed. Remembered on the tag
 // model, which is rebuilt whenever the tree or the tags change.
 function libraryShapeViewNodeIsUsable(node) {
@@ -794,16 +760,6 @@ function renameTagEverywhere(oldName, newName) {
   WS.meta.tagParents = nextParents;
   if (WS.meta.exclusiveTags.delete(from)) WS.meta.exclusiveTags.add(to);
   if (tagUseAnywhereSet().delete(from)) tagUseAnywhereSet().add(to);
-  if (WS.meta.contentTags instanceof Map) {
-    const nextContent = new Map();
-    for (const [key, tags] of WS.meta.contentTags.entries()) {
-      nextContent.set(
-        key === `tag:${from}` ? `tag:${to}` : key,
-        new Set(Array.from(tags).map((t) => (t === from ? to : t))),
-      );
-    }
-    WS.meta.contentTags = nextContent;
-  }
   const oldKey = tagThumbnailKeyForTag(from);
   const newKey = tagThumbnailKeyForTag(to);
   rekeyTagThumbnailState(oldKey, newKey);
@@ -847,14 +803,6 @@ function deleteTagEverywhere(name) {
   }
   if (WS.meta.exclusiveTags.delete(tag)) changed = true;
   if (tagUseAnywhereSet().delete(tag)) changed = true;
-  if (WS.meta.contentTags instanceof Map) {
-    if (WS.meta.contentTags.delete(`tag:${tag}`)) changed = true;
-    for (const [key, tags] of Array.from(WS.meta.contentTags.entries())) {
-      if (!tags.delete(tag)) continue;
-      changed = true;
-      if (!tags.size) WS.meta.contentTags.delete(key);
-    }
-  }
   const key = tagThumbnailKeyForTag(tag);
   const isKey = (candidate) => candidate === key;
   if (clearTagThumbnailStateByMatch(isKey)) changed = true;
@@ -871,26 +819,3 @@ function deleteTagEverywhere(name) {
    each comma made a space when it opens ("sex, riding" -> "sex riding"),
    through renameTagEverywhere so every setting follows; a name that would
    clash with an existing Tag gets " 2", " 3". Answers how many were renamed. */
-function tagNameWithoutCommas(name) {
-  return normalizeTag(String(name || "").replace(/,/g, " ").replace(/\s+/g, " "));
-}
-
-function metaRemoveCommasFromTagNames() {
-  if (!WS.meta) return 0;
-  const names = Array.from(getTagModel().names).filter((name) => String(name).includes(","));
-  let renamed = 0;
-  for (const name of names) {
-    const base = tagNameWithoutCommas(name);
-    if (!base) continue;
-    for (let n = 1; n < 100; n++) {
-      const candidate = n === 1 ? base : `${base} ${n}`;
-      if (renameTagEverywhere(name, candidate).ok) {
-        renamed++;
-        // The next name's clash check reads the tag model.
-        clearTagEntryDerivedCaches();
-        break;
-      }
-    }
-  }
-  return renamed;
-}

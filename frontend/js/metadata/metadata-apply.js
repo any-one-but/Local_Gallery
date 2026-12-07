@@ -50,7 +50,6 @@ function metaApplyTagsDocLog(log) {
     WS.meta.hiddenTagKeys.add(key);
   }
 
-  WS.meta.hiddenFoldersVersion = Number(log.hiddenFoldersVersion) || 0;
   WS.meta.storedThumbByPath.clear();
   const storedThumbByPath =
     log.storedThumbByPath && typeof log.storedThumbByPath === "object"
@@ -129,21 +128,6 @@ function metaApplyTagsDocLog(log) {
     }
     if (WS.meta.exclusiveTags.delete(storedTagStorageName)) moved = true;
     if (moved) metaTrackDirtyDocIds([META_DOC_IDS.tags]);
-  }
-  if (!(WS.meta.contentTags instanceof Map)) WS.meta.contentTags = new Map();
-  WS.meta.contentTags.clear();
-  const contentTags = metadataIsPlainObject(log.contentTags) ? log.contentTags : {};
-  for (const rawKey of Object.keys(contentTags)) {
-    const key = String(rawKey || "");
-    let normalizedKey = "";
-    if (key.startsWith("dir:")) normalizedKey = `dir:${normalizeDirPathValue(key.slice(4))}`;
-    else if (key.startsWith("tag:") && normalizeTag(key.slice(4)))
-      normalizedKey = `tag:${normalizeTag(key.slice(4))}`;
-    if (!normalizedKey) continue;
-    const list = normalizeTagList(
-      Array.isArray(contentTags[rawKey]) ? contentTags[rawKey] : [],
-    ).filter((tag) => tag && !isReservedFolderTag(tag));
-    if (list.length) WS.meta.contentTags.set(normalizedKey, new Set(list));
   }
   bumpScoreRevision();
   invalidateDirMetricsCaches();

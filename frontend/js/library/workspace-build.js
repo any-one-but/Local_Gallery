@@ -304,7 +304,6 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
     startVideoThumbWarm();
     syncMetaButtons();
     initDirHistory();
-    scheduleLegacyHiddenFolderConversion();
   } finally {
     if (!silent) {
       releaseBusyOverlayHold({ hide: true });

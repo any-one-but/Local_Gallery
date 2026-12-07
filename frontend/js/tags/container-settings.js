@@ -37,23 +37,6 @@ function metaClearFolderAppearancePreset(path) {
   return metaSetFolderAppearancePresetId(path, "");
 }
 
-function collectLegacyProcessingDisabledPathsFromLog(log) {
-  const out = new Set();
-  if (!log || typeof log !== "object") return out;
-  const folders =
-    log.folders && typeof log.folders === "object" ? log.folders : {};
-  for (const rawPath of Object.keys(folders)) {
-    const entry = folders[rawPath];
-    const rawTags = entry && Array.isArray(entry.tags) ? entry.tags : [];
-    for (let i = 0; i < rawTags.length; i++) {
-      if (normalizeTag(rawTags[i]) !== LEGACY_PROCESSING_DISABLED_TAG) continue;
-      out.add(normalizeDirPathValue(rawPath));
-      break;
-    }
-  }
-  return out;
-}
-
 function nearestFolderAppearancePresetIdForPath(path) {
   if (!WS.meta || !WS.meta.dirAppearancePresetIds) return "";
   const normalized = normalizeDirPathValue(path);
@@ -76,49 +59,6 @@ function nearestFolderAppearancePresetIdForPath(path) {
     cur = idx >= 0 ? cur.slice(0, idx) : "";
   }
   return "";
-}
-
-function cleanupLegacyProcessingDisabledMetadata(legacyDisabledPaths = null) {
-  if (!WS.meta) return false;
-  let changed = false;
-  const stripLegacyTagFromMap = (map, normalizeKey, deleteEmpty = false) => {
-    if (!map || typeof map.entries !== "function") return;
-    for (const [rawKey, rawTags] of Array.from(map.entries())) {
-      const tags = Array.isArray(rawTags) ? rawTags : [];
-      let hadLegacy = false;
-      for (let i = 0; i < tags.length; i++) {
-        if (normalizeTag(tags[i]) !== LEGACY_PROCESSING_DISABLED_TAG) continue;
-        hadLegacy = true;
-        break;
-      }
-      if (!hadLegacy) continue;
-      const nextTags = normalizeTagList(tags);
-      const key =
-        typeof normalizeKey === "function" ? normalizeKey(rawKey) : rawKey;
-      if (deleteEmpty && !nextTags.length) map.delete(rawKey);
-      else map.set(key, nextTags);
-      changed = true;
-    }
-  };
-  stripLegacyTagFromMap(WS.meta.dirTags, normalizeDirPathValue, false);
-  stripLegacyTagFromMap(
-    WS.meta.pendingTagsByPath,
-    (path) => String(path || ""),
-    true,
-  );
-  if (legacyDisabledPaths instanceof Set && WS.meta.dirAppearancePresetIds) {
-    for (const rawPath of legacyDisabledPaths) {
-      const path = normalizeDirPathValue(rawPath);
-      if (!WS.meta.dirAppearancePresetIds.has(path)) continue;
-      const presetId = normalizeAppearancePresetIdValue(
-        WS.meta.dirAppearancePresetIds.get(path),
-      );
-      if (presetId !== BUILTIN_NULL_APPEARANCE_PRESET_ID) continue;
-      WS.meta.dirAppearancePresetIds.delete(path);
-      changed = true;
-    }
-  }
-  return changed;
 }
 
 function normalizeDirPathValue(path) {

@@ -17,62 +17,6 @@ function metaMakeKeybindsLogObject() {
   };
 }
 
-function metaApplyScoresLog(log) {
-  if (!log || typeof log !== "object") return;
-
-  const sortMode = normalizeDirSortMode(log.sortMode);
-  WS.meta.dirSortMode = sortMode;
-  WS.meta.scoreHistory = normalizeScoreHistoryList(log.scoreHistory || []);
-
-  const folders =
-    log.folders && typeof log.folders === "object" ? log.folders : {};
-  const oldByPath = new Map();
-  const oldByFp = new Map();
-
-  for (const p of Object.keys(folders)) {
-    const it = folders[p];
-    const sc = it && Number.isFinite(it.score) ? it.score | 0 : 0;
-    const fp = it && Number.isFinite(it.fp) ? it.fp >>> 0 : 0;
-    oldByPath.set(p, { score: sc, fp });
-    if (!oldByFp.has(fp)) oldByFp.set(fp, []);
-    oldByFp.get(fp).push({ path: p, score: sc });
-  }
-
-  const claimed = new Set();
-  WS.meta.dirScores.clear();
-  WS.meta.pendingDirScores = new Map();
-
-  for (const path of WS.dirByPath.keys()) {
-    const fp = WS.meta.dirFingerprints.get(path) || 0;
-    if (oldByPath.has(path)) {
-      WS.meta.dirScores.set(path, oldByPath.get(path).score | 0);
-      claimed.add(path);
-      continue;
-    }
-    const list = oldByFp.get(fp >>> 0) || null;
-    if (list && list.length) {
-      let picked = null;
-      for (let i = 0; i < list.length; i++) {
-        const cand = list[i];
-        if (!claimed.has(cand.path)) {
-          picked = cand;
-          break;
-        }
-      }
-      if (picked) {
-        WS.meta.dirScores.set(path, picked.score | 0);
-        claimed.add(picked.path);
-        continue;
-      }
-    }
-    WS.meta.dirScores.set(path, 0);
-  }
-  for (const [path, entry] of oldByPath.entries()) {
-    if (claimed.has(path) || WS.dirByPath.has(path)) continue;
-    WS.meta.pendingDirScores.set(path, Number(entry?.score) | 0);
-  }
-}
-
 function stashPendingTagsFromLog(oldTagsByPath) {
   if (!WS.meta) return;
   WS.meta.pendingTagsByPath = new Map();
@@ -115,273 +59,6 @@ function seedLegacyTagFingerprintFallback(oldTagByFp, tagByFp) {
   }
 }
 
-function metaApplyTagsLog(log) {
-  if (!log || typeof log !== "object") return;
-
-  const folders =
-    log.folders && typeof log.folders === "object" ? log.folders : {};
-  const oldTagsByPath = new Map();
-  const legacyProcessingDisabledPaths = new Set();
-
-  for (const p of Object.keys(folders)) {
-    const it = folders[p];
-    const rawTags = it && Array.isArray(it.tags) ? it.tags : [];
-    for (let i = 0; i < rawTags.length; i++) {
-      if (normalizeTag(rawTags[i]) !== LEGACY_PROCESSING_DISABLED_TAG) continue;
-      legacyProcessingDisabledPaths.add(normalizeDirPathValue(p));
-      break;
-    }
-    const tg = it && Array.isArray(it.tags) ? normalizeTagList(it.tags) : [];
-    if (tg.length) oldTagsByPath.set(p, tg);
-  }
-
-  const oldTagByFp = new Map();
-  seedTagFingerprintFallbackFromPaths(oldTagByFp, oldTagsByPath, folders);
-  if (!oldTagByFp.size)
-    seedLegacyTagFingerprintFallback(oldTagByFp, log.tagByFp);
-
-  stashPendingTagsFromLog(oldTagsByPath);
-
-  WS.meta.dirTags.clear();
-  for (const path of WS.dirByPath.keys()) {
-    if (oldTagsByPath.has(path)) {
-      WS.meta.dirTags.set(path, oldTagsByPath.get(path).slice());
-      if (WS.meta.pendingTagsByPath) WS.meta.pendingTagsByPath.delete(path);
-      continue;
-    }
-    const fp = WS.meta.dirFingerprints.get(path) || 0;
-    const tg = canRestoreTagsByFingerprintForPath(path, fp)
-      ? oldTagByFp.get(fp >>> 0) || []
-      : [];
-    WS.meta.dirTags.set(path, tg.slice());
-  }
-
-  WS.meta.dirThumbPresets.clear();
-  WS.meta.pendingDirThumbPresets = new Map();
-  const thumbnailByFolder =
-    log.thumbnailByFolder && typeof log.thumbnailByFolder === "object"
-      ? log.thumbnailByFolder
-      : {};
-  for (const dirPath of Object.keys(thumbnailByFolder)) {
-    const normalizedDirPath = normalizeDirPathValue(dirPath);
-    const rawValue = String(thumbnailByFolder[dirPath] || "");
-    const normalizedRelPath = normalizeWorkspaceRelPath(rawValue);
-    if (
-      !normalizedRelPath &&
-      rawValue !== FOLDER_THUMB_NONE_SENTINEL &&
-      rawValue !== FOLDER_THUMB_ROTATE_SENTINEL
-    )
-      continue;
-    const finalValue =
-      rawValue === FOLDER_THUMB_NONE_SENTINEL ||
-      rawValue === FOLDER_THUMB_ROTATE_SENTINEL
-        ? rawValue
-        : normalizedRelPath;
-    if (!normalizedDirPath && !WS.dirByPath.has("")) continue;
-    if (WS.dirByPath.has(normalizedDirPath)) {
-      WS.meta.dirThumbPresets.set(normalizedDirPath, finalValue);
-    } else if (normalizedDirPath) {
-      WS.meta.pendingDirThumbPresets.set(normalizedDirPath, finalValue);
-    }
-  }
-
-  WS.meta.dirAppearancePresetIds.clear();
-  WS.meta.pendingDirAppearancePresetIds = new Map();
-  const mediaPresetByFolder =
-    log.mediaPresetByFolder && typeof log.mediaPresetByFolder === "object"
-      ? log.mediaPresetByFolder
-      : {};
-  for (const dirPath of Object.keys(mediaPresetByFolder)) {
-    const normalizedDirPath = normalizeDirPathValue(dirPath);
-    const presetId = normalizeAppearancePresetIdValue(
-      mediaPresetByFolder[dirPath],
-    );
-    if (!presetId) continue;
-    if (
-      presetId === BUILTIN_NULL_APPEARANCE_PRESET_ID &&
-      legacyProcessingDisabledPaths.has(normalizedDirPath)
-    )
-      continue;
-    if (!normalizedDirPath && !WS.dirByPath.has("")) continue;
-    if (WS.dirByPath.has(normalizedDirPath)) {
-      WS.meta.dirAppearancePresetIds.set(normalizedDirPath, presetId);
-    } else if (normalizedDirPath) {
-      WS.meta.pendingDirAppearancePresetIds.set(normalizedDirPath, presetId);
-    }
-  }
-
-  WS.meta.tagAppearancePresetIds.clear();
-  const mediaPresetByTagContext =
-    log.mediaPresetByTagContext &&
-    typeof log.mediaPresetByTagContext === "object"
-      ? log.mediaPresetByTagContext
-      : {};
-  for (const rawTagKey of Object.keys(mediaPresetByTagContext)) {
-    const tagKey = String(rawTagKey || "");
-    const presetId = normalizeAppearancePresetIdValue(
-      mediaPresetByTagContext[rawTagKey],
-    );
-    if (!tagKey || !presetId) continue;
-    WS.meta.tagAppearancePresetIds.set(tagKey, presetId);
-  }
-
-  WS.meta.hiddenTagKeys.clear();
-  const hiddenTagByKey =
-    log.hiddenTagByKey && typeof log.hiddenTagByKey === "object"
-      ? log.hiddenTagByKey
-      : {};
-  for (const rawTagKey of Object.keys(hiddenTagByKey)) {
-    const tagKey = String(rawTagKey || "");
-    if (!tagKey || !hiddenTagByKey[rawTagKey]) continue;
-    WS.meta.hiddenTagKeys.add(tagKey);
-  }
-
-  WS.meta.hiddenFoldersVersion = Number(log.hiddenFoldersVersion) || 0;
-  WS.meta.storedThumbByPath.clear();
-  const storedThumbByPath =
-    log.storedThumbByPath && typeof log.storedThumbByPath === "object"
-      ? log.storedThumbByPath
-      : {};
-  for (const rawPath of Object.keys(storedThumbByPath)) {
-    const path = normalizeDirPathValue(rawPath);
-    const relPath = normalizeWorkspaceRelPath(storedThumbByPath[rawPath]);
-    if (path && relPath) WS.meta.storedThumbByPath.set(path, relPath);
-  }
-
-  WS.meta.folderMediaFilterByPath.clear();
-  const folderMediaFilterByPath =
-    log.folderMediaFilterByPath && typeof log.folderMediaFilterByPath === "object"
-      ? log.folderMediaFilterByPath
-      : {};
-  for (const rawPath of Object.keys(folderMediaFilterByPath)) {
-    const path = normalizeDirPathValue(rawPath);
-    const filterValue = normalizeTagMediaFilterValue(
-      folderMediaFilterByPath[rawPath],
-    );
-    if ((!path && path !== "") || !filterValue.length) continue;
-    WS.meta.folderMediaFilterByPath.set(path, filterValue);
-  }
-
-  WS.meta.tagThumbModes.clear();
-  const tagThumbnailModeByTag =
-    log.tagThumbnailModeByTag && typeof log.tagThumbnailModeByTag === "object"
-      ? log.tagThumbnailModeByTag
-      : {};
-  for (const rawKey of Object.keys(tagThumbnailModeByTag)) {
-    const key = String(rawKey || "");
-    if (!key) continue;
-    const mode = normalizeTagThumbnailMode(tagThumbnailModeByTag[rawKey]);
-    if (mode === "quad") continue;
-    WS.meta.tagThumbModes.set(key, mode);
-  }
-
-  WS.meta.tagThumbPresets.clear();
-  const tagThumbnailByTag =
-    log.tagThumbnailByTag && typeof log.tagThumbnailByTag === "object"
-      ? log.tagThumbnailByTag
-      : {};
-  for (const rawKey of Object.keys(tagThumbnailByTag)) {
-    const key = String(rawKey || "");
-    if (!key) continue;
-    const relPath = normalizeWorkspaceRelPath(tagThumbnailByTag[rawKey]);
-    if (!relPath) continue;
-    WS.meta.tagThumbPresets.set(key, relPath);
-  }
-  for (const key of WS.meta.tagThumbPresets.keys()) {
-    if (!WS.meta.tagThumbModes.has(key)) WS.meta.tagThumbModes.set(key, "single");
-  }
-
-  WS.meta.tagAlbumByTag.clear();
-  WS.meta.folderAlbumByPath.clear();
-  WS.meta.albumTagsByAlbum.clear();
-  const tagAlbumByTag =
-    log.tagAlbumByTag && typeof log.tagAlbumByTag === "object"
-      ? log.tagAlbumByTag
-      : {};
-  for (const rawKey of Object.keys(tagAlbumByTag)) {
-    const parsed = parseTagAlbumMembershipKey(rawKey);
-    const album = normalizeTagAlbumName(tagAlbumByTag[rawKey]);
-    if (!parsed || !album) continue;
-    WS.meta.tagAlbumByTag.set(parsed.key, album);
-  }
-  const folderAlbumByPath =
-    log.folderAlbumByPath && typeof log.folderAlbumByPath === "object"
-      ? log.folderAlbumByPath
-      : {};
-  for (const rawPath of Object.keys(folderAlbumByPath)) {
-    const path = normalizeDirPathValue(rawPath);
-    const album = normalizeTagAlbumName(folderAlbumByPath[rawPath]);
-    if (!path || !album) continue;
-    WS.meta.folderAlbumByPath.set(path, album);
-  }
-  const albumTagsByAlbum =
-    log.albumTagsByAlbum && typeof log.albumTagsByAlbum === "object"
-      ? log.albumTagsByAlbum
-      : {};
-  for (const rawKey of Object.keys(albumTagsByAlbum)) {
-    const parsed = parseAlbumTagMembershipKey(rawKey);
-    if (!parsed) continue;
-    const tags = normalizeTagList(albumTagsByAlbum[rawKey])
-      .filter((tag) => !isReservedFolderTag(tag))
-      .filter((tag) => tag !== parsed.album);
-    if (!tags.length) continue;
-    WS.meta.albumTagsByAlbum.set(parsed.key, tags);
-  }
-
-  WS.meta.fileThumbCrop.clear();
-  const fileThumbnailCropByRelPath =
-    log.fileThumbnailCropByRelPath &&
-    typeof log.fileThumbnailCropByRelPath === "object"
-      ? log.fileThumbnailCropByRelPath
-      : {};
-  for (const rawRelPath of Object.keys(fileThumbnailCropByRelPath)) {
-    const relPath = normalizeWorkspaceRelPath(rawRelPath);
-    if (!relPath) continue;
-    const crop = normalizeThumbCropValue(
-      fileThumbnailCropByRelPath[rawRelPath],
-    );
-    if (isThumbCropDefault(crop)) continue;
-    WS.meta.fileThumbCrop.set(relPath, crop);
-  }
-
-  WS.meta.videoThumbTime.clear();
-  const videoThumbnailTimeByRelPath =
-    log.videoThumbnailTimeByRelPath &&
-    typeof log.videoThumbnailTimeByRelPath === "object"
-      ? log.videoThumbnailTimeByRelPath
-      : {};
-  for (const rawRelPath of Object.keys(videoThumbnailTimeByRelPath)) {
-    const relPath = normalizeWorkspaceRelPath(rawRelPath);
-    if (!relPath) continue;
-    const timeValue = normalizeVideoThumbTimeValue(
-      videoThumbnailTimeByRelPath[rawRelPath],
-    );
-    if (!Number.isFinite(timeValue)) continue;
-    WS.meta.videoThumbTime.set(relPath, timeValue);
-  }
-
-  if (cleanupLegacyProcessingDisabledMetadata()) {
-    metaTrackDirtyDocIds([META_DOC_IDS.tags]);
-  }
-  invalidateDirMetricsCaches();
-}
-
-function metaApplyOptionsLog(log) {
-  if (!log || typeof log !== "object") return;
-  WS.meta.appearancePresets = normalizeAppearancePresetList(
-    log.appearancePresets,
-    !Array.isArray(log.appearancePresets),
-  );
-  WS.meta.options = normalizeOptions(log.options || null);
-  syncActiveAppearancePresetSelection(WS.meta.options);
-  WS.view.appearancePresetEditingId =
-    effectiveActiveAppearancePresetId() || BUILTIN_NULL_APPEARANCE_PRESET_ID;
-  WS.view.appearancePresetDraftName = "";
-  WS.view.appearancePresetPromptMode = "";
-  applyDefaultViewFromOptions();
-  applyLoadedOptionsToDocument();
-}
-
 function metaApplyKeybindsLog(log) {
   if (!log || typeof log !== "object") return;
   const normalized = normalizeKeybinds(
@@ -392,112 +69,6 @@ function metaApplyKeybindsLog(log) {
   const normalizedGrid = normalizeGridKeybinds(log);
   WS.meta.gridKeybinds = normalizedGrid.bindings;
   rebuildKeybindIndex();
-}
-
-function metaApplyFromLog(log) {
-  if (!log || typeof log !== "object") return;
-
-  const sortMode = normalizeDirSortMode(log.sortMode);
-  WS.meta.dirSortMode = sortMode;
-
-  WS.meta.appearancePresets = defaultAppearancePresets();
-  WS.meta.options = normalizeOptions(log.options || null);
-  syncActiveAppearancePresetSelection(WS.meta.options);
-  WS.view.appearancePresetEditingId =
-    effectiveActiveAppearancePresetId() || BUILTIN_NULL_APPEARANCE_PRESET_ID;
-  WS.view.appearancePresetDraftName = "";
-  WS.view.appearancePresetPromptMode = "";
-  applyColorSchemeFromOptions();
-  applyMediaFilterFromOptions();
-  applyThumbFitFromOptions();
-  applyDisplaySizesFromOptions();
-  applyDirectoryMiniThumbSizeFromOptions();
-  applyDescriptionVisibilityFromOptions();
-  applyInteractionModeFromOptions();
-  applyPaneDividerFromOptions();
-
-  const folders =
-    log.folders && typeof log.folders === "object" ? log.folders : {};
-  const oldByPath = new Map();
-  const oldByFp = new Map();
-
-  const oldTagsByPath = new Map();
-
-  for (const p of Object.keys(folders)) {
-    const it = folders[p];
-    const sc = it && Number.isFinite(it.score) ? it.score | 0 : 0;
-    const fp = it && Number.isFinite(it.fp) ? it.fp >>> 0 : 0;
-    oldByPath.set(p, { score: sc, fp });
-    if (!oldByFp.has(fp)) oldByFp.set(fp, []);
-    oldByFp.get(fp).push({ path: p, score: sc });
-
-    const tg = it && Array.isArray(it.tags) ? normalizeTagList(it.tags) : [];
-    if (tg.length) oldTagsByPath.set(p, tg);
-  }
-
-  const oldTagByFp = new Map();
-  seedTagFingerprintFallbackFromPaths(oldTagByFp, oldTagsByPath, folders);
-  if (!oldTagByFp.size)
-    seedLegacyTagFingerprintFallback(oldTagByFp, log.tagByFp);
-
-  stashPendingTagsFromLog(oldTagsByPath);
-
-  const claimed = new Set();
-  WS.meta.dirScores.clear();
-  WS.meta.pendingDirScores = new Map();
-
-  for (const path of WS.dirByPath.keys()) {
-    const fp = WS.meta.dirFingerprints.get(path) || 0;
-    if (oldByPath.has(path)) {
-      WS.meta.dirScores.set(path, oldByPath.get(path).score | 0);
-      claimed.add(path);
-      continue;
-    }
-    const list = oldByFp.get(fp >>> 0) || null;
-    if (list && list.length) {
-      let picked = null;
-      for (let i = 0; i < list.length; i++) {
-        const cand = list[i];
-        if (!claimed.has(cand.path)) {
-          picked = cand;
-          break;
-        }
-      }
-      if (picked) {
-        WS.meta.dirScores.set(path, picked.score | 0);
-        claimed.add(picked.path);
-        continue;
-      }
-    }
-    WS.meta.dirScores.set(path, 0);
-  }
-  for (const [path, entry] of oldByPath.entries()) {
-    if (claimed.has(path) || WS.dirByPath.has(path)) continue;
-    WS.meta.pendingDirScores.set(path, Number(entry?.score) | 0);
-  }
-
-  WS.meta.dirTags.clear();
-  for (const path of WS.dirByPath.keys()) {
-    if (oldTagsByPath.has(path)) {
-      WS.meta.dirTags.set(path, oldTagsByPath.get(path).slice());
-      if (WS.meta.pendingTagsByPath) WS.meta.pendingTagsByPath.delete(path);
-      continue;
-    }
-    const fp = WS.meta.dirFingerprints.get(path) || 0;
-    const tg = canRestoreTagsByFingerprintForPath(path, fp)
-      ? oldTagByFp.get(fp >>> 0) || []
-      : [];
-    WS.meta.dirTags.set(path, tg.slice());
-  }
-
-  WS.meta.dirAppearancePresetIds.clear();
-  WS.meta.pendingDirAppearancePresetIds = new Map();
-  if (cleanupLegacyProcessingDisabledMetadata()) {
-    metaTrackDirtyDocIds([META_DOC_IDS.tags]);
-  }
-
-  applyDefaultViewFromOptions();
-  syncMetaButtons();
 }
 
 function metaMakeScoresDocObject() {
@@ -635,9 +206,7 @@ function metaMakeTagsDocObject() {
   const tagMediaFilterByKey = {};
   for (const [path] of WS.dirByPath.entries()) {
     const fp = WS.meta.dirFingerprints.get(path) || 0;
-    const tags = metaGetTags(path).filter(
-      (tag) => tag !== LEGACY_PROCESSING_DISABLED_TAG,
-    );
+    const tags = metaGetTags(path);
     folders[path] = { fp: fp >>> 0, tags };
     if (tags && tags.length && canRestoreTagsByFingerprintForPath(path, fp)) {
       const key = String(fp >>> 0);
@@ -652,9 +221,7 @@ function metaMakeTagsDocObject() {
     for (const [pathRaw, tagsRaw] of WS.meta.dirTags.entries()) {
       const path = normalizeDirPathValue(pathRaw);
       if (!path || Object.prototype.hasOwnProperty.call(folders, path)) continue;
-      const tags = normalizeTagList(tagsRaw).filter(
-        (tag) => tag !== LEGACY_PROCESSING_DISABLED_TAG,
-      );
+      const tags = normalizeTagList(tagsRaw);
       if (!tags.length) continue;
       folders[path] = { fp: metaFingerprintForPath(path), tags };
     }
@@ -724,13 +291,6 @@ function metaMakeTagsDocObject() {
     WS.meta && WS.meta.useAnywhereTags instanceof Set
       ? Array.from(WS.meta.useAnywhereTags).filter(Boolean).sort()
       : [];
-  const contentTags = {};
-  if (WS.meta && WS.meta.contentTags instanceof Map) {
-    for (const [key, tags] of WS.meta.contentTags.entries()) {
-      const list = Array.from(tags || []).filter(Boolean).sort();
-      if (key && list.length) contentTags[key] = list;
-    }
-  }
   return {
     schema: TAGS_SCHEMA_VERSION,
     updatedAt: Date.now(),
@@ -740,11 +300,9 @@ function metaMakeTagsDocObject() {
     folderMediaFilterByPath,
     tagMediaFilterByKey,
     storedThumbByPath,
-    hiddenFoldersVersion: Number(WS.meta && WS.meta.hiddenFoldersVersion) || 0,
     tagParents,
     exclusiveTags,
     useAnywhereTags,
-    contentTags,
     tagStorage: TAG_STORAGE_NAME,
   };
 }

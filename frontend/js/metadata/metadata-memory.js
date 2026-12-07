@@ -319,17 +319,6 @@ function metaReclaimRestoredTrashOrigins() {
       changed = true;
     }
   }
-  for (const store of [meta.contentTags]) {
-    if (!(store instanceof Map)) continue;
-    for (const [key, value] of Array.from(store.entries())) {
-      if (!String(key).startsWith("dir:")) continue;
-      const dest = restoredPathFor(String(key).slice(4));
-      if (!dest || store.has("dir:" + dest)) continue;
-      store.set("dir:" + dest, value);
-      store.delete(key);
-      changed = true;
-    }
-  }
 
   // Picks that name a file inside a Trash item that has come back.
   for (const store of [
