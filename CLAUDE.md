@@ -260,7 +260,6 @@ The `WS` object (`const WS = {`, in `js/core/workspace-state.js`) is the single 
 - `WS.root` / `WS.dirByPath` — directory tree. Nodes are `DirNode` objects created by `makeDirNode()`. The tree is built by walking the library's folder handles (`js/native.js`).
 - `WS.altSourcePaths` — the on-disk paths of folded-away ALT folders, so records still sitting under one can be filtered out of every listing. See "ALT folders".
 - `WS.fileById` — `Map<id, FileRecord>`. Each `FileRecord` holds `{ id, file, name, relPath, dirPath, ext, type, url, thumbUrl, videoThumbUrl, ... }`. Object URLs are created on demand and revoked when the workspace resets.
-- `WS.catalog` — the switch for deferred folder loading (`WS.catalog.enabled`); it is always off, and the library is read whole at open. A `.local-gallery/catalog/` folder in an older library is left over and unused.
 - `WS.meta` — user preferences, scores, tags, keybinds, appearance presets. Persisted to `.local-gallery/` as one JSON log file per document; `META_DOC_FILE_NAMES` is the authoritative list (`scores.log.json`, `score-history.log.json`, `tags.log.json`, `tag-albums.log.json`, `custom-thumbnails.log.json`, the seven `preferences.*.log.json` sections, `keyboard-configuration.log.json`, …). An old `tabs.log.json` may still sit in the folder from when the app had tabs; nothing reads or writes it.
 - `WS.view` — transient UI state (filter mode, slideshow, bulk select, search, navigation history, active pane, etc.).
 - `WS.nav` — the currently listed directory and its `entries[]` (mixed `{kind:"dir"}` / `{kind:"file"}` list) used for the List Pane.
@@ -271,7 +270,7 @@ The `WS` object (`const WS = {`, in `js/core/workspace-state.js`) is the single 
 Three panes rendered via CSS grid in `#app`:
 1. **Title Pane** (`#titlePane`) — the folder title / info / search row (`#titlePaneTop`). **There are no tabs**: the tab system (strip, actions, `Cmd+1`–`Cmd+9`, `tabs.log.json` reading and writing) was removed outright, and no key is reserved for it.
 2. **List/Directories Pane** (`#directoriesPane`) — folder tree + file list for the active directory.
-3. **Preview Pane** (`#previewPane`) — media viewer (image/video/gif) with a control bar (`#controlPane`).
+3. **Preview Pane** (`#previewPane`) — media viewer (image/video/gif).
 
 **There is no Settings pane.** Its markup was removed from the document —
 `#menuOverlay`, `#optionsBody`, `#keybindsBody`, `#menuTitleBar` and
@@ -1443,15 +1442,13 @@ scrolls). **Right-click opens nothing** anywhere — the two background
 menus were already inert (`SEPARATE_ITEM_MENU_ENABLED = false`). With the
 Settings pane gone there is **no fully cursor-interactive surface left** — only
 real text inputs still take the cursor, and native right-click still works
-inside them for copy/paste. **Pointer-only controls are not drawn** (one CSS block beside the title bar
-rules): the floating video control bar `#controlPane` -- which appeared on
-pointer movement over a playing video and was all buttons, a draggable scrubber
-and a draggable frame -- the legacy viewer's `#closeBtn`, the retired shortcuts
-overlay's `#keybindHelpCloseBtn` and the legacy `.voteBtn` score arrows. Their
-markup and script stay, so nothing that looks them up breaks. The confirm
-dialog's Yes / No stay, because they label the keys that answer it. Removed cursor features: the mouse thumbnail **crop-editor window** (removed
-outright; keyboard Cmd+arrow editing stays, see below) and the four-video
-**quad/gallery playback** (removed outright).
+inside them for copy/paste. **There are no pointer-only controls**: the floating video bar, the
+full-screen overlay viewer with its close button, the shortcuts overlay and the
+score arrows on folder rows are all removed (Checkpoints 0405-0406); every one
+of them had a key. The confirm dialog's Yes / No stay, because they label the
+keys that answer it. Also removed: the mouse thumbnail **crop-editor window**
+(keyboard Cmd+arrow editing stays, see below) and the four-video
+**quad/gallery playback**.
 
 ### Cursor zoom on open media (the one thing added back for the mouse)
 
@@ -1812,7 +1809,7 @@ must not read the block's `const`s.
 ### Slideshow
 
 `Basics -> Slideshow` and `Basics -> Slideshow duration` ("Slideshow" block in
-`media/gallery-viewer.js`). While it is on, an open **image** stays on screen
+`media/stepping-and-slideshow.js`). While it is on, an open **image** stays on screen
 for the duration and an open **video** plays to its end; then the app takes
 the same step the next key would
 (`handleClosedFilePaneNavigationAction("selectRight")`, so it runs on across
@@ -2015,8 +2012,7 @@ retired azure-light (`retro90s`) rules can apply to it. It also sets
 The light block is a list of colours and nothing else, because everything below
 the palette is written against tokens. **If a rule needs a `[data-theme]`
 selector to look right in light, that rule has a hardcoded colour in it and the
-colour is the thing to fix.** There is exactly one deliberate exception
-(`#controlPane`'s inner edge, a highlight in dark and a shadow in light).
+colour is the thing to fix.**
 
 **The card's bubbles.** Two cyclers under `Appearance -> Thumbnails` decide
 what shares the name's pill (bottom-left):
@@ -2359,7 +2355,7 @@ Tag card's behalf (`passesFilter(rec, allowTags)`, which
 `recordPassesTagEntryFilter` does for the card's Tag and the Tags it holds). Other
 Tags holding the same folder do not see claimed files. Because the answer
 depends on where you look from, anything cached per path must not hold it:
-`dirItemCount` skips the catalog summary and its cache for affected paths
+`dirItemCount` skips its cache for affected paths
 (`dirPathHasExclusiveFileClaims`), the folder thumbnail cache key carries
 `exclusiveFileClaimContextKey`, and `filterTagEntryDirsByVisibleRecords` /
 `dirHasVisibleRecordForTagEntry` use the exact per-file scan there.
@@ -2596,8 +2592,7 @@ picture in its other form.
 but has no plain-named sibling is just a folder.
 
 **Folding happens once, at the tree.** `finalizeFolderAltsForWorkspace()` runs at
-the end of all three workspace builds; `ensureDirectoryChildNodesFromCatalog`
-repeats it for each level a deferred catalog materialises.
+the end of all three workspace builds.
 `foldAltFoldersInNode` walks depth-first, and for every alt-named child with a
 canonical sibling: `captureAltSourceTree` snapshots both subtrees into
 `canonical.altVariants[label]` (the Original is captured on first use), then
@@ -2711,9 +2706,7 @@ a refresh is enough and a relaunch is never needed:
   / `...PresetRelPath` do **not** fall back, and because the doc writers prefer
   the live map. Tags are merged: a folder that has picked up Tags of its own
   keeps them and gets the remembered ones too. Everything else only fills a
-  blank - a folder that has picked up its own score keeps it. It is also called from
-  `ensureDirectoryChildNodesFromCatalog`, so folders materialised late out of a
-  deferred catalog take back their thumbnail pins too (they never did before).
+  blank - a folder that has picked up its own score keeps it.
 - `metaReclaimRestoredTrashOrigins()` covers the one case a path key cannot:
   moving a folder to the Trash **re-keys its metadata under the trash path**
   (`updateMetaPathsForRename`), so a folder that leaves the Trash by any route
