@@ -596,6 +596,25 @@ function folderPathHasOwnHiddenMark(path) {
 // hidden rebuilds the library, from the last reading of it: only a folder
 // being unhidden is read from disk. Undo's steps survive it: no folder moved.
 async function rebuildAfterHiddenChange() {
+  if (HIDDEN_FOLDERS_ARE_LOADED) {
+    // Everything is loaded already: a change of mark is a redraw.
+    try {
+      invalidateHiddenVisibilityState();
+    } catch {}
+    refreshAfterTagMetadataChange();
+    if (navigateOutOfStorageIfHidden()) {
+      renderDirectoriesPane(true);
+      renderPreviewPane(true, true);
+      syncButtons();
+    } else if (!hiddenContentVisibleInCurrentView()) {
+      // The folder you are in went out of view: step up to the nearest folder
+      // still in view, as leaving a folder would.
+      let node = WS.nav.dirNode;
+      while (node && node !== WS.root && isDirOrAncestorHidden(node)) node = node.parent;
+      if (node && node !== WS.nav.dirNode) await navigateToDirectory(node);
+    }
+    return true;
+  }
   await persistDirtyMetadataNow();
   const rebuild = () => rebuildWorkspaceAfterStorageStateChange();
   const rebuilt =
@@ -634,8 +653,9 @@ async function setStorageStateForFolderPaths(paths, enable) {
     );
     return false;
   }
-  // The library reloads next, under a busy screen; the menu that asked for
-  // this must not sit there rebuilt around the now-hidden selection.
+  // The views redraw next (or, with HIDDEN_FOLDERS_ARE_LOADED off, the
+  // library reloads); the menu that asked for this must not sit there rebuilt
+  // around the now-hidden selection.
   try {
     allowMenuClose();
     closeActionMenus();

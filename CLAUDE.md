@@ -785,57 +785,57 @@ it, but nothing the user sees does: every label for the special `"storage"`
 reads `STORAGE_UI_LABEL` ("Hidden"). The mark is the folder's own `STORAGE_TAG`. Only a
 folder's own mark hides it; `setStorageStateForFolderPaths` is the one writer.
 
-- **It keeps its place.** A hidden folder is left out of the scan
-  (`collectStorageTaggedFolderPathsFromTagsLog`) and listed where it lives as
-  a stub (`storedStubChildDirsForNode`), filtered like any hidden item: `h`
-  shows it with the eye icon. Only folders really on disk get a stub
-  (`HIDDEN_FOLDERS_ON_DISK`, noted by the scan), so leftover records of deleted
-  folders never show.
-- **Its picture is the one it had.** Hiding remembers the card's lead file in
-  `storedThumbByPath` (saved in the tags doc); see "Hidden cards" below.
-- **It can't be opened, but can be checked out.** Opening one says
-  "<name> is Hidden. Unhide it to open it, or open it again to check it out
-  for this session." Opening it again within 5 s (`HIDDEN_OPEN_OFFER_MS`), or
-  the select menu's **Check out** row, checks it out (`checkOutHiddenFolders`):
-  it stays hidden but loads and opens until the app quits
-  (`CHECKED_OUT_HIDDEN_FOLDERS`, kept in `sessionStorage` so a reload keeps
-  it). A checked-out folder no longer hides what is inside it
-  (`isDirOrAncestorHidden`). Every open path goes through
-  `hiddenFolderBlocksOpen` / `refuseOrCheckOutHiddenFolder`. Hiding or
-  unhiding ends a check-out.
+**Hidden means out of view, not unloaded** (`HIDDEN_FOLDERS_ARE_LOADED`,
+`library/storage.js`, 2026-12-07). Hidden used to keep a folder out of the scan,
+for speed; once the whole library opened in a few seconds that stopped being
+needed (see "Opening a big library"). A hidden folder is now read like any
+other:
+
+- **It keeps its place and is filtered.** It is a real folder in `WS.dirByPath`
+  with its files loaded; the Hidden filter (`isDirOrAncestorHidden`) drops it,
+  and everything inside it, from every listing until hidden items are shown
+  (`h`, or `showHiddenFolder`). Shown, it opens like any folder.
+- **Hiding and unhiding are a redraw** (`rebuildAfterHiddenChange`: 
+  `invalidateHiddenVisibilityState`, `refreshAfterTagMetadataChange`). If the
+  folder you are in goes out of view, you step up to the nearest folder still
+  in view. Undo's Hide / Unhide steps take the same path.
+- **Nothing is refused and there is no Check out.** With the flag on,
+  `hiddenFolderIsCheckedOut` answers yes for every folder, so
+  `hiddenFolderBlocksOpen` never blocks, the select menu offers only Unhide for
+  a hidden folder, and the files inside one are ordinary. A *real* check-out
+  (the `CHECKED_OUT_HIDDEN_FOLDERS` set, always empty with the flag on) is
+  still what `isDirOrAncestorHidden` reads, so a hidden folder keeps hiding
+  what is inside it.
+- **Still counted nowhere.** All Models / All Sets and a Model's media views
+  (`libraryShapeViewNodeIsUsable`, `metaHasStorage`), random jumps
+  (`isDirOrAncestorHidden`) and Stats (`createCalendarHiddenStatsContext`, by
+  path and ancestor) leave hidden folders and their contents out, with `h` on
+  too. A folder card's own counts include hidden folders inside it.
 - **The Hidden utility container** (special `"storage"`, label
   `STORAGE_UI_LABEL`) works like Untagged: each folder gets one holding the
   hidden folders directly inside it (`getAllStorageDirNodes(scopePath)`), so
   hidden Models sit in the root's and hidden Sets in their Model's. It shows
   only while utility containers and hidden items are both revealed
   (`showStorageFolderEnabled`).
-- **Search** finds hidden folders, stubs included, while hidden items are
-  shown (`computeDirectorySearchResults`).
-- **Filters pass a hidden card.** Nothing about its contents is loaded, so
-  the media filters (`dirCanAppearUnderCurrentContentFilters`) always let it
-  through; with `h`
-  on it shows whatever the filters are. A Model's "all its Sets fail" check
-  leaves its hidden Sets out.
-- **Counted nowhere.** Stats, Calendar rows, All Models / All Sets, random
-  jumps and bulk thumbnails all skip hidden cards, with `h` on too, since
-  there is nothing loaded to count. A checked-out folder is loaded, but
-  still counts as hidden for Stats (`createCalendarHiddenStatsContext` reads
-  the mark, not the check-out).
-- **Undoable.** Hiding and unhiding are undo steps like any other, though
-  they reload the library (see "Undo"). A folder whose Hidden changes is no
-  longer checked out.
+- **Search** finds hidden folders while hidden items are shown
+  (`computeDirectorySearchResults`).
 - **An empty-looking folder says why.** A folder whose only contents are
   hidden folders reads "Nothing to show here" with `h` off, not "Empty
   folder": `makeFolderEmptyState` counts its hidden folders too.
-- **Sets that are hidden are never merged**: a hidden Set is a stub, and a
-  checked-out one offers only Unhide in the select menu. The merge's
-  "hidden only if every Set was" rule (`mergeSetFolderMetadataInto`) still
-  reads the old `HIDDEN_TAG`, which no folder carries after the conversion.
-- **Its select menu** offers Unhide and Check out (`selectedItemQuarantineActions`);
-  files inside a hidden folder offer Unhide (their folder), unless it is
-  checked out, which makes them ordinary for the session.
+- **Sets that are hidden are never merged.** The merge's "hidden only if every
+  Set was" rule (`mergeSetFolderMetadataInto`) still reads the old
+  `HIDDEN_TAG`, which no folder carries after the conversion.
 
-### Hidden cards (the one thing loaded for a hidden folder)
+With `HIDDEN_FOLDERS_ARE_LOADED = false` the earlier behaviour comes back
+whole: hidden folders are left out of the scan
+(`collectStorageTaggedFolderPathsFromTagsLog`), listed as stubs
+(`storedStubChildDirsForNode`, only for folders on disk,
+`HIDDEN_FOLDERS_ON_DISK`) with one picture each (below), refused on open with
+an offer to check out (`refuseOrCheckOutHiddenFolder`, `checkOutHiddenFolders`,
+kept in `sessionStorage` for the session), and hiding or unhiding rebuilds
+the library from the last reading (`listingAfterHiddenChange`).
+
+### Hidden cards (with `HIDDEN_FOLDERS_ARE_LOADED` off)
 
 A hidden folder is left out of every scan, so its card is a stub (`makeStorageStubDirNode`) with no records.
 The one thing loaded for it is **a picture**, so you can see what it is:
@@ -2951,7 +2951,10 @@ Linux dev harness:
   (`scheduleWorkspaceCacheWarm`); anything needing them sooner fills them on
   demand. `syncPinnedHotNavigationDirectories` is no longer called: nothing
   reads `PINNED_HOT_NAV_DIR_PATHS`.
-- **Hide / Unhide / Check out rebuild from the last reading**
+- **Hidden folders are loaded** (Checkpoint 0417; see "Hidden folders"), so
+  Hide and Unhide redraw instead of reloading: 0.4-0.6 s inside a Model on the
+  copy, about 4 s at the root, where the Tag cards are drawn again. With the
+  old behaviour switched back on, they rebuild from the last reading
   (`LAST_LIBRARY_LISTING`, `listingAfterHiddenChange`, `reuseLastReading`):
   hiding drops the folder from the last `scan_tree` answer, unhiding reads only
   that folder. A refresh or a fresh open always reads everything.
@@ -2961,8 +2964,7 @@ Linux dev harness:
   under "Last library open", and the debug log gets one `open` line.
 
 Still to do (the plan in the project): a saved catalog so the root shows before
-the library is read, then loading a folder's files only when it is opened, and
-then Hidden no longer meaning "not loaded". What remains of an open is about
+the library is read, then loading a folder's files only when it is opened. What remains of an open is about
 5 s of reading the disk and about 3 s drawing the root (Tag cards sample
 every record of their folders).
 

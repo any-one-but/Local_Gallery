@@ -20,9 +20,22 @@
    Opening a hidden folder says it is hidden and how to check it out; trying to
    open the same folder again while that message is up checks it out and opens
    it. The select menu of a hidden folder offers Check out as well. */
+/* Hidden folders are loaded (2026-12-07). Since the library opens fast at
+   its full size, Hidden no longer keeps a folder out of the scan: a hidden
+   folder is read like any other and is simply out of view -- the Hidden filter
+   drops it and everything inside it from every listing until hidden items are
+   revealed (h), where it opens like any folder. Hiding and unhiding change the
+   mark and redraw; nothing reloads. With this on, every hidden folder counts as
+   checked out (hiddenFolderIsCheckedOut), so Check out is never offered and
+   nothing is ever refused, while isDirOrAncestorHidden still lets a hidden
+   folder hide what is inside it. Set it to false to bring back the stubs, the
+   one picture per hidden folder and Check out. */
+const HIDDEN_FOLDERS_ARE_LOADED = true;
+
 const CHECKED_OUT_STORAGE_KEY = "lgCheckedOutHiddenFolders";
 const CHECKED_OUT_HIDDEN_FOLDERS = new Set(
   (() => {
+    if (HIDDEN_FOLDERS_ARE_LOADED) return [];
     try {
       const raw = JSON.parse(sessionStorage.getItem(CHECKED_OUT_STORAGE_KEY) || "[]");
       return Array.isArray(raw) ? raw.map((p) => normalizeDirPathValue(p)).filter(Boolean) : [];
@@ -44,6 +57,7 @@ function rememberCheckedOutHiddenFolders() {
 }
 
 function hiddenFolderIsCheckedOut(path) {
+  if (HIDDEN_FOLDERS_ARE_LOADED) return true;
   return CHECKED_OUT_HIDDEN_FOLDERS.has(normalizeDirPathValue(path));
 }
 

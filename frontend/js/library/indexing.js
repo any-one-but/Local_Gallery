@@ -6,13 +6,16 @@ function isDirHidden(dirNode) {
 }
 
 // A hidden folder that is checked out (library/storage.js) is still hidden
-// itself, but no longer hides what is inside it.
+// itself, but no longer hides what is inside it. Only a real check-out does
+// that: with HIDDEN_FOLDERS_ARE_LOADED every hidden folder counts as checked
+// out for opening, yet still hides what is inside it.
 function isDirOrAncestorHidden(dirNode) {
   const visitedPaths = new Set();
   const selfPath = normalizeDirPathValue(dirNode && dirNode.path);
   const hides = (path) =>
     metaHasHidden(path) &&
-    (path === selfPath || !hiddenFolderIsCheckedOut(path));
+    (path === selfPath ||
+      !CHECKED_OUT_HIDDEN_FOLDERS.has(normalizeDirPathValue(path)));
   let cur = dirNode;
   while (cur) {
     const path = normalizeDirPathValue(cur.path || "");
