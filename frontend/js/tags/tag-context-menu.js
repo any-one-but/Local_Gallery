@@ -22,7 +22,9 @@ function openTagContextMenu(context) {
     TAGS_CAN_BE_HIDDEN &&
     !context.special &&
     (!!tag || isAlbumEntry || isGalleryEntry);
-  const canCreateInverse = !!tag && !context.special && !isAlbumEntry;
+  const isFavorites = context.special === "favorites";
+  const canCreateInverse =
+    isFavorites || (!!tag && !context.special && !isAlbumEntry);
   const currentAlbumContext = currentTagMenuAlbumRemovalContext();
   const canRemoveFromAlbum =
     !!tag &&
@@ -59,9 +61,9 @@ function openTagContextMenu(context) {
           placeholder: false,
         };
   const canAppearancePreset =
-    !!tagKey && !context.special && (!!tag || isAlbumEntry || isGalleryEntry);
-  const canMediaFilter =
-    !!tagKey && !context.special && (!!tag || isAlbumEntry || isGalleryEntry);
+    !!tagKey &&
+    (isFavorites || (!context.special && (!!tag || isAlbumEntry || isGalleryEntry)));
+  const canMediaFilter = canAppearancePreset;
   const isHidden = canHide && metaHasHiddenTagByKey(tagKey);
   const assignedAppearancePresetId = canAppearancePreset
     ? metaGetTagAppearancePresetIdByKey(tagKey)
@@ -104,8 +106,9 @@ function openTagContextMenu(context) {
   }
   // A real Tag gathers its own settings under "Tag options": Rename first,
   // then its switches; its Overrides are added once they are built below.
-  // Anything else keeps Rename at the top level.
-  const useTagOptions = !!(tag && !context.special);
+  // Favorites does the same under "Favorite options". Anything else keeps
+  // Rename at the top level.
+  const useTagOptions = !!(tag && !context.special) || isFavorites;
   const tagOptionsItems = [];
   if (canRename) {
     // The naming field takes the keyboard, so the menu closes first rather
@@ -160,7 +163,7 @@ function openTagContextMenu(context) {
   }
   let filtersEntry = null;
   if (canAppearancePreset) {
-    const scopeLabel = isGalleryEntry ? "Gallery" : isAlbumEntry ? "Tag album" : "Tag";
+    const scopeLabel = isFavorites ? "Favorites" : isGalleryEntry ? "Gallery" : isAlbumEntry ? "Tag album" : "Tag";
     filtersEntry = createAppearancePresetCycleButton({
       currentPresetId: assignedAppearancePresetId,
       hasOverride: !!assignedAppearancePresetId,
@@ -180,7 +183,7 @@ function openTagContextMenu(context) {
   }
   let mediaTypeEntry = null;
   if (canMediaFilter) {
-    const scopeLabel = isGalleryEntry ? "Gallery" : isAlbumEntry ? "Tag album" : "Tag";
+    const scopeLabel = isFavorites ? "Favorites" : isGalleryEntry ? "Gallery" : isAlbumEntry ? "Tag album" : "Tag";
     const applyTagMediaFilter = (axisLabel, nextValue, onlyType) => {
       const changed = metaSetTagMediaFilterByKey(tagKey, nextValue);
       if (changed) {
@@ -207,7 +210,7 @@ function openTagContextMenu(context) {
   );
   if (useTagOptions) {
     const tagOptionsSubmenu = createDropdownMenuSubmenu(
-      "Tag options",
+      isFavorites ? "Favorite options" : "Tag options",
       tagOptionsItems.concat(overridesSubmenu ? [overridesSubmenu] : []),
     );
     if (tagOptionsSubmenu) tagOptionsSlot.replaceWith(tagOptionsSubmenu);
@@ -261,7 +264,7 @@ function openTagContextMenu(context) {
     const tagThumbnailSubmenu = createDropdownMenuSubmenu("Thumbnail", [
       ...aboveButtons,
       createDropdownMenuSubmenu(
-        context.special ? "This folder" : "This tag",
+        isFavorites ? "Favorites" : context.special ? "This folder" : "This tag",
         tagThumbnailButtons,
       ),
     ]);

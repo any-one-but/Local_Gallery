@@ -51,7 +51,12 @@ const SELECT_MENU_ROW_KEY_ACTIONS = Object.freeze({
   Hide: "hiddenSelection",
   Unhide: "hiddenSelection",
 });
-const SELECT_MENU_ROW_KEY_SECTIONS = new Set(["", "Folder options", "Tag options"]);
+const SELECT_MENU_ROW_KEY_SECTIONS = new Set([
+  "",
+  "Folder options",
+  "Tag options",
+  "Favorite options",
+]);
 
 // A row's own name: its label's text without the icon, a cycler's value, or a
 // toggle's ●/○.

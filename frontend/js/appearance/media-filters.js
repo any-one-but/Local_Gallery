@@ -259,6 +259,16 @@ function resolveDirPathForAppearanceTarget(target) {
   return "";
 }
 
+// Favorites keeps its settings the way a Tag does, under its own key for the
+// folder its card is in (tagThumbnailKeyForEntry).
+function favoritesSettingsKey(originPath) {
+  return tagThumbnailKeyForEntry({
+    kind: "tag",
+    special: "favorites",
+    originPath: normalizeDirPathValue(originPath),
+  });
+}
+
 function contextualAppearancePresetIdForTagContext(
   mode,
   tag,
@@ -269,6 +279,8 @@ function contextualAppearancePresetIdForTagContext(
   const contextTag = normalizeTag(tag || "");
   const contextAlbum = normalizeTagAlbumName(album || "");
   const scopePath = normalizeDirPathValue(originPath);
+  if (contextMode === "favorites")
+    return metaGetTagAppearancePresetIdByKey(favoritesSettingsKey(scopePath));
   if (contextMode === "gallery" && contextTag) {
     return metaGetTagAppearancePresetIdByKey(
       tagThumbnailKeyForGallery(contextTag),
@@ -299,6 +311,8 @@ function contextualTagMediaFilterForTagContext(mode, tag, album, originPath) {
   const contextMode = String(mode || "");
   const contextTag = normalizeTag(tag || "");
   const contextAlbum = normalizeTagAlbumName(album || "");
+  if (contextMode === "favorites")
+    return metaGetTagMediaFilterByKey(favoritesSettingsKey(originPath));
   if (contextMode === "gallery" && contextTag) {
     return metaGetTagMediaFilterByKey(tagThumbnailKeyForGallery(contextTag));
   }
@@ -408,6 +422,7 @@ function currentActiveTagFolderContext() {
     if (!album) return null;
     return { mode, tag: "", album, originPath };
   }
+  if (mode === "favorites") return { mode, tag: "", album: "", originPath };
   if (mode === "gallery") {
     const gallery = normalizeGalleryName(
       (WS.view && WS.view.tagFolderActiveTag) || "",
@@ -467,6 +482,12 @@ function getPortalRootPathsForTagContext(mode, tag, album, originPath) {
   const children = sortDirsForDisplay(baseNode.childrenDirs)
     .filter((child) => child && child.type === "dir")
     .filter((child) => (showHidden ? true : !isDirOrAncestorHidden(child)));
+  if (contextMode === "favorites") {
+    return children
+      .filter((child) => metaHasFavorite(child.path || ""))
+      .map((child) => String(child.path || ""))
+      .filter(Boolean);
+  }
   if (contextMode === "tag" && contextTag) {
     // A Tag's folders can sit anywhere in the library, not just below the
     // folder its card is in.
@@ -497,6 +518,16 @@ function contextualAppearancePresetIdForDirPath(dirPath) {
   const normalized = normalizeDirPathValue(dirPath);
   if (!normalized) return "";
   const activeMode = String((WS.view && WS.view.tagFolderActiveMode) || "");
+  if (activeMode === "favorites" && metaHasFavorite(normalized)) {
+    const originPath = String((WS.view && WS.view.tagFolderOriginPath) || "");
+    const presetId = contextualAppearancePresetIdForTagContext(
+      activeMode,
+      "",
+      "",
+      originPath,
+    );
+    if (presetId) return presetId;
+  }
   if (activeMode === "tag") {
     const originPath = String((WS.view && WS.view.tagFolderOriginPath) || "");
     const node = WS.dirByPath.get(normalized) || null;

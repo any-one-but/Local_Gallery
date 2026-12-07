@@ -368,14 +368,21 @@ which list to build.
   end of that submenu instead, and Other is built only for a selection with
   neither. Hidden
   reads the folder's own mark, not one inherited from a hidden Tag. A toggle
-  that takes the item off the screen (Hidden, with hidden items not revealed)
+  that takes the item off the screen (Hide, with hidden items not revealed)
   closes the menu.
   A real Tag (single or several selected) gathers its own settings in a
-  **Tag options** submenu: Rename, Exclusive, Hidden, Create inverse and
-  Overrides; its Thumbnail stays at the top level. A Tag's Rename closes the
+  **Tag options** submenu: Rename, Exclusive, Hide / Unhide, Create inverse and
+  Overrides; its Thumbnail stays at the top level. **Favorites** gets the same
+  under **Favorite options**: Create inverse (a new Tag on the folders beside
+  its card that are not favorites, `createInverseOfFavorites`) and Overrides
+  (Sort, Filters, Media type). Its settings are keyed
+  `special:favorites:<scope>` (`favoritesSettingsKey`) and apply wherever its
+  view is open (`tagFolderActiveMode === "favorites"` and its tag-view frames).
+  The hide switch reads **Hide** while the items are shown and **Unhide**
+  while they are hidden (`createSelectMenuHideButton`). A Tag's Rename closes the
   menu before opening the naming field, which would otherwise sit under it.
   `isSelectMenuTopLevelElement` must name every top-level row, or
-  `organizeSelectMenuItems` moves it into Folder options / Tag options. Special buckets keep Overrides
+  `organizeSelectMenuItems` moves it into Folder options / Tag options / Favorite options. Other special buckets keep Overrides
   at the top level. The select menu **rebuilds itself after any option**
   (the document capture click listener schedules `refreshAppMenuContents`
   unless the option already rebuilt it, tracked by

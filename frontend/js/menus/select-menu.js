@@ -306,6 +306,7 @@ function isSelectMenuTopLevelElement(el) {
     return (
       label === EDIT_TAGS_LABEL ||
       lower === "tag options" ||
+      lower === "favorite options" ||
       lower === "folder options" ||
       lower === "overrides" ||
       lower === "thumbnail" ||
@@ -518,7 +519,11 @@ function organizeSelectMenuItems(items, target) {
   const optionsPanel = topLevel
     .filter((el) => {
       const label = selectedItemMenuElementLabel(el);
-      return label === "Folder options" || label === "Tag options";
+      return (
+        label === "Folder options" ||
+        label === "Tag options" ||
+        label === "Favorite options"
+      );
     })
     .map((el) => el.querySelector(":scope > .dropdownMenuSubmenuPanel"))
     .find(Boolean);
@@ -699,6 +704,7 @@ const SELECT_MENU_ITEM_ICON_KEYS = Object.freeze({
   "Edit tags": "tag",
   Rename: "selectRename",
   "Tag options": "selectTagOptions",
+  "Favorite options": "selectTagOptions",
   "Folder options": "selectTagOptions",
   Overrides: "selectOverrides",
   Thumbnail: "selectThumbnail",
@@ -759,6 +765,15 @@ const SELECT_MENU_NESTED_ICON_KEYS = Object.freeze({
     Thumbnail: "selectThumbnail",
   }),
   "Tag options": Object.freeze({
+    Rename: "selectRename",
+    Exclusive: "tagExclusive",
+    "Use anywhere": USE_ANYWHERE_ICON_KEY,
+    Hide: "hidden",
+    Unhide: "hidden",
+    "Create inverse": "tagInverse",
+    Overrides: "selectOverrides",
+  }),
+  "Favorite options": Object.freeze({
     Rename: "selectRename",
     Exclusive: "tagExclusive",
     "Use anywhere": USE_ANYWHERE_ICON_KEY,

@@ -417,7 +417,9 @@ function inverseTagNameFor(tag) {
 }
 
 function createInverseTagForEntry(entry) {
-  if (!entry || entry.kind !== "tag" || entry.special) return false;
+  if (!entry || entry.kind !== "tag") return false;
+  if (entry.special === "favorites") return createInverseOfFavorites(entry);
+  if (entry.special) return false;
   const tag = normalizeTag(entry.tag || "");
   if (!tag) return false;
   const originPath = String(entry.originPath || "");
@@ -448,6 +450,26 @@ function createInverseTagForEntry(entry) {
   let inverseName = inverseTagNameFor(tag);
   for (let n = 2; tagNameExists(inverseName); n++)
     inverseName = `${inverseTagNameFor(tag)} ${n}`;
+  metaAddUserTagsBulk(inversePaths, [inverseName]);
+  showStatusMessage(`Created tag '${inverseName}'.`);
+  return true;
+}
+
+// The folders beside Favorites' card that are not favorites, as a new Tag.
+function createInverseOfFavorites(entry) {
+  const originPath = String(entry.originPath || "");
+  const baseNode = WS.dirByPath.get(originPath) || WS.nav.dirNode || WS.root;
+  const candidates = baseNode ? getChildDirsForNodeBase(baseNode) : [];
+  const inversePaths = candidates
+    .map((node) => String(node?.path || ""))
+    .filter((path) => path && !metaHasFavorite(path));
+  if (!inversePaths.length) {
+    showStatusMessage("Every folder here is already a favorite.");
+    return false;
+  }
+  let inverseName = inverseTagNameFor("Favorites");
+  for (let n = 2; tagNameExists(inverseName); n++)
+    inverseName = `${inverseTagNameFor("Favorites")} ${n}`;
   metaAddUserTagsBulk(inversePaths, [inverseName]);
   showStatusMessage(`Created tag '${inverseName}'.`);
   return true;
@@ -581,7 +603,8 @@ function getTagEntryAggregateMetrics(entry, sizeMemo = null) {
   return result;
 }
 function effectiveTagMediaFilterForEntry(entry) {
-  if (!entry || entry.kind !== "tag" || entry.special) return [];
+  if (!entry || entry.kind !== "tag") return [];
+  if (entry.special && entry.special !== "favorites") return [];
   const key = tagThumbnailKeyForEntry(entry);
   if (!key) return [];
   const values = [metaGetTagMediaFilterByKey(key)];
