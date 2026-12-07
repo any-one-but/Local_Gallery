@@ -282,7 +282,7 @@ function embeddedSiteKeyBindings() {
 }
 
 function toggleEmbeddedSiteWindowKeybindAction(actionId, command, name) {
-  const invoke = window.__TAURI__?.core?.invoke;
+  const invoke = LG_HOST_IS_APP ? lgInvoke : null;
   if (!invoke) {
     showStatusMessage(`${name} needs the desktop app.`);
     return false;

@@ -225,7 +225,7 @@ export const HOST = {
 export const isApp = () => HOST.mode === "app";
 
 export async function hostInit() {
-  const invoke = window.__TAURI__ && window.__TAURI__.core && window.__TAURI__.core.invoke;
+  const invoke = window.__lgIpc ? window.lgInvoke : null;
   if (typeof invoke !== "function") {
     HOST.note = "Saving to this window's local store";
     return;

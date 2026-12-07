@@ -49,7 +49,7 @@ fs.writeFileSync(path.join(setDir, "b.png"), png);
 // Shared by the probes: report a line to the terminal, and compare a computed
 // colour with what the scheme says it should be.
 const PROBE_LIB = `
-const report = (m) => window.__TAURI__.core.invoke("dev_report", { msg: "LOOK " + String(m) });
+const report = (m) => window.__lgIpc.invoke("dev_report", { msg: "LOOK " + String(m) });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const until = async (test, ms) => { const t0 = Date.now(); while (!test()) { if (Date.now() - t0 > ms) return false; await wait(100); } return true; };
 const asColor = (css) => { const d = document.createElement("div"); d.style.color = css; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; };

@@ -1,6 +1,5 @@
-// The one door between the page and the main process. The page reaches it as
-// `window.__TAURI__.core.invoke` (written into the page by media.js), so the
-// Tauri-era bridge and shims run unchanged.
+// The one door between the page and the main process. The page calls it
+// through lgInvoke (frontend/js/native.js).
 
 "use strict";
 

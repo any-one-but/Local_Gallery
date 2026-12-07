@@ -270,11 +270,9 @@ function applyUiColorsFromOptions(theme, libraryOpen) {
   // The Mac app keeps its own copy in a file (electron/commands.js
   // remember_look), sent only when it changes.
   const sent = JSON.stringify(record);
-  if (sent !== REMEMBERED_LOOK_SENT && window.__TAURI__ && window.__TAURI__.core) {
+  if (sent !== REMEMBERED_LOOK_SENT && LG_HOST_IS_APP) {
     REMEMBERED_LOOK_SENT = sent;
-    Promise.resolve()
-      .then(() => window.__TAURI__.core.invoke("remember_look", { look: record }))
-      .catch(() => {});
+    lgInvoke("remember_look", { look: record }).catch(() => {});
   }
 }
 

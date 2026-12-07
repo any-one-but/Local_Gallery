@@ -1,15 +1,13 @@
-// The native commands the page calls through `window.__TAURI__.core.invoke`.
+// The native commands the page calls through lgInvoke (frontend/js/native.js).
 //
-// The page, tauri-bridge.js and tauri-fs-shim.js were written against the
-// Tauri (Rust) app, and they are loaded here unchanged: this file answers the
-// same command names with the same argument and result shapes, so nothing in
-// the page has to know it now runs on Chromium instead of WebKit. The Rust
-// originals live in (git history) src-tauri/src/*.rs; each function below names the one it
-// mirrors where the behaviour is worth comparing.
+// The command names and their argument and result shapes date from the
+// app's Tauri (Rust) version, whose originals live in git history
+// (src-tauri/src/*.rs); a function below names the one it mirrors where the
+// behaviour is worth comparing.
 
 "use strict";
 
-const { app, dialog, shell } = require("electron");
+const { app, shell } = require("electron");
 const fs = require("fs");
 const fsp = require("fs/promises");
 const os = require("os");
@@ -99,20 +97,6 @@ function uniquePath(dir, name) {
     if (!exists(candidate)) return candidate;
   }
   return path.join(dir, `${stem}-${Date.now()}${ext}`);
-}
-
-// Mirrors unique_dest_path: files split the extension, folders suffix the name.
-function uniqueDestPath(dir, name, isDirectory) {
-  const dot = name.lastIndexOf(".");
-  const base = !isDirectory && dot > 0 ? name.slice(0, dot) : name;
-  const ext = !isDirectory && dot > 0 ? name.slice(dot) : "";
-  let candidate = path.join(dir, name);
-  let n = 2;
-  while (exists(candidate)) {
-    candidate = path.join(dir, `${base} (${n})${ext}`);
-    n += 1;
-  }
-  return candidate;
 }
 
 // --- ffmpeg ----------------------------------------------------------------
@@ -290,7 +274,6 @@ function getMediaRoot() {
 function getMetadataRoot() {
   const dir = path.join(getMediaRoot(), ".local-gallery");
   fs.mkdirSync(dir, { recursive: true });
-  fs.mkdirSync(path.join(dir, "catalog"), { recursive: true });
   fs.mkdirSync(path.join(dir, "thumbs"), { recursive: true });
   return dir;
 }
@@ -350,45 +333,10 @@ async function exportJournalArchive({ entries, archiveFileName, folderName }) {
   }
 }
 
-// --- import ----------------------------------------------------------------
-
-async function importFiles({ paths, destDir }) {
-  const dest = String(destDir || "");
-  if (!isDir(dest)) throw `destination is not a directory: ${dest}`;
-  const destReal = await fsp.realpath(dest);
-  const out = [];
-  for (const src of paths || []) {
-    const st = await fsp.stat(src).catch(() => null);
-    if (!st) throw `stat ${src}: not found`;
-    const directory = st.isDirectory();
-    if (directory) {
-      const srcReal = await fsp.realpath(src);
-      if (destReal === srcReal || destReal.startsWith(srcReal + path.sep)) {
-        throw `cannot move a folder into itself: ${src}`;
-      }
-    }
-    const target = uniqueDestPath(dest, path.basename(src), directory);
-    try {
-      await fsp.rename(src, target);
-    } catch {
-      // Another volume: copy, then remove the original.
-      await fsp.cp(src, target, { recursive: true });
-      await fsp.rm(src, { recursive: true, force: true });
-    }
-    out.push(target);
-  }
-  return out;
-}
-
 // --- the command table ------------------------------------------------------
 
-function focusedWindow(event) {
-  const { BrowserWindow } = require("electron");
-  return BrowserWindow.fromWebContents(event.sender) || BrowserWindow.getFocusedWindow();
-}
-
 const COMMANDS = {
-  ping: () => `local-gallery electron backend v${app.getVersion()}`,
+  app_version: () => app.getVersion(),
 
   // The look (theme, UI tint and highlight, and the custom properties they
   // paint) of the library last open, saved for the next launch. media.js hands
@@ -475,13 +423,6 @@ const COMMANDS = {
   },
 
   // fs.rs
-  pick_root: async (_args, event) => {
-    const res = await dialog.showOpenDialog(focusedWindow(event), {
-      properties: ["openDirectory", "createDirectory"],
-    });
-    return res.canceled || !res.filePaths.length ? null : res.filePaths[0];
-  },
-
   scan_dir: async ({ path: dir }) => {
     let names;
     try {
@@ -525,17 +466,6 @@ const COMMANDS = {
     const tmp = `${p}.lgtmp`;
     await fsp.writeFile(tmp, Buffer.from(bytes || []));
     await fsp.rename(tmp, p);
-  },
-
-  // Size and modification time, or null when nothing is there. The page polls
-  // this to notice the tags file being changed from outside the app.
-  stat_path: async ({ path: p }) => {
-    try {
-      const st = await fsp.stat(p);
-      return { size: st.size, mtime_ms: st.mtimeMs, is_dir: st.isDirectory() };
-    } catch {
-      return null;
-    }
   },
 
   // Takes files earlier versions wrote for AI tools out of the open library
@@ -582,19 +512,6 @@ const COMMANDS = {
     }
   },
 
-  save_last_root: ({ path: p }) => {
-    fs.writeFileSync(configFile("last-root.txt"), String(p || ""));
-  },
-
-  get_last_root: () => {
-    try {
-      const s = fs.readFileSync(configFile("last-root.txt"), "utf8").trim();
-      return s && isDir(s) ? s : null;
-    } catch {
-      return null;
-    }
-  },
-
   allow_media_scope: ({ path: p }) => {
     media.allowDirectory(p);
   },
@@ -609,21 +526,6 @@ const COMMANDS = {
     if (err) throw `open failed: ${err}`;
   },
 
-  pick_import_files: async (_args, event) => {
-    const res = await dialog.showOpenDialog(focusedWindow(event), {
-      properties: ["openFile", "multiSelections"],
-    });
-    return res.canceled ? [] : res.filePaths;
-  },
-
-  pick_import_folders: async (_args, event) => {
-    const res = await dialog.showOpenDialog(focusedWindow(event), {
-      properties: ["openDirectory", "multiSelections"],
-    });
-    return res.canceled ? [] : res.filePaths;
-  },
-
-  import_files: (args) => importFiles(args),
   export_journal_archive: (args) => exportJournalArchive(args),
 
   // The lock: Touch ID or the Mac's password (system-auth.js).

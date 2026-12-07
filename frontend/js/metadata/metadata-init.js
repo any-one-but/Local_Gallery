@@ -248,10 +248,9 @@ async function metaInitForCurrentWorkspaceFs(opts = null) {
 // folder; the app takes its own copies out again (electron/library-cleanup.js).
 function retireLibraryAiFiles() {
   const fh = metaFsHandleForDocId(META_DOC_IDS.tags);
-  const core = window.__TAURI__ && window.__TAURI__.core;
-  if (!fh || !fh._path || !core || typeof core.invoke !== "function") return;
+  if (!fh || !fh._path) return;
   const root = String(fh._path).replace(/\/[^/]+\/[^/]+$/, "");
-  core.invoke("retire_library_ai", { root }).catch(() => {});
+  lgInvoke("retire_library_ai", { root }).catch(() => {});
 }
 
 function collectStorageTaggedFolderPathsFromTagsLog(log) {

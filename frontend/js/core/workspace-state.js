@@ -230,14 +230,9 @@ function revokeRecordObjectURLs(it) {
   try {
     if (it.videoThumbUrl) URL.revokeObjectURL(it.videoThumbUrl);
   } catch {}
-  try {
-    if (it.previewFullResUrl) URL.revokeObjectURL(it.previewFullResUrl);
-  } catch {}
   it.url = null;
   it.thumbUrl = null;
   it.videoThumbUrl = null;
-  it.previewFullResUrl = null;
-  it.previewFullResLoading = false;
   it.thumbMode = null;
   it.videoThumbMode = null;
   if (id) THUMBNAIL_URL_RECORD_IDS.delete(id);
@@ -245,9 +240,6 @@ function revokeRecordObjectURLs(it) {
 
 function revokeAllObjectURLs() {
   for (const it of WS.fileById.values()) revokeRecordObjectURLs(it);
-  try {
-    PREVIEW_FULLRES_LRU.length = 0;
-  } catch {}
 }
 
 function resetWorkspace() {

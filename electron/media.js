@@ -1,10 +1,9 @@
 // The two protocols the main window runs on.
 //
-// lgapp://local/ serves frontend/ -- the page itself -- and writes the bridge
-// into the head of each HTML page before anything else in it, which is what
-// Tauri's initialization scripts did: tauri-bridge.js and tauri-fs-shim.js run
-// before the page's own script, over a `window.__TAURI__.core.invoke` that
-// here goes to the main process (preload.js, commands.js).
+// lgapp://local/ serves frontend/ -- the page itself -- and writes into the
+// head of each HTML page, before anything else in it, the look the library
+// last had (so the first screen is already in it) and, in development, a
+// test script. The page reaches the main process through preload.js.
 //
 // lgmedia://localhost/<encoded absolute path> serves library media, as
 // (git history) src-tauri/src/media.rs did, and only from folders the page has been granted
@@ -92,18 +91,11 @@ function frontendDir() {
   return path.join(app.getAppPath(), "frontend");
 }
 
-function readRootFile(name) {
-  return fs.readFileSync(path.join(app.getAppPath(), name), "utf8");
-}
-
 // `</script>` inside an inlined script would end it early.
 function inlineScript(source) {
   return `<script>${String(source).replace(/<\/script/gi, "<\\/script")}</script>`;
 }
 
-// What Tauri injected before the page's own scripts, now written into the
-// page: the invoke bridge, then the two shims, then (development only) a test
-// script.
 // The look the page last saved (commands.js remember_look), or null.
 function rememberedLookJson() {
   try {
@@ -116,19 +108,7 @@ function rememberedLookJson() {
 }
 
 function headInjection() {
-  const bridge = `
-window.__LG_VIDEO_HTTP = "";
-window.__LG_REMEMBERED_LOOK = ${rememberedLookJson()};
-window.__TAURI__ = Object.freeze({
-  core: Object.freeze({
-    invoke: function (cmd, args) { return window.__lgIpc.invoke(String(cmd), args || {}); },
-    convertFileSrc: function (p, scheme) {
-      return (scheme || "asset") + "://localhost/" + encodeURIComponent(String(p));
-    },
-  }),
-});
-`;
-  const parts = [inlineScript(bridge), inlineScript(readRootFile("tauri-bridge.js")), inlineScript(readRootFile("tauri-fs-shim.js"))];
+  const parts = [inlineScript(`window.__LG_REMEMBERED_LOOK = ${rememberedLookJson()};`)];
   const devScript = devMode() && process.env.LG_DEV_SCRIPT;
   if (devScript) {
     try {

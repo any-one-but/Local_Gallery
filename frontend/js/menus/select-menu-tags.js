@@ -520,15 +520,14 @@ function createFolderClipboardButton(label, node, disabled, request) {
     event.stopPropagation();
     if (btn.disabled) return;
     const diskPath = folderDiskPathForDirNode(node);
-    const invoke = window.__TAURI__?.core?.invoke;
     const failed = `Could not ${label.toLowerCase()}.`;
-    if (!diskPath || typeof invoke !== "function") {
+    if (!diskPath) {
       showStatusMessage(failed);
       return;
     }
     const { command, args, done } = request(diskPath);
     try {
-      await invoke(command, args);
+      await lgInvoke(command, args);
       showStatusMessage(done);
     } catch {
       showStatusMessage(failed);

@@ -66,19 +66,7 @@ const LG_SESSION = {
 };
 
 function lgSessionInvoke(cmd, args) {
-  try {
-    if (
-      !window.electronAPI ||
-      !window.electronAPI.isTauri ||
-      !window.__TAURI__ ||
-      !window.__TAURI__.core ||
-      typeof window.__TAURI__.core.invoke !== "function"
-    )
-      return null;
-    return window.__TAURI__.core.invoke(cmd, args || {});
-  } catch {
-    return null;
-  }
+  return LG_HOST_IS_APP ? lgInvoke(cmd, args) : null;
 }
 
 /* Read the process's memory of this session before the library is opened. Must
@@ -243,16 +231,12 @@ async function lockMetaDirHandle(rootHandle = null, { create = false } = {}) {
     }
   }
   if (WS && WS.meta && WS.meta.fsSysDirHandle) return WS.meta.fsSysDirHandle;
-  const api = window.__lg;
-  if (api && typeof api.getAppMetaDirectoryHandle === "function") {
-    try {
-      if (typeof api.ensureAppRoots === "function") await api.ensureAppRoots();
-      return await api.getAppMetaDirectoryHandle();
-    } catch {
-      return null;
-    }
+  try {
+    await window.__lg.ensureAppRoots();
+    return await window.__lg.getAppMetaDirectoryHandle();
+  } catch {
+    return null;
   }
-  return null;
 }
 
 async function lockReadRecord(rootHandle = null) {
@@ -773,8 +757,7 @@ async function lockNowFromMenu() {
 let MEDIA_FOLDER_HIDDEN = false;
 
 function lockNativeInvoke() {
-  const core = window.__TAURI__ && window.__TAURI__.core;
-  return core && typeof core.invoke === "function" ? core.invoke : null;
+  return LG_HOST_IS_APP ? lgInvoke : null;
 }
 
 function hiddenLibraryToggleSupported() {
@@ -866,20 +849,15 @@ function buildAppMenuLockSubmenu() {
   return createDropdownMenuSubmenu("Lock", items);
 }
 
-// --- Single managed media folder auto-open (Tauri app folder model) -----------
+// --- Opening the app's library folder ----------------------------------------
 
 
 async function openFixedAppMediaFolder() {
-  const api = window.__lg || window.electronAPI;
-  if (!api || typeof api.getAppMediaDirectoryHandle !== "function") {
-    // Not in the Tauri shim environment or old shim — fall back to classic picker flow.
-    return false;
-  }
+  if (!LG_HOST_IS_APP) return false;
+  const api = window.__lg;
   try {
-    // Ensure asset scopes for media + metadata are granted early.
-    if (typeof api.ensureAppRoots === "function") {
-      await api.ensureAppRoots();
-    }
+    // Lets the media protocol serve the library and its data folder.
+    await api.ensureAppRoots();
     // The lock is answered here, before the library is scanned: nothing is
     // read, decoded or rendered until it is answered.
     await lockGateBeforeLibraryOpens();

@@ -202,23 +202,9 @@ function getSelectedFileRecordsInCurrentView() {
   return recs;
 }
 
-function getElectronApi() {
-  if (typeof window === "undefined") return null;
-  if (!window.electronAPI || typeof window.electronAPI !== "object")
-    return null;
-  return window.electronAPI;
-}
-
+// A file read from the library carries its place on disk (native.js).
 function getNativePathForFile(file) {
-  if (!file) return "";
-  const electronApi = getElectronApi();
-  if (electronApi && typeof electronApi.getPathForFile === "function") {
-    try {
-      const resolved = String(electronApi.getPathForFile(file) || "");
-      if (resolved) return resolved;
-    } catch {}
-  }
-  return String(file?.path || "");
+  return file ? String(file.path || "") : "";
 }
 
 function nativePathToFileUrl(nativePath) {

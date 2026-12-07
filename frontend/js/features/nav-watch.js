@@ -341,11 +341,9 @@ function navWatchSave(fileName, text) {
   // A scripted test run (LG_DEV_SCRIPT) moves the screen with no keys; its
   // slips are noise and must not land in Downloads.
   if (window.__LG_DEV_SCRIPTED) return Promise.reject("scripted test run");
-  const invoke = window.__TAURI__?.core?.invoke;
-  if (typeof invoke !== "function") return Promise.reject("no app bridge");
-  return invoke("write_download_file", {
+  return lgInvoke("write_download_file", {
     fileName,
-    bytes: Array.from(new TextEncoder().encode(text)),
+    bytes: new TextEncoder().encode(text),
   });
 }
 

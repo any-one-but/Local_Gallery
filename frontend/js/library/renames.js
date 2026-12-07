@@ -1021,27 +1021,15 @@ async function chooseRootDirectoryFromMenu() {
   // In the managed single-folder model, "Choose Root" now reveals the app's
   // Local Gallery media folder in Finder/Explorer.
   try {
-    const api = window.__lg || {};
-    let mediaPath = "";
-    if (typeof api.getMediaRoot === "function") {
-      mediaPath = await api.getMediaRoot();
-    } else if (window.__lg && window.__lg.rootPath) {
-      mediaPath = window.__lg.rootPath;
-    }
+    const mediaPath = String((await lgInvoke("get_media_root")) || window.__lg.rootPath || "");
     if (mediaPath) {
-      // Use native reveal
-      const revealFn = (api && api.revealPath) || (window.__lg && window.__lg.revealPath);
-      if (typeof revealFn === "function") {
-        try { await revealFn(mediaPath); return; } catch (e) { console.warn(e); }
+      try {
+        await window.__lg.revealPath(mediaPath);
+        return;
+      } catch (e) {
+        console.warn(e);
       }
-      // Fallback: at least show the path
       showStatusMessage("Media folder: " + mediaPath);
-      return;
-    }
-    // Last resort: still allow the old picker
-    if (window.showDirectoryPicker) {
-      const rootHandle = await window.showDirectoryPicker({ mode: "readwrite" });
-      if (rootHandle) await buildWorkspaceFromDirectoryHandle(rootHandle);
       return;
     }
     if (openWritableInput) {

@@ -219,8 +219,6 @@ const TAURI_TRANSPARENT_PX =
 function tauriThumbnailsActive() {
   return !!(
     typeof window !== "undefined" &&
-    window.electronAPI &&
-    window.electronAPI.isTauri &&
     window.__lg &&
     typeof window.__lg.requestThumb === "function"
   );

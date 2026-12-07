@@ -314,7 +314,7 @@ async function ensureFileObjectForRecord(rec) {
 }
 
 function shouldWarmPreviewFileObjects() {
-  return !!(getElectronApi() && WS.meta && WS.meta.fsRootHandle);
+  return !!(WS.meta && WS.meta.fsRootHandle);
 }
 
 function schedulePreviewFileObjectsWarm(dirNode = null, delayMs = 40) {

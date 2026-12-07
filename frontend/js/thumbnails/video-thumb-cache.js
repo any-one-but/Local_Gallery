@@ -126,7 +126,7 @@ function resetVideoThumbCacheState() {
 async function initVideoThumbCacheForWorkspace(rootHandle) {
   resetVideoThumbCacheState();
   if (!VIDEO_THUMB_CACHE_ENABLED) return;
-  if (!getElectronApi() || !rootHandle) return;
+  if (!rootHandle) return;
   try {
     const sys = await rootHandle.getDirectoryHandle(".local-gallery", {
       create: true,
@@ -451,10 +451,6 @@ function releaseLoadedThumbnailMedia(opts = null) {
 
   clearQueuedThumbnailWork();
   bumpThumbnailDemandToken();
-  // Full-resolution preview blobs are whole image files kept in RAM; the LRU
-  // caps them, but a release pass should also let go of the ones that are only
-  // still there because the cap has not been reached yet.
-  releaseAllPreviewFullResBlobs(protectedIds);
   if (!preservePreloads)
     result.clearedPreloadItems = clearPreloadMediaCache();
   if (includeRendered) {

@@ -3,22 +3,9 @@
 
 function ensureMediaUrl(rec) {
   if (!rec || rec.isMissingPlaceholder) return null;
-  if (getElectronApi() && !rec.nativeUrlFailed) {
-    const nativePath = nativePathForRecord(rec);
-    // Under Tauri, WKWebView blocks file:// from the app origin, so serve media
-    // through the asset protocol (convertFileSrc). Electron keeps file://.
-    const useTauriAsset =
-      window.electronAPI &&
-      window.electronAPI.isTauri &&
-      window.__lg &&
-      typeof window.__lg.assetUrl === "function";
-    // Videos stream over the app's loopback HTTP server (videoUrl); see
-    // media.rs for why a custom scheme cannot carry them.
-    const nativeUrl = useTauriAsset
-      ? rec.type === "video" && typeof window.__lg.videoUrl === "function"
-        ? window.__lg.videoUrl(nativePath)
-        : window.__lg.assetUrl(nativePath)
-      : nativePathToFileUrl(nativePath);
+  if (!rec.nativeUrlFailed) {
+    // Served by the app's media protocol (lgmedia://, electron/media.js).
+    const nativeUrl = lgMediaUrl(nativePathForRecord(rec));
     if (nativeUrl) {
       if (rec.url && rec.url !== nativeUrl && rec.urlKind === "blob") {
         try { URL.revokeObjectURL(rec.url); } catch {}
@@ -66,120 +53,6 @@ function configurePreviewMediaElementForMaxQuality(el) {
   return el;
 }
 
-/* Full-resolution preview blobs are the app's single largest memory cost: each
-   one is the whole image file held in RAM, and they used to live on the record
-   until the workspace was torn down. Browsing a few thousand photos in one
-   sitting therefore grew the web process without bound — measured at 15.5GB in
-   a macOS jetsam report, which is what killed the page (blank/frozen window, or
-   a reload back to the lock screen). They are a decode-ahead convenience, not
-   state, so only the few most recent are kept and the rest are revoked. The
-   record then simply falls back to its asset URL, which is what it renders from
-   before the upgrade lands anyway. */
-const PREVIEW_FULLRES_LRU = [];
-const PREVIEW_FULLRES_LRU_LIMIT = 3;
-
-function dropRecordFullResBlob(rec) {
-  if (!rec || !rec.previewFullResUrl) return false;
-  try {
-    URL.revokeObjectURL(rec.previewFullResUrl);
-  } catch {}
-  rec.previewFullResUrl = null;
-  return true;
-}
-
-function touchPreviewFullResLru(rec) {
-  if (!rec) return;
-  const id = String(rec.id || "");
-  if (!id) return;
-  const at = PREVIEW_FULLRES_LRU.indexOf(id);
-  if (at >= 0) PREVIEW_FULLRES_LRU.splice(at, 1);
-  PREVIEW_FULLRES_LRU.push(id);
-  while (PREVIEW_FULLRES_LRU.length > PREVIEW_FULLRES_LRU_LIMIT) {
-    const stale = PREVIEW_FULLRES_LRU.shift();
-    // Never pull the blob out from under the image currently on screen.
-    if (String(WS.preview?.fileId || "") === stale) {
-      PREVIEW_FULLRES_LRU.push(stale);
-      break;
-    }
-    dropRecordFullResBlob(WS.fileById.get(stale));
-  }
-}
-
-function releaseAllPreviewFullResBlobs(keepIds = null) {
-  const keep = keepIds instanceof Set ? keepIds : new Set();
-  let dropped = 0;
-  for (let i = PREVIEW_FULLRES_LRU.length - 1; i >= 0; i--) {
-    const id = PREVIEW_FULLRES_LRU[i];
-    if (keep.has(id) || String(WS.preview?.fileId || "") === id) continue;
-    if (dropRecordFullResBlob(WS.fileById.get(id))) dropped++;
-    PREVIEW_FULLRES_LRU.splice(i, 1);
-  }
-  return dropped;
-}
-
-function previewImageNeedsFullResBlobUpgrade(rec) {
-  if (!rec || rec.type !== "image") return false;
-  // The app's own media protocol (lgmedia://) already serves the whole file,
-  // off the main thread. Reading it a second time through IPC and swapping the
-  // src was a second full read per image and a second src change on screen --
-  // a flicker every time a file was opened.
-  if (window.__lg && window.__lg.mediaScheme) return false;
-  return !!(
-    window.electronAPI &&
-    window.electronAPI.isTauri &&
-    window.__TAURI__ &&
-    window.__TAURI__.core &&
-    typeof window.__TAURI__.core.invoke === "function"
-  );
-}
-
-function ensurePreviewImageSrc(rec) {
-  if (!rec || rec.type !== "image") return ensureMediaUrl(rec) || "";
-  if (rec.previewFullResUrl) {
-    touchPreviewFullResLru(rec);
-    return rec.previewFullResUrl;
-  }
-  return ensureMediaUrl(rec) || "";
-}
-
-function kickUpgradePreviewImageToFullRes(rec) {
-  if (!previewImageNeedsFullResBlobUpgrade(rec)) return;
-  if (rec.previewFullResUrl || rec.previewFullResLoading) return;
-  const p = nativePathForRecord(rec);
-  if (!p) return;
-  const id = String(rec.id || "");
-  rec.previewFullResLoading = true;
-  (async () => {
-    try {
-      const arr = await window.__TAURI__.core.invoke("read_file_bytes", { path: p });
-      const blob = new Blob([new Uint8Array(arr)]);
-      const url = URL.createObjectURL(blob);
-      if (String(rec.id || "") !== id) {
-        try {
-          URL.revokeObjectURL(url);
-        } catch {}
-        return;
-      }
-      if (rec.previewFullResUrl && rec.previewFullResUrl !== url) {
-        try {
-          URL.revokeObjectURL(rec.previewFullResUrl);
-        } catch {}
-      }
-      rec.previewFullResUrl = url;
-      touchPreviewFullResLru(rec);
-      if (
-        previewImgEl &&
-        String(WS.preview?.fileId || "") === id &&
-        String(previewImgEl.dataset.previewFileId || "") === id
-      ) {
-        previewImgEl.src = url;
-      }
-    } catch {
-    } finally {
-      if (String(rec.id || "") === id) rec.previewFullResLoading = false;
-    }
-  })();
-}
 
 function retryNativePreviewMediaAsBlob(rec) {
   if (!rec || rec.urlKind !== "native") return false;
@@ -246,13 +119,7 @@ function applyVideoPoster(videoEl, rec, options = null) {
 
 function schedulePreviewVideoPosterRequest(rec, delayMs = 900) {
   if (!rec || rec.type !== "video" || rec.videoThumbUrl) return;
-  if (
-    !window.electronAPI ||
-    !window.electronAPI.isTauri ||
-    !window.__lg ||
-    typeof window.__lg.requestThumb !== "function"
-  )
-    return;
+  if (!window.__lg || typeof window.__lg.requestThumb !== "function") return;
   const p = nativePathForRecord(rec);
   if (!p) return;
   if (PREVIEW_VIDEO_POSTER_TIMER) clearTimeout(PREVIEW_VIDEO_POSTER_TIMER);

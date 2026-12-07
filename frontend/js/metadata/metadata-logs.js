@@ -1087,11 +1087,6 @@ async function exportJournalArchiveFromMenu() {
     showStatusMessage("Open a library before exporting the journal.");
     return false;
   }
-  const api = window.electronAPI || {};
-  if (typeof api.exportJournalArchive !== "function") {
-    showStatusMessage("Export journal is available in the desktop app.");
-    return false;
-  }
   const entries = metaGetDailyJournalDateKeys()
     .filter((dateKey) => metaDailyJournalHasUserContent(dateKey))
     .map((dateKey) => ({
@@ -1104,7 +1099,7 @@ async function exportJournalArchiveFromMenu() {
   }
   try {
     const archiveFileName = journalArchiveDownloadFileName();
-    const path = await api.exportJournalArchive({
+    const path = await lgInvoke("export_journal_archive", {
       entries,
       archiveFileName,
       folderName: archiveFileName.replace(/\.zip$/, ""),

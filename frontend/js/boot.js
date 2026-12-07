@@ -127,11 +127,9 @@ ensureThumbnailServiceHeartbeat();
     remembered = localStorage.getItem(DEBUG_MODE_STORAGE_KEY) === "1";
   } catch {}
   if (remembered) debugModeSetEnabled(true, { silent: true });
-  try {
-    const getVersion = window.__TAURI__?.app?.getVersion;
-    if (typeof getVersion === "function")
-      getVersion().then((v) => (DEBUG_MODE.version = String(v || ""))).catch(() => {});
-  } catch {}
+  lgInvoke("app_version")
+    .then((v) => (DEBUG_MODE.version = String(v || "")))
+    .catch(() => {});
 })();
 
 // Watch for the screen landing somewhere it should not; a report goes to

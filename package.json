@@ -45,8 +45,6 @@
       "electron/**",
       "!electron/native/**",
       "frontend/**",
-      "tauri-bridge.js",
-      "tauri-fs-shim.js",
       "package.json"
     ],
     "extraResources": [

@@ -421,12 +421,11 @@ function renderPreviewViewerItem(idx) {
     showPreviewViewportMessage("Could not load image", rec.relPath || rec.name || "");
   };
   configurePreviewMediaElementForMaxQuality(previewImgEl);
-  const src = ensurePreviewImageSrc(rec) || "";
+  const src = ensureMediaUrl(rec) || "";
   if (!src) {
     showPreviewViewportMessage("Could not load image", rec.relPath || rec.name || "");
     return;
   }
-  kickUpgradePreviewImageToFullRes(rec);
   const same = previewImgEl.src === src;
   const holdFilteredFrame = shouldHoldPreviewFilteredFrameForTarget(rec);
   previewImgEl.dataset.previewFileId = String(rec.id || "");

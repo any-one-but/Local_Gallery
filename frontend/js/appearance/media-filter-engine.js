@@ -343,7 +343,6 @@ const MediaFilterEngine = (() => {
 
   function kickLoadCleanImageForSurface(surface, target) {
     if (!surface || surface.cleanImageLoading) return;
-    if (!window.electronAPI || !window.electronAPI.isTauri) return;
     let p = (target && typeof target === "object")
       ? (target.nativePath || (target.file && target.file.path) || nativePathForRecord(target) || "")
       : "";
@@ -356,9 +355,7 @@ const MediaFilterEngine = (() => {
     surface.cleanImagePath = p;
     (async () => {
       try {
-        const arr = await window.__TAURI__.core.invoke("read_file_bytes", { path: p });
-        const u8 = new Uint8Array(arr);
-        const blob = new Blob([u8]);
+        const blob = new Blob([await lgInvoke("read_file_bytes", { path: p })]);
         const bmp = await createImageBitmap(blob);
         if (surface.cleanImagePath === p) {
           if (surface.cleanImageBitmap) {
@@ -869,7 +866,7 @@ const MediaFilterEngine = (() => {
     // drawn -- `seeked` marks the source dirty and asks for the next render.
     if (isVideo && el.seeking && surface.hasDrawn) return false;
 
-    if (!isVideo && window.electronAPI && window.electronAPI.isTauri) {
+    if (!isVideo) {
       if (surface.cleanImageBitmap && surface.cleanImageBitmap.width > 0) {
         drawSource = surface.cleanImageBitmap;
         srcW = drawSource.width;
@@ -992,7 +989,7 @@ const MediaFilterEngine = (() => {
         surface.sourceUploadedW = srcW;
         surface.sourceUploadedH = srcH;
       } catch {
-        if (!isVideo && window.electronAPI && window.electronAPI.isTauri)
+        if (!isVideo)
           kickLoadCleanImageForSurface(surface, surface.target);
         if (!surface.hasDrawn) {
           surface.canvas.style.display = "none";

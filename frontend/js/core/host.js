@@ -5,15 +5,10 @@
 /* =========================================================
        Host detection
        ========================================================= */
-// This page runs inside the Mac app only. The app puts tauri-bridge.js and
-// tauri-fs-shim.js in front of it (they keep their Tauri-era names), so they
-// have already run by the time this one starts. Opened as a plain web page it
-// does not work: there is no browser version any more.
-const LG_HOST_IS_APP = !!(
-  (window.electronAPI && window.electronAPI.isTauri) ||
-  window.__TAURI__ ||
-  window.__TAURI_INTERNALS__
-);
+// This page runs inside the Mac app only, which hands it the door to its
+// commands (electron/preload.js, used through lgInvoke in native.js). Opened
+// as a plain web page it does not work: there is no browser version.
+const LG_HOST_IS_APP = !!window.__lgIpc;
 
 window.addEventListener("error", (event) => {
   try {
