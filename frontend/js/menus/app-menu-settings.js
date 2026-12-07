@@ -625,12 +625,6 @@ function buildAppMenuFilenameSubmenu() {
 }
 
 function currentOpenMediaFileRecordForAppMenu() {
-  if (VIEWER_MODE) {
-    const item = viewerItems[viewerIndex] || null;
-    if (item && !item.isFolder && item.id) {
-      return WS.fileById.get(String(item.id || "")) || null;
-    }
-  }
   if (WS.preview && WS.preview.kind === "file" && WS.preview.fileId) {
     return WS.fileById.get(String(WS.preview.fileId || "")) || null;
   }
@@ -638,7 +632,6 @@ function currentOpenMediaFileRecordForAppMenu() {
 }
 
 function currentOpenMediaContextDirForAppMenu() {
-  if (VIEWER_MODE && viewerDirNode) return viewerDirNode;
   if (WS.preview && WS.preview.kind === "file" && WS.preview.dirNode)
     return WS.preview.dirNode;
   return null;

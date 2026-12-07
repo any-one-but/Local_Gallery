@@ -178,7 +178,7 @@ function startVideoScrub(dir, keyInfo) {
     } catch {}
   }
   // Keep the preview's own autoplay from restarting the video mid-scrub.
-  if (!VIEWER_MODE && vids.includes(previewVideoEl))
+  if (vids.includes(previewVideoEl))
     setPreviewVideoUserPauseLock(WS.preview?.fileId || "", true);
   const duration = Number(lead.duration);
   VIDEO_SCRUB.position = Math.max(
@@ -217,7 +217,7 @@ function stopVideoScrub(opts = null) {
       if (!resume) vid.pause();
     } catch {}
   });
-  if (!VIEWER_MODE && vids.includes(previewVideoEl))
+  if (vids.includes(previewVideoEl))
     setPreviewVideoUserPauseLock(WS.preview?.fileId || "", !resume);
   if (opts?.cancelled) return;
   for (const vid of vids) {
@@ -308,7 +308,7 @@ function toggleViewerVideoPlayPause() {
   const shouldPlay = vids.some((vid) => !!vid.paused);
   for (let i = 0; i < vids.length; i++) {
     const vid = vids[i];
-    if (!VIEWER_MODE && vid === previewVideoEl) {
+    if (vid === previewVideoEl) {
       const fileId = WS.preview && WS.preview.fileId ? WS.preview.fileId : "";
       setPreviewVideoUserPauseLock(fileId, !shouldPlay);
     }

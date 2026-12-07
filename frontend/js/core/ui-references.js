@@ -123,16 +123,6 @@ directoriesListEl.addEventListener("scroll", () => {
   scheduleThumbnailDemandRefresh();
 });
 
-/* Gallery Mode (Overlay) */
-const overlay = $("overlay");
-const viewport = $("viewerViewport");
-const closeBtn = $("closeBtn");
-const filenameEl = $("filename");
-
-const statusMessageEl = document.createElement("div");
-statusMessageEl.id = "statusMessage";
-overlay.appendChild(statusMessageEl);
-
 const mainStatusMessageEl = document.createElement("div");
 mainStatusMessageEl.id = "mainStatusMessage";
 document.body.appendChild(mainStatusMessageEl);
@@ -141,29 +131,11 @@ const banicOverlayEl = document.createElement("div");
 banicOverlayEl.id = "banicOverlay";
 document.body.appendChild(banicOverlayEl);
 
-let VIEWER_MODE = false;
 let viewerDirNode = null;
 let viewerItems = []; // { isFolder, dirNode } or { isFolder:false, id }
 let viewerIndex = 0;
-let VIEWER_LAYOUT_MODE = "single";
-let VIEWER_SKIP_DIR_SYNC_ON_CLOSE = false;
-let VIEWER_CLOSE_RESTORE_STATE = null;
-let uiHideTimer = null;
 let globalCursorHideTimer = null;
 
-let viewerImgEl = null;
-let viewerVideoEl = null;
-let viewerFolderEl = null;
-let viewerQuadGridEl = null;
-let viewerQuadSlots = [];
-let viewerTransitionCanvas = null;
-let VIEWER_TRANSITION_TOKEN = 0;
-let VIEWER_TRANSITION_HIDE_TIMER = 0;
-let QUAD_PLAYBACK = { active: false, fileIds: [], activeId: "", muted: false };
-
-function getQuadPlaybackSlots() {
-  return Array.isArray(viewerQuadSlots) ? viewerQuadSlots : [];
-}
 
 let DIR_HANDLE_CACHE = new Map();
 
@@ -354,11 +326,7 @@ let RENAME_BUSY = false;
 
 let PREVIEW_MEDIA_LAYOUT_RAF = 0;
 let BANIC_ACTIVE = false;
-let BANIC_STATE = {
-  preview: null,
-  viewer: null,
-  quad: [],
-};
+let BANIC_STATE = { preview: null };
 // Panic mode must survive a WebView reload (the content process can crash and
 // auto-reload — the "blank then content reappears" hiccup — which would drop
 // BANIC_ACTIVE back to false and flash hidden content back on screen). Persist

@@ -14,7 +14,6 @@
 // source element's own computed filter onto the snapshot instead. Pass a null
 // source for canvas-derived pixels, which are already graded.
 let PREVIEW_TRANSITION_FRAME_AT = 0;
-let VIEWER_TRANSITION_FRAME_AT = 0;
 // How long a snapshot may keep standing in when no fresh one can be taken.
 // Long enough to bridge one slow decode, short enough that a held-down next
 // key cannot drag a frame from several files back across the whole run.
@@ -479,7 +478,6 @@ function seedPreviewViewportWithRecordHint(rec) {
     const shouldAutoPlay =
       mode !== "off" &&
       !BANIC_ACTIVE &&
-      !VIEWER_MODE &&
       !previewVideoUserPausedFor(rec.id);
     applyVideoPoster(previewVideoEl, rec);
     previewVideoEl.dataset.previewFileId = String(rec.id || "");
@@ -487,7 +485,7 @@ function seedPreviewViewportWithRecordHint(rec) {
     if (shouldAutoPlay) previewVideoEl.classList.remove("ready");
     else previewVideoEl.classList.add("ready");
     previewVideoEl.autoplay = shouldAutoPlay;
-    previewVideoEl.muted = mode === "muted" || BANIC_ACTIVE || VIEWER_MODE;
+    previewVideoEl.muted = mode === "muted" || BANIC_ACTIVE;
     if (holdFilteredFrame) previewVideoEl.classList.add("mediaHidden");
     else previewVideoEl.classList.remove("mediaHidden");
     // Ensure color filters via CSS on preview video before the element is visible.

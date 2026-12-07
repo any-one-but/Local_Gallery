@@ -280,7 +280,6 @@ function buildAppMenuJumpToSubmenu() {
 // from anywhere, including an open file.
 function jumpToLibraryRoot() {
   if (!WS.root) return false;
-  if (VIEWER_MODE) hideOverlay();
   return jumpToLocationTarget({ kind: "dir", node: WS.root });
 }
 
@@ -354,7 +353,6 @@ function stepRootFolder(direction, source = "key") {
       ? direction < 0 ? folders.length - 1 : 0
       : Math.max(0, Math.min(folders.length - 1, idx + (direction < 0 ? -1 : 1)));
   if (idx === next) return false;
-  if (VIEWER_MODE) hideOverlay();
   return jumpToLocationTarget(folders[next]);
 }
 

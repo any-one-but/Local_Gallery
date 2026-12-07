@@ -98,7 +98,6 @@ function randomSetJump() {
     showStatusMessage("Jump to random set: nothing to open.");
     return true;
   }
-  if (VIEWER_MODE) hideOverlay();
   let moved = false;
   if (location && location._skipTagFilters) moved = openPreviewGridSetCard(pick);
   // In a set, move sideways the way Next folder does: the view around it -- a
@@ -183,7 +182,6 @@ function randomFileInModelJump() {
     showStatusMessage(`${name}: nothing to open.`);
     return true;
   }
-  if (VIEWER_MODE) hideOverlay();
   const navIsSet = !!(WS.nav.dirNode && setFolderForNode(WS.nav.dirNode) === WS.nav.dirNode);
   let moved = false;
   // In a set, move sideways (or stay put): the view around it and the way back

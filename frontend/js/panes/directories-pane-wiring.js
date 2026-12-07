@@ -51,10 +51,6 @@ if (dirForwardBtn) {
 if (dirUpBtn) {
   dirUpBtn.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (VIEWER_MODE) {
-      hideOverlay();
-      return;
-    }
     goDirUp();
   });
 }

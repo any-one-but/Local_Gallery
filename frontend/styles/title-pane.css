@@ -26,14 +26,12 @@
    - #controlPane: the floating video bar -- it appeared on pointer movement
      over a playing video and was all buttons, a draggable scrubber and a
      draggable frame.
-   - #closeBtn: the legacy viewer overlay's close button.
    - #keybindHelpCloseBtn: the retired shortcuts overlay's close button.
    - .voteBtn: score arrows on the legacy folder-row card.
    The markup and its script stay, so nothing that looks them up breaks. The
    confirm dialog's Yes / No stay: they label the keys that answer it. */
 #controlPane,
 #controlPane.control-floating-active,
-#closeBtn,
 #keybindHelpCloseBtn,
 .voteBtn {
   display: none !important;
@@ -289,7 +287,6 @@
 body.directories-files-only #directoriesHeader {
   display: none !important;
 }
-
 
 /* =========================================================
        Layout shell

@@ -356,12 +356,6 @@ function collectMainMediaRecordIds() {
     const item = Array.isArray(viewerItems) ? viewerItems[viewerIndex] : null;
     if (item && !item.isFolder) add(item.id);
   } catch {}
-  try {
-    if (QUAD_PLAYBACK && Array.isArray(QUAD_PLAYBACK.slots)) {
-      for (let i = 0; i < QUAD_PLAYBACK.slots.length; i++)
-        add(QUAD_PLAYBACK.slots[i]?.fileId || "");
-    }
-  } catch {}
   return out;
 }
 

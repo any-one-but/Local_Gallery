@@ -471,7 +471,7 @@ function previewPaneOwnsSelection() {
 // Keyboard equivalent of Cmd-clicking the current item: toggle it in/out of the
 // multi-item (bulk) selection. Works in both the preview grid and the file pane.
 function toggleSelectionInBulkKeybindAction() {
-  if (!WS.root || VIEWER_MODE) return false;
+  if (!WS.root) return false;
   if (previewPaneOwnsSelection()) {
     const card = findSelectedPreviewCard();
     if (!card) {
@@ -514,7 +514,7 @@ function toggleSelectionInBulkKeybindAction() {
 // when no anchor has been established yet), matching the pointer behavior in
 // both selection surfaces.
 function selectRangeInBulkKeybindAction() {
-  if (!WS.root || VIEWER_MODE) return false;
+  if (!WS.root) return false;
   if (previewPaneOwnsSelection()) {
     const card = findSelectedPreviewCard();
     const targetKey = String(card?.dataset?.previewItemKey || "");
@@ -559,7 +559,7 @@ function cancelMultiSelectionKeybindAction() {
 }
 
 function selectAllInCurrentLocationKeybindAction() {
-  if (!WS.root || VIEWER_MODE || !canUseBulkSelection()) return false;
+  if (!WS.root || !canUseBulkSelection()) return false;
   if (previewPaneOwnsSelection()) {
     const cards = getPreviewSelectableCards();
     if (cards.length) {
@@ -606,13 +606,6 @@ function selectedItemMenuAnchor() {
       `.dirRow[data-file-id="${cssEscapeValue(openMediaRec.id)}"]`,
     );
     if (row) return row;
-    if (VIEWER_MODE) {
-      if (viewerVideoEl && viewerVideoEl.style.display !== "none")
-        return viewerVideoEl;
-      if (viewerImgEl && viewerImgEl.style.display !== "none")
-        return viewerImgEl;
-      if (viewport) return viewport;
-    }
     if (previewVideoEl && previewVideoEl.style.display !== "none")
       return previewVideoEl;
     if (previewImgEl && previewImgEl.style.display !== "none")
@@ -795,7 +788,7 @@ function startRenameSelection() {
 }
 
 function handleSelectionKeybindAction(action) {
-  if (!action || !WS.root || VIEWER_MODE) return false;
+  if (!action || !WS.root) return false;
   if (typeof undoLabelNext === "function") {
     const undoLabels = {
       scoreUpSelection: "Score up",

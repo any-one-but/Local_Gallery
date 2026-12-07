@@ -138,7 +138,7 @@ function currentDirectoryEntriesContainOnlyFilesForQuickNavigation() {
 
 function captureQuickNavigationDirectoryEnterRestoreState(entry = null) {
   if (!quickNavigationEnabled()) return null;
-  if (!WS.root || !WS.meta || VIEWER_MODE) return null;
+  if (!WS.root || !WS.meta) return null;
   if (!directoriesPaneOpenEnabled()) return null;
   if (!entry || entry.kind !== "dir" || !entry.node) return null;
   if (isStorageStubDirNode(entry.node)) return null;
@@ -191,7 +191,7 @@ function selectedFilePaneEntryForEnterAutoClose(entry = null) {
 }
 
 function captureFilePaneEnterAutoRestoreState(entry = null) {
-  if (!WS.root || !WS.meta || VIEWER_MODE) return null;
+  if (!WS.root || !WS.meta) return null;
   if (!directoriesPaneOpenEnabled()) return null;
   const selectedEntry = selectedFilePaneEntryForEnterAutoClose(entry);
   if (!selectedEntry) return null;

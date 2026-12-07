@@ -72,7 +72,7 @@ for (const type of ["loadstart", "loadedmetadata", "play"]) {
     type,
     (e) => {
       const el = e.target;
-      if (el && el.tagName === "VIDEO" && !getQuadPlaybackSlots().some((s) => s && s.videoEl === el))
+      if (el && el.tagName === "VIDEO")
         applyAppVolumeToElement(el);
     },
     true,

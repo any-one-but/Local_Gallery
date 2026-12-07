@@ -738,11 +738,6 @@ function appearancePresetIdFromKeybindAction(actionId) {
   );
 }
 
-function isAppearancePresetKeybindAction(actionId) {
-  if (!APPEARANCE_FILTERS_ENABLED) return false;
-  return !!appearancePresetIdFromKeybindAction(actionId);
-}
-
 function getAppearancePresetKeybindActions(presets = null) {
   // No "Toggle preset: ..." rows in the Controls tab while the system is off.
   // Existing bindings stay in the stored config, untouched.

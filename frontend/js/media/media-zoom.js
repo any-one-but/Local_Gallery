@@ -61,14 +61,6 @@ function mediaZoomShownMediaEl(el) {
    inside it -- the element is what carries the intrinsic size the pan clamp
    needs. Returns null for a folder card, the grid, or an empty preview. */
 function mediaZoomSurface() {
-  if (VIEWER_MODE) {
-    if (!viewport || !viewport.isConnected) return null;
-    const media =
-      mediaZoomShownMediaEl(viewerImgEl) || mediaZoomShownMediaEl(viewerVideoEl);
-    return media && media.parentElement === viewport
-      ? { container: viewport, media }
-      : null;
-  }
   if (!previewViewportBox || !previewViewportBox.isConnected) return null;
   const media =
     mediaZoomShownMediaEl(previewImgEl) || mediaZoomShownMediaEl(previewVideoEl);
@@ -80,7 +72,7 @@ function mediaZoomSurface() {
 function mediaZoomTargetKey() {
   const item = Array.isArray(viewerItems) ? viewerItems[viewerIndex] : null;
   const id = item && !item.isFolder ? String(item.id || "") : "";
-  return `${VIEWER_MODE ? "viewer" : "preview"}:${id}`;
+  return `preview:${id}`;
 }
 
 /* Tall/wide scroll (an extreme-aspect image) already owns the wheel in that

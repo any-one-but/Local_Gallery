@@ -298,15 +298,12 @@ let LG_DEBUG_LAYER_HUD = null;
 let LG_DEBUG_LAYER_RAF = 0;
 
 function lgDebugLayerVisible(name) {
-  const box = VIEWER_MODE && typeof viewport !== "undefined" && viewport
-    ? viewport
-    : previewViewportBox;
+  const box = previewViewportBox;
   if (!box) return false;
   const shown = (el) =>
     !!(el && el.style.display !== "none" && Number(getComputedStyle(el).opacity) > 0.01);
   if (name === "MASK") {
-    const el = VIEWER_MODE ? (typeof viewerTransitionCanvas !== "undefined" ? viewerTransitionCanvas : null) : previewVideoTransitionCanvas;
-    return shown(el);
+    return shown(previewVideoTransitionCanvas);
   }
   if (name === "HOLD") return shown(box.querySelector(".mediaHoldCanvas.ready"));
   if (name === "GL") return shown(box.querySelector(".mediaCanvas.ready"));

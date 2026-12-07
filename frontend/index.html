@@ -30,7 +30,6 @@
     <link rel="stylesheet" href="styles/preview-grid.css" />
     <link rel="stylesheet" href="styles/thumbnail-states.css" />
     <link rel="stylesheet" href="styles/media-viewport.css" />
-    <link rel="stylesheet" href="styles/gallery.css" />
     <link rel="stylesheet" href="styles/debug.css" />
     <link rel="stylesheet" href="styles/media-transitions.css" />
     <link rel="stylesheet" href="styles/overlays.css" />
@@ -236,19 +235,6 @@
 
       <!-- Divider (for resizing panes) -->
       <div id="divider" title="Drag to resize"></div>
-
-      <!-- =========================================================
-          Gallery Mode (Overlay)
-          ========================================================= -->
-      <div id="overlay">
-        <div id="viewerInner">
-          <button id="closeBtn" type="button" title="Close" aria-label="Close">
-            <span class="controlIcon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x-icon lucide-x"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span>
-          </button>
-          <div id="viewerViewport"></div>
-          <div id="filename"></div>
-        </div>
-      </div>
 
       <!-- =========================================================
          Busy (Overlay)
@@ -694,7 +680,7 @@
     <script src="js/panes/preview-grid-layout.js"></script>
     <script src="js/panes/folder-contents.js"></script>
     <script src="js/media/video-readiness.js"></script>
-    <script src="js/media/gallery-viewer.js"></script>
+    <script src="js/media/stepping-and-slideshow.js"></script>
     <script src="js/media/video-scrubbing.js"></script>
     <script src="js/panes/global-ui-sync.js"></script>
     <script src="js/keyboard/options-and-toggles.js"></script>

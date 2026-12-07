@@ -32,7 +32,6 @@ function jumpPreviewTargetToDirectoryFile(dirNode, mode = "first") {
 // always a grid of folders and Tags, so it jumps the same way. Media folders
 // and open-file views keep the sibling-folder jump.
 function currentLocationSupportsFolderColumnEdgeJump(dirNode = null) {
-  if (VIEWER_MODE) return false;
   if (WS.preview?.kind === "file" && WS.preview.fileId) return false;
   const node = dirNode || getPreviewTargetDir();
   if (!node) return false;

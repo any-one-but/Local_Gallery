@@ -28,13 +28,6 @@ function applyMediaFilterFromOptions(options = null) {
   );
   if (prevFilterMode !== MEDIA_FILTER_STATE.mode) {
     MediaFilterEngine.detach("preview");
-    MediaFilterEngine.detach("viewer");
-    const quadSlots = getQuadPlaybackSlots();
-    for (let i = 0; i < quadSlots.length; i++) {
-      const slot = quadSlots[i];
-      if (!slot) continue;
-      MediaFilterEngine.detach(slot.surfaceName);
-    }
   }
   if (syncThumbFilterKeyWithCurrentAppearanceContext()) {
     if (WS.root) {
@@ -46,18 +39,10 @@ function applyMediaFilterFromOptions(options = null) {
   const filtersActive = anyMediaFilterEnabled();
   if (!filtersActive) {
     MediaFilterEngine.reset("preview");
-    MediaFilterEngine.reset("viewer");
     // With every filter off the resolved appearance is empty, so one sync per
     // element clears filter and corner mask together (and updates the cached
     // key, so the next sync after a re-enable is not skipped as a no-op).
-    const clearedMediaEls = [previewImgEl, previewVideoEl, viewerImgEl, viewerVideoEl];
-    const quadSlots = getQuadPlaybackSlots();
-    for (let i = 0; i < quadSlots.length; i++) {
-      const slot = quadSlots[i];
-      if (!slot || !slot.videoEl) continue;
-      MediaFilterEngine.reset(slot.surfaceName);
-      clearedMediaEls.push(slot.videoEl);
-    }
+    const clearedMediaEls = [previewImgEl, previewVideoEl];
     for (let i = 0; i < clearedMediaEls.length; i++) {
       const el = clearedMediaEls[i];
       if (!el) continue;
@@ -66,63 +51,10 @@ function applyMediaFilterFromOptions(options = null) {
     }
     appEl.removeAttribute("data-media-filter-engine");
   } else {
-    const activeViewerItem =
-      viewerItems && viewerItems.length
-        ? viewerItems[viewerIndex] || null
-        : null;
-    const viewerRec =
-      activeViewerItem && !activeViewerItem.isFolder
-        ? WS.fileById.get(activeViewerItem.id) || null
-        : null;
     const previewRec =
       WS.preview && WS.preview.kind === "file" && WS.preview.fileId
         ? WS.fileById.get(WS.preview.fileId) || null
         : null;
-    if (VIEWER_MODE) {
-      if (isQuadPlaybackMode()) {
-        const quadSlots = getQuadPlaybackSlots();
-        for (let i = 0; i < quadSlots.length; i++) {
-          const slot = quadSlots[i];
-          if (
-            !slot ||
-            !slot.videoEl ||
-            slot.videoEl.style.display === "none" ||
-            !slot.rec
-          )
-            continue;
-          syncMediaFilterSurface(
-            slot.surfaceName,
-            slot.videoEl,
-            slot.cellEl,
-            "video",
-            slot.rec,
-          );
-        }
-      } else if (viewerVideoEl && viewerVideoEl.style.display !== "none") {
-        syncMediaFilterSurface(
-          "viewer",
-          viewerVideoEl,
-          viewport,
-          "video",
-          viewerRec,
-        );
-      } else if (viewerImgEl && viewerImgEl.style.display !== "none") {
-        const mode = detectScrollImageMode(viewerRec, viewerImgEl);
-        if (mode !== "none") {
-          clearMediaFilterSurface("viewer", viewerImgEl);
-          applyScrollImageProcessingFallback(viewerImgEl, viewerRec, mode);
-        } else {
-          applyScrollImageProcessingFallback(viewerImgEl, viewerRec, "none");
-          syncMediaFilterSurface(
-            "viewer",
-            viewerImgEl,
-            viewport,
-            "image",
-            viewerRec,
-          );
-        }
-      }
-    }
     if (ACTIVE_MEDIA_SURFACE === "preview") {
       if (previewVideoEl && previewVideoEl.style.display !== "none") {
         syncMediaFilterSurface(
@@ -353,10 +285,6 @@ function clearPendingFilmCornerMask(mediaEl) {
   invalidateMediaElementAppearance(mediaEl);
 }
 
-function applyPendingFilmCornerMask(mediaEl, processingTarget = null) {
-  syncMediaElementAppearance(mediaEl, processingTarget, "none");
-}
-
 function clearMediaFilterSurface(surfaceName, mediaEl) {
   MediaFilterEngine.detach(surfaceName);
   clearPendingFilmCornerMask(mediaEl);
@@ -560,8 +488,7 @@ function applyOptionsEverywhere(invalidateThumbs = false) {
   syncButtons();
   kickVideoThumbsForPreview();
   kickImageThumbsForPreview();
-  if (VIEWER_MODE) renderViewerItem(viewerIndex);
-  else if (ACTIVE_MEDIA_SURFACE === "preview")
+  if (ACTIVE_MEDIA_SURFACE === "preview")
     renderPreviewViewerItem(viewerIndex);
 }
 

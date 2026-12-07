@@ -269,7 +269,7 @@ function renderSelectedFolderMediaPreview(
     .filter((id) => !!id && WS.fileById.has(id));
 
   setPreviewBodyMode("grid");
-  if (!VIEWER_MODE) ACTIVE_MEDIA_SURFACE = "none";
+  ACTIVE_MEDIA_SURFACE = "none";
   MediaFilterEngine.detach("preview");
   if (previewImgEl) previewImgEl.classList.remove("mediaHidden");
   if (previewVideoEl) previewVideoEl.classList.remove("mediaHidden");

@@ -208,15 +208,9 @@ function renderPreviewViewerItem(idx) {
   if (rec.type === "video") {
     const holdFilteredFrame = shouldHoldPreviewFilteredFrameForTarget(rec);
     const mode = previewVideoMode();
-    const doAuto = mode !== "off" && !BANIC_ACTIVE && !VIEWER_MODE;
+    const doAuto = mode !== "off" && !BANIC_ACTIVE;
     const pauseLocked = previewVideoUserPausedFor(rec.id);
     const shouldAutoPlay = doAuto && !pauseLocked;
-    if (!VIEWER_MODE && viewerVideoEl) {
-      cancelResponsiveVideoSeek(viewerVideoEl);
-      try {
-        viewerVideoEl.pause();
-      } catch {}
-    }
     normalizeVideoPlaybackRate(previewVideoEl);
     previewVideoEl.autoplay = shouldAutoPlay;
     previewVideoEl.onloadeddata = null;
@@ -224,7 +218,7 @@ function renderPreviewViewerItem(idx) {
     previewVideoEl.onplaying = null;
     previewVideoEl.onended = null;
     previewVideoEl.onerror = null;
-    previewVideoEl.muted = mode === "muted" || BANIC_ACTIVE || VIEWER_MODE;
+    previewVideoEl.muted = mode === "muted" || BANIC_ACTIVE;
     const endBehavior = videoEndBehavior();
     if (WS.view.slideshowActive) {
       // A video plays to its end and then the slideshow moves on.
@@ -536,7 +530,6 @@ function syncDirectoriesToViewerState() {
   if (!viewerDirNode) return;
   if (!viewerItems.length) return;
   const preservePreviewOwnedContext =
-    !VIEWER_MODE &&
     !!WS.view.returnToPreviewPaneAfterFileClose &&
     WS.preview.kind === "file";
   const previewOwnedDirNode = preservePreviewOwnedContext
@@ -600,16 +593,6 @@ function syncDirectoriesToViewerState() {
     : "center-selected";
   renderDirectoriesPane(false);
   renderPreviewPane(false, true);
-  if (searchBrowsingResultFolder() && viewerDirNode) {
-    const restorePane =
-      String(WS.view.activePane || "") === "preview"
-        ? "preview"
-        : "directories";
-    VIEWER_CLOSE_RESTORE_STATE = captureSearchResultsRestoreState(
-      viewerDirNode,
-      { activePane: restorePane },
-    );
-  }
   syncButtons();
   kickVideoThumbsForPreview();
   kickImageThumbsForPreview();

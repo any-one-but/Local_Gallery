@@ -33,7 +33,6 @@ function galleryKeydown(e) {
     !e.altKey &&
     !e.shiftKey &&
     !e.repeat &&
-    !VIEWER_MODE &&
     !isTextInputTarget(e.target)
   ) {
     e.preventDefault();
@@ -44,7 +43,6 @@ function galleryKeydown(e) {
   const baseKey = normalizeBaseKeyValue(e.key);
   if (baseKey === ".") {
     if (isTextInputTarget(e.target)) return;
-    if (VIEWER_MODE) return;
     if (directoriesSearchInput && !directoriesSearchInput.disabled && topBarEnabled()) {
       e.preventDefault();
       try {
@@ -65,23 +63,6 @@ function galleryKeydown(e) {
   if (handleThumbnailViewportArrowKey(e, action)) {
     e.preventDefault();
     return;
-  }
-  if (VIEWER_MODE && isQuadPlaybackMode()) {
-    const allowedQuadAction =
-      key === "Escape" ||
-      action === "back" ||
-      action === "seekBack" ||
-      action === "seekForward" ||
-      action === "playPause" ||
-      action === "muteToggle" ||
-      action === "openAppMenu" ||
-      action === "toggleAnimatedFilters" ||
-      action === "cycleAppearancePresets" ||
-      isAppearancePresetKeybindAction(action);
-    if (!allowedQuadAction) {
-      e.preventDefault();
-      return;
-    }
   }
 
   if (action === "panic") {
@@ -121,126 +102,6 @@ function galleryKeydown(e) {
     return;
   }
 
-  if (VIEWER_MODE) {
-    if (isQuadPlaybackMode()) {
-      switch (action) {
-        case "selectUp":
-        case "selectDown":
-        case "selectLeft":
-        case "selectRight":
-        case "enterDir":
-        case "prevFolder":
-        case "nextFolder":
-        case "randomFirstFileJump":
-        case "cycleFilter":
-        case "slideshow":
-        case "jumpMinus50":
-        case "jumpMinus10":
-        case "jumpPlus10":
-        case "jumpPlus50":
-          e.preventDefault();
-          return;
-        case "leaveDir":
-          e.preventDefault();
-          hideOverlay();
-          return;
-        case "seekBack":
-          e.preventDefault();
-          seekViewerVideo(-videoSkipStepSeconds());
-          return;
-        case "seekForward":
-          e.preventDefault();
-          seekViewerVideo(videoSkipStepSeconds());
-          return;
-        case "playPause":
-          e.preventDefault();
-          toggleViewerVideoPlayPause();
-          return;
-        case "muteToggle":
-          e.preventDefault();
-          toggleViewerVideoMute();
-          return;
-        default:
-          return;
-      }
-    }
-    switch (action) {
-      case "selectUp":
-        e.preventDefault();
-        viewerStep(-1);
-        return;
-      case "selectDown":
-        e.preventDefault();
-        viewerStep(1);
-        return;
-      case "selectLeft":
-        e.preventDefault();
-        viewerStep(-1);
-        return;
-      case "selectRight":
-        e.preventDefault();
-        viewerStep(1);
-        return;
-      case "leaveDir":
-        e.preventDefault();
-        hideOverlay();
-        return;
-      case "enterDir":
-        e.preventDefault();
-        viewerEnterDir();
-        return;
-      case "prevFolder":
-        e.preventDefault();
-        viewerJumpToPrevFolderFirstFile();
-        return;
-      case "nextFolder":
-        e.preventDefault();
-        viewerJumpToNextFolderFirstFile();
-        return;
-      case "cycleFilter":
-        e.preventDefault();
-        cycleFilterMode();
-        return;
-      case "slideshow":
-        e.preventDefault();
-        toggleSlideshow();
-        return;
-      case "seekBack":
-        e.preventDefault();
-        seekViewerVideo(-videoSkipStepSeconds());
-        return;
-      case "seekForward":
-        e.preventDefault();
-        seekViewerVideo(videoSkipStepSeconds());
-        return;
-      case "playPause":
-        e.preventDefault();
-        toggleViewerVideoPlayPause();
-        return;
-      case "muteToggle":
-        e.preventDefault();
-        toggleViewerVideoMute();
-        return;
-      case "jumpMinus50":
-        e.preventDefault();
-        viewerJumpRelative(-50);
-        return;
-      case "jumpMinus10":
-        e.preventDefault();
-        viewerJumpRelative(-10);
-        return;
-      case "jumpPlus10":
-        e.preventDefault();
-        viewerJumpRelative(10);
-        return;
-      case "jumpPlus50":
-        e.preventDefault();
-        viewerJumpRelative(50);
-        return;
-      default:
-        return;
-    }
-  }
 
   if (!WS.root) return;
 

@@ -37,8 +37,7 @@
 
 /* The gallery's messages are what Variations says things with, so they have to
    come up over it. */
-html.lgVariationsOpen #mainStatusMessage,
-html.lgVariationsOpen #statusMessage { z-index: 22500; }
+html.lgVariationsOpen #mainStatusMessage { z-index: 22500; }
 
 #variations ::selection { background: var(--ui-selection-fill-strong); }
 #variations .grow { flex: 1; }

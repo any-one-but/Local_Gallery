@@ -13,21 +13,10 @@ function previewVideoMode() {
   return opt ? normalizeVideoAudioModeValue(opt.videoAudio) : "unmuted";
 }
 
-function galleryVideoMode() {
-  return previewVideoMode();
-}
-
 function applyDefaultVideoAudioModeToActiveVideos(mode = previewVideoMode()) {
   const muted = normalizeVideoAudioModeValue(mode) === "muted";
   if (previewVideoEl && previewVideoEl.style.display !== "none") {
-    previewVideoEl.muted = muted || BANIC_ACTIVE || VIEWER_MODE;
-  }
-  if (viewerVideoEl && viewerVideoEl.style.display !== "none") {
-    viewerVideoEl.muted = muted || BANIC_ACTIVE;
-  }
-  if (QUAD_PLAYBACK && QUAD_PLAYBACK.active) {
-    QUAD_PLAYBACK.muted = muted;
-    applyQuadPlaybackAudioState();
+    previewVideoEl.muted = muted || BANIC_ACTIVE;
   }
   syncControlPaneState();
 }
@@ -425,24 +414,13 @@ function disposePreparedVideoSeek(state, preserveElement = false) {
 }
 
 function preparedVideoSeekSurface(video) {
-  if (video && video === previewVideoEl && !VIEWER_MODE) return "preview";
-  if (
-    video &&
-    video === viewerVideoEl &&
-    VIEWER_MODE &&
-    !isQuadPlaybackMode()
-  )
-    return "viewer";
+  if (video && video === previewVideoEl) return "preview";
   return "";
 }
 
 function preparedVideoSeekFileId(video, surface) {
   if (surface === "preview")
     return String(video?.dataset?.previewFileId || WS.preview?.fileId || "");
-  if (surface === "viewer") {
-    const item = viewerItems[viewerIndex] || null;
-    return item && !item.isFolder ? String(item.id || "") : "";
-  }
   return "";
 }
 
@@ -451,19 +429,8 @@ function preparedVideoSeekIsCurrent(video, job) {
   if (job.surface === "preview") {
     return (
       video === previewVideoEl &&
-      !VIEWER_MODE &&
       String(WS.preview?.fileId || "") === job.fileId &&
       String(video.dataset.previewFileId || "") === job.fileId
-    );
-  }
-  if (job.surface === "viewer") {
-    const item = viewerItems[viewerIndex] || null;
-    return !!(
-      video === viewerVideoEl &&
-      VIEWER_MODE &&
-      item &&
-      !item.isFolder &&
-      String(item.id || "") === job.fileId
     );
   }
   return false;
@@ -525,15 +492,9 @@ function commitPreparedVideoSeek(video, state, job, requestToken) {
 
   state.preparedSeek = null;
   if (outgoing.parentElement) outgoing.parentElement.replaceChild(prepared, outgoing);
-  else if (job.surface === "preview" && previewViewportBox)
-    previewViewportBox.appendChild(prepared);
-  else if (job.surface === "viewer" && viewport) viewport.appendChild(prepared);
+  else if (previewViewportBox) previewViewportBox.appendChild(prepared);
 
-  if (job.surface === "preview") {
-    previewVideoEl = wirePreviewVideoElement(prepared);
-  } else {
-    viewerVideoEl = prepared;
-  }
+  previewVideoEl = wirePreviewVideoElement(prepared);
   resetPreviewVideoTransientHandlers(outgoing);
   cancelResponsiveVideoSeek(outgoing);
   stopCachedMediaElement(outgoing);
@@ -543,19 +504,15 @@ function commitPreparedVideoSeek(video, state, job, requestToken) {
   // item handlers, so the DOM replacement remains a single visual operation.
   const rec = WS.fileById.get(job.fileId) || null;
   if (rec) {
-    if (job.surface === "preview") {
-      syncMediaFilterSurface(
-        "preview",
-        previewVideoEl,
-        previewViewportBox,
-        "video",
-        rec,
-      );
-    } else {
-      syncMediaFilterSurface("viewer", viewerVideoEl, viewport, "video", rec);
-    }
+    syncMediaFilterSurface(
+      "preview",
+      previewVideoEl,
+      previewViewportBox,
+      "video",
+      rec,
+    );
   }
-  const active = job.surface === "preview" ? previewVideoEl : viewerVideoEl;
+  const active = previewVideoEl;
   if (active) {
     try {
       if (Math.abs((Number(active.currentTime) || 0) - target) > 0.04)

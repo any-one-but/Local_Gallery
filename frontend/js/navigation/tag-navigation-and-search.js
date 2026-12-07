@@ -629,27 +629,6 @@ function enterSearchResultContext(pathLike) {
   WS.view.searchEntryRootPath = path;
 }
 
-function captureSearchResultsRestoreState(dirNode, opts = null) {
-  const node = dirNode || findSearchResultNodeByPath(currentSearchResultPath());
-  const restorePath = String(node?.path || "");
-  const activePane =
-    opts && opts.activePane === "preview" ? "preview" : "directories";
-  const state = captureViewerCloseRestoreState({
-    activePane,
-    pendingPreviewSelectionKey:
-      WS.view.previewSearchActive && restorePath ? `dir:${restorePath}` : "",
-  });
-  if (!state) return state;
-  if (state.view && typeof state.view === "object") {
-    state.view.previewSearchActive = !!WS.view.previewSearchActive;
-    state.view.searchRootActive = true;
-    state.view.searchAnchorPath = restorePath;
-    state.view.searchEntryRootPath = restorePath;
-  }
-  state.entryKey = restorePath ? `dir:${restorePath}` : "";
-  return state;
-}
-
 function getNextSiblingDirWithFiles(dirNode) {
   if (!dirNode) return null;
   const sibs = getVisibleSiblingDirsForSlide(dirNode);

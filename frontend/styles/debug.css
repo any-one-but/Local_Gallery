@@ -6,14 +6,11 @@
    is on screen (CSS-only appearance, i.e. the "drained" look). Green = the live
    WebGL canvas is presenting the correct filtered output. */
 html.lgDebugMediaLayers #filePreviewViewport img:not(.mediaHidden),
-html.lgDebugMediaLayers #filePreviewViewport video:not(.mediaHidden),
-html.lgDebugMediaLayers #viewerViewport img:not(.mediaHidden),
-html.lgDebugMediaLayers #viewerViewport video:not(.mediaHidden) {
+html.lgDebugMediaLayers #filePreviewViewport video:not(.mediaHidden) {
   outline: 10px solid #00e5ff;
   outline-offset: -10px;
 }
-html.lgDebugMediaLayers #filePreviewViewport .mediaCanvas.ready,
-html.lgDebugMediaLayers #viewerViewport .mediaCanvas.ready {
+html.lgDebugMediaLayers #filePreviewViewport .mediaCanvas.ready {
   outline: 10px solid #00ff6a;
   outline-offset: -10px;
 }

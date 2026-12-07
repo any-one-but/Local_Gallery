@@ -367,7 +367,7 @@ function syncPreviewPlaceholderSquareSize(wrap) {
 function renderPreviewPlaceholder(info = null) {
   const src = info && typeof info === "object" ? info : previewPlaceholderInfoForCurrentSelection();
   setPreviewBodyMode("placeholder");
-  if (!VIEWER_MODE) ACTIVE_MEDIA_SURFACE = "none";
+  ACTIVE_MEDIA_SURFACE = "none";
   MediaFilterEngine.detach("preview");
   if (previewImgEl) previewImgEl.classList.remove("mediaHidden");
   if (previewVideoEl) previewVideoEl.classList.remove("mediaHidden");
@@ -735,7 +735,7 @@ function renderPreviewPane(animate = false, keepScroll = false) {
   if (compactPreviewSearchActive()) {
     updateModePill();
     setPreviewBodyMode("grid");
-    if (!VIEWER_MODE) ACTIVE_MEDIA_SURFACE = "none";
+    ACTIVE_MEDIA_SURFACE = "none";
     MediaFilterEngine.detach("preview");
     if (previewImgEl) previewImgEl.classList.remove("mediaHidden");
     if (previewVideoEl) previewVideoEl.classList.remove("mediaHidden");
@@ -860,7 +860,7 @@ function renderPreviewPane(animate = false, keepScroll = false) {
       return;
     }
     normalizeViewerStateForCurrentFilters(rec.id);
-    if (!VIEWER_MODE) ACTIVE_MEDIA_SURFACE = "preview";
+    ACTIVE_MEDIA_SURFACE = "preview";
     renderPreviewViewerItem(viewerIndex);
 
     if (keepScroll) previewBodyEl.scrollTop = prevScroll;

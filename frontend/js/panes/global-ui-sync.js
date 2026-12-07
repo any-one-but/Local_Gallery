@@ -13,20 +13,6 @@ function exitFullscreenIfNeeded() {
 }
 
 /* =========================================================
-       Overlay buttons + basic wiring
-       ========================================================= */
-
-if (closeBtn)
-  closeBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    hideOverlay();
-  });
-
-overlay.addEventListener("click", (e) => {
-  if (!VIEWER_MODE) return;
-});
-
-/* =========================================================
        Global UI sync helpers
        ========================================================= */
 
@@ -96,42 +82,7 @@ function syncButtons() {
   syncControlPaneState();
 }
 
-function refreshViewerItemsForLiveFolderSort() {
-  if (!VIEWER_MODE || !viewerDirNode) return false;
-  // The viewer is an overlay on top of a live file pane, so re-sort the pane's
-  // entries too. Skipping this leaves WS.nav.entries in the pre-change order, and
-  // closing the viewer restores exactly that stale list (see restoreViewerCloseState
-  // with preferCachedEntries) — the folder comes back sorted the old way.
-  rebuildDirectoriesEntries();
-  const currentItem = viewerItems[viewerIndex] || null;
-  const nextItems = buildViewerItemsForDir(viewerDirNode);
-  if (!nextItems.length) return true;
-  viewerItems = nextItems;
-  let nextIndex = 0;
-  if (currentItem) {
-    if (currentItem.isFolder) {
-      const path = String(currentItem.dirNode?.path || "");
-      const found = viewerItems.findIndex(
-        (item) => item.isFolder && String(item.dirNode?.path || "") === path,
-      );
-      if (found >= 0) nextIndex = found;
-    } else {
-      const found = viewerItems.findIndex(
-        (item) =>
-          !item.isFolder &&
-          String(item.id || "") === String(currentItem.id || ""),
-      );
-      if (found >= 0) nextIndex = found;
-    }
-  }
-  viewerIndex = Math.max(0, Math.min(viewerItems.length - 1, nextIndex));
-  renderViewerItem(viewerIndex);
-  syncDirectoriesToViewerState();
-  return true;
-}
-
 function applyFolderSortModeEverywhere(animate = false) {
-  if (refreshViewerItemsForLiveFolderSort()) return;
   applyViewModesEverywhere(animate);
 }
 

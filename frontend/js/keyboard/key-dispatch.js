@@ -89,10 +89,6 @@ function handleBackAction() {
     clearDirectorySearchUi();
     return true;
   }
-  if (VIEWER_MODE) {
-    hideOverlay();
-    return true;
-  }
   if (exitUnbridgedOpenFileToSetSelection()) return true;
   if (
     WS.preview.kind === "file" &&
@@ -427,7 +423,7 @@ function handleClosedFilePaneNavigationAction(action) {
 }
 
 function handleThumbnailViewportArrowKey(e, action) {
-  if (!e || !WS.root || VIEWER_MODE) return false;
+  if (!e || !WS.root) return false;
   if (isTextInputTarget(e.target)) return false;
   if (openNumberedItemMenu()) return false;
   const key = normalizeBaseKeyValue(e.key);
@@ -507,11 +503,10 @@ function shouldReserveAppKeybindBeforeBrowser(e) {
   if (variationsIsOpen()) return false;
   if (busyOverlayActive()) return true;
   const baseKey = normalizeBaseKeyValue(e.key);
-  if (WS.root && !VIEWER_MODE && isReservedSettingsMenuTabEvent(e))
+  if (WS.root && isReservedSettingsMenuTabEvent(e))
     return true;
   const commandThumbnailEdit =
     !!WS.root &&
-    !VIEWER_MODE &&
     !openNumberedItemMenu() &&
     !!e.metaKey &&
     !e.ctrlKey &&

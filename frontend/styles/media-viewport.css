@@ -47,9 +47,7 @@
 }
 
 #filePreviewViewport img.pendingFilmCorners,
-#filePreviewViewport video.pendingFilmCorners,
-#viewerViewport img.pendingFilmCorners,
-#viewerViewport video.pendingFilmCorners {
+#filePreviewViewport video.pendingFilmCorners {
   border-radius: var(--pending-film-corner-radius, 0);
   overflow: hidden;
 }

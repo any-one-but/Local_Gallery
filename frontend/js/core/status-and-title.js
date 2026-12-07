@@ -30,8 +30,6 @@ function hideStatusMessages() {
   }
   mainStatusMessageEl.classList.remove("visible");
   mainStatusMessageEl.textContent = "";
-  statusMessageEl.classList.remove("visible");
-  statusMessageEl.textContent = "";
 }
 
 // How long a message stays up: short ones (a volume step, "Rename
@@ -60,26 +58,10 @@ function showMainStatusMessage(text, options = null) {
 function showStatusMessage(text, sourceId = "", options = null) {
   const force = !!(options && options.force);
   if (!force && muteMessagesEnabled()) return;
-  if (VIEWER_MODE) {
-    statusMessageEl.textContent = text || "";
-    statusMessageEl.classList.add("visible");
-    if (WS.view.statusTimeout) {
-      clearTimeout(WS.view.statusTimeout);
-      WS.view.statusTimeout = null;
-    }
-    WS.view.statusTimeout = setTimeout(() => {
-      statusMessageEl.classList.remove("visible");
-    }, statusMessageDurationMs(text));
-    return;
-  }
   showMainStatusMessage(text, options);
 }
 
 function showSlideshowMessage(text) {
-  if (VIEWER_MODE) {
-    showStatusMessage(text, "playback");
-    return;
-  }
   if (muteMessagesEnabled()) return;
   showMainStatusMessage(text);
 }
@@ -93,98 +75,10 @@ function captureVideoState(vid) {
   };
 }
 
-function isQuadPlaybackMode() {
-  return VIEWER_LAYOUT_MODE === "quad" && !!QUAD_PLAYBACK.active;
-}
-
-function getQuadPlaybackVideos() {
-  return getQuadPlaybackSlots()
-    .map((slot) => slot?.videoEl || null)
-    .filter((videoEl) => !!videoEl && !!videoEl.dataset.quadFileId);
-}
-
-function getQuadPlaybackRecords() {
-  const ids = Array.isArray(QUAD_PLAYBACK.fileIds) ? QUAD_PLAYBACK.fileIds : [];
-  const recs = [];
-  for (let i = 0; i < ids.length; i++) {
-    const rec = WS.fileById.get(String(ids[i] || ""));
-    if (rec && rec.type === "video") recs.push(rec);
-  }
-  return recs;
-}
-
-function updateQuadPlaybackFilename() {
-  if (!filenameEl) return;
-  if (!isQuadPlaybackMode()) return;
-  filenameEl.textContent = "";
-}
-
-function applyQuadPlaybackAudioState() {
-  const slots = getQuadPlaybackSlots();
-  if (!slots.length) return;
-  const activeId =
-    String(QUAD_PLAYBACK.activeId || "") || String(slots[0]?.fileId || "");
-  for (let i = 0; i < slots.length; i++) {
-    const slot = slots[i];
-    if (!slot || !slot.videoEl) continue;
-    const focused = !!slot.fileId && String(slot.fileId) === activeId;
-    slot.cellEl.classList.toggle("active", focused);
-    slot.videoEl.volume = (focused ? 1 : 0.05) * appVolumeFactor();
-    slot.videoEl.muted = !!QUAD_PLAYBACK.muted || BANIC_ACTIVE;
-  }
-  updateQuadPlaybackFilename();
-}
-
-function setQuadPlaybackFocus(fileId) {
-  const id = String(fileId || "");
-  if (!id || !isQuadPlaybackMode()) return;
-  if (QUAD_PLAYBACK.activeId === id) return;
-  QUAD_PLAYBACK.activeId = id;
-  applyQuadPlaybackAudioState();
-}
-
-function clearQuadPlaybackSlot(slot) {
-  if (!slot || !slot.videoEl) return;
-  slot.fileId = "";
-  slot.rec = null;
-  slot.cellEl.classList.remove("active");
-  slot.cellEl.style.display = "none";
-  slot.videoEl.dataset.quadFileId = "";
-  slot.videoEl.dataset.playbackSrc = "";
-  slot.videoEl.onloadeddata = null;
-  slot.videoEl.onended = null;
-  try {
-    slot.videoEl.pause();
-  } catch {}
-  try {
-    slot.videoEl.removeAttribute("src");
-  } catch {}
-  try {
-    slot.videoEl.load();
-  } catch {}
-  slot.videoEl.classList.remove("ready");
-  slot.videoEl.volume = 0;
-  slot.videoEl.muted = true;
-  clearPendingFilmCornerMask(slot.videoEl);
-  clearMediaFilterSurface(slot.surfaceName, slot.videoEl);
-}
-
-function clearQuadPlaybackSession() {
-  const slots = getQuadPlaybackSlots();
-  for (let i = 0; i < slots.length; i++) clearQuadPlaybackSlot(slots[i]);
-  if (viewerQuadGridEl) {
-    viewerQuadGridEl.classList.remove("active");
-    viewerQuadGridEl.style.display = "none";
-  }
-  QUAD_PLAYBACK = { active: false, fileIds: [], activeId: "", muted: false };
-  if (viewport) viewport.classList.remove("viewerQuadMode");
-}
-
 function applyBanicState(active) {
   if (active === BANIC_ACTIVE) return;
   if (active && document.fullscreenElement) {
-    if (VIEWER_MODE) hideOverlay();
-    else exitFullscreenIfNeeded();
+    exitFullscreenIfNeeded();
   }
   BANIC_ACTIVE = active;
   try {
@@ -197,13 +91,6 @@ function applyBanicState(active) {
 
   if (BANIC_ACTIVE) {
     BANIC_STATE.preview = captureVideoState(previewVideoEl);
-    BANIC_STATE.viewer = captureVideoState(viewerVideoEl);
-    BANIC_STATE.quad = getQuadPlaybackSlots()
-      .map((slot) => ({
-        id: String(slot?.fileId || ""),
-        state: captureVideoState(slot?.videoEl || null),
-      }))
-      .filter((entry) => !!entry.id && !!entry.state);
     // The slideshow does not move behind the panic screen (slideshowIsPaused
     // reads BANIC_ACTIVE), and carries on where it was afterwards.
 
@@ -230,22 +117,7 @@ function applyBanicState(active) {
     }
   };
   restore(previewVideoEl, BANIC_STATE.preview);
-  restore(viewerVideoEl, BANIC_STATE.viewer);
-  if (BANIC_STATE.quad.length) {
-    const byId = new Map(
-      BANIC_STATE.quad.map((entry) => [String(entry.id || ""), entry.state]),
-    );
-    for (const slot of getQuadPlaybackSlots()) {
-      const state = byId.get(String(slot?.fileId || ""));
-      restore(slot?.videoEl || null, state || null);
-    }
-    if (isQuadPlaybackMode()) applyQuadPlaybackAudioState();
-  }
-  BANIC_STATE = {
-    preview: null,
-    viewer: null,
-    quad: [],
-  };
+  BANIC_STATE = { preview: null };
 }
 
 function updateModePill() {
