@@ -94,7 +94,11 @@ async function scanTree({ path: rootAbs, skip, skipRootNames } = {}) {
         keptDirs.push(name);
         queue.push(childRel);
       }
-      dirs[rel] = { d: keptDirs, f: files };
+      // Files whose names start with a dot are never shown (the library
+      // leaves them out), and Finder rewrites its .DS_Store whenever a window
+      // is opened on the folder: listing them made the catalog look out of
+      // date at nearly every launch, and the library was built twice.
+      dirs[rel] = { d: keptDirs, f: files.filter((f) => f[0][0] !== ".") };
     };
     pump();
   });

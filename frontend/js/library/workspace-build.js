@@ -209,7 +209,7 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
       if (!listing && opts && opts.reuseLastReading)
         listing = await listingAfterHiddenChange(rootHandle, skip);
       // Launch: draw from the catalog, then check it against the disk.
-      if (!listing && opts && opts.fromCatalog && typeof rootHandle.readCatalog === "function") {
+      if (!listing && LIBRARY_CATALOG_ON && opts && opts.fromCatalog && typeof rootHandle.readCatalog === "function") {
         const saved = await rootHandle.readCatalog(scanOpts).catch(() => null);
         if (saved && saved.listingText) {
           try {
@@ -220,7 +220,7 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
           }
         }
       }
-      if (!listing && typeof rootHandle.scanTreeIntoCatalog === "function") {
+      if (!listing && LIBRARY_CATALOG_ON && typeof rootHandle.scanTreeIntoCatalog === "function") {
         const fresh = await rootHandle.scanTreeIntoCatalog(scanOpts).catch(() => null);
         if (fresh && fresh.listingText) listing = JSON.parse(fresh.listingText);
       }
@@ -410,6 +410,9 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
    new reading in place, keeping where you are, exactly as a refresh does.
    Any later rebuild (refresh, a change on disk the app made) reads the disk
    and saves a new catalog. */
+// Off: the library is read from the disk at every launch and no catalog is
+// read or saved (for comparing the two).
+const LIBRARY_CATALOG_ON = true;
 let WORKSPACE_BUILD_TOKEN = 0;
 const catalogLog = (...args) => {
   if (typeof debugModeLog === "function") debugModeLog(...args);
