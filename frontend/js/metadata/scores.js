@@ -245,8 +245,7 @@ function metaBumpScoreBulk(paths, delta) {
     });
   }
 
-  bumpScoreFilterRevision();
-  if (scoreFilterMayApply()) invalidateDirMetricsCaches();
+  bumpScoreRevision();
 
   addScoreHistoryEntry({
     at: Date.now(),

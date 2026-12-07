@@ -966,8 +966,6 @@ function defaultOptions() {
     mediaOpenAnimation: "zoom",
     mediaOpenZoomMismatch: "morph",
     scorePlacement: "corner",
-    minSetScoreFilter: null,
-    minModelScoreFilter: null,
     showUntaggedFolder: false,
     showAllTagsFolder: false,
     showAllModelsFolder: false,
@@ -1439,15 +1437,6 @@ function normalizeOptions(o) {
       src.scorePlacement,
       d.scorePlacement,
     ),
-    // Randomize model / set / file order. Only their own controls write them.
-    // The single "Score is at least" it replaced counted only folders that
-    // hold media, which are the Sets, so an old value becomes the Set filter.
-    minSetScoreFilter: normalizeMinScoreFilterValue(
-      src.minSetScoreFilter !== undefined
-        ? src.minSetScoreFilter
-        : src.minScoreFilter,
-    ),
-    minModelScoreFilter: normalizeMinScoreFilterValue(src.minModelScoreFilter),
     showUntaggedFolder:
       typeof src.showUntaggedFolder === "boolean"
         ? src.showUntaggedFolder
@@ -1610,12 +1599,6 @@ function normalizeOptions(o) {
   };
   Object.assign(out, normalizedThumbnailVisibility);
   return out;
-}
-
-function normalizeMinScoreFilterValue(raw) {
-  if (raw == null || raw === "" || raw === "off") return null;
-  const n = Number(raw);
-  return Number.isInteger(n) ? n : null;
 }
 
 // Called by normalizeOptions, which runs before this block is reached at load,

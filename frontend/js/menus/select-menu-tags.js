@@ -149,8 +149,6 @@ function addToTagCreateDraft(kind = "tag") {
       sortMode: "",
       appearancePresetId: "",
       mediaType: "",
-      setScore: "",
-      modelScore: "",
     };
   }
   return ADD_TO_TAG_CREATE_DRAFTS[kind];
@@ -169,10 +167,6 @@ function addToTagCreateOverrides(draft) {
     appearancePresetTouched: !!settings.appearancePresetIdTouched,
     mediaType: String(settings.mediaType || ""),
     mediaTypeTouched: !!settings.mediaTypeTouched,
-    setScore: String(settings.setScore || ""),
-    setScoreTouched: !!settings.setScoreTouched,
-    modelScore: String(settings.modelScore || ""),
-    modelScoreTouched: !!settings.modelScoreTouched,
   };
 }
 
@@ -394,18 +388,6 @@ function createAddToTagCreateSubmenu(kind, onStart) {
     "mediaType",
     kind,
   );
-  const setScoreButton = createAddToTagDraftCycleButton(
-    scoreFilterOverrideLabel("set"),
-    scoreFilterOverrideCycleOptions("set"),
-    "setScore",
-    kind,
-  );
-  const modelScoreButton = createAddToTagDraftCycleButton(
-    scoreFilterOverrideLabel("model"),
-    scoreFilterOverrideCycleOptions("model"),
-    "modelScore",
-    kind,
-  );
   const createButton = document.createElement("button");
   createButton.type = "button";
   createButton.textContent = "Create";
@@ -420,8 +402,6 @@ function createAddToTagCreateSubmenu(kind, onStart) {
       sortButton,
       filtersButton,
       mediaTypeButton,
-      setScoreButton,
-      modelScoreButton,
       createButton,
     ],
     "",

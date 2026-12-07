@@ -201,11 +201,9 @@ function openTagContextMenu(context) {
         applyTagMediaFilter("media type", nextValue, onlyType),
     });
   }
-  const scoreEntries =
-    tag && !context.special ? scoreFilterOverrideButtonsForTags([tag]) : [];
   const overridesSubmenu = createDropdownMenuSubmenu(
     "Overrides",
-    [sortEntry, filtersEntry, mediaTypeEntry, ...scoreEntries].filter(Boolean),
+    [sortEntry, filtersEntry, mediaTypeEntry].filter(Boolean),
   );
   if (useTagOptions) {
     const tagOptionsSubmenu = createDropdownMenuSubmenu(

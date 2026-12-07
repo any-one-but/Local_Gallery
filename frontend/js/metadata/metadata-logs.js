@@ -731,17 +731,6 @@ function metaMakeTagsDocObject() {
       if (key && list.length) contentTags[key] = list;
     }
   }
-  const scoreFilterOverrides = {};
-  if (WS.meta && WS.meta.scoreFilterOverrides instanceof Map) {
-    for (const [key, entry] of WS.meta.scoreFilterOverrides.entries()) {
-      const out = {};
-      for (const kind of SCORE_FILTER_KINDS) {
-        const value = normalizeScoreFilterOverrideValue(entry && entry[kind]);
-        if (value !== undefined) out[kind] = value;
-      }
-      if (key && Object.keys(out).length) scoreFilterOverrides[key] = out;
-    }
-  }
   return {
     schema: TAGS_SCHEMA_VERSION,
     updatedAt: Date.now(),
@@ -756,7 +745,6 @@ function metaMakeTagsDocObject() {
     exclusiveTags,
     useAnywhereTags,
     contentTags,
-    scoreFilterOverrides,
     tagStorage: TAG_STORAGE_NAME,
   };
 }

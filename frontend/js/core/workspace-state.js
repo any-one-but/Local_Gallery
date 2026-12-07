@@ -36,8 +36,6 @@ const WS = {
     // "dir:<path>" / "tag:<name>" -> the Tags that source's contents are always
     // in (Add tag to all contents). Live: folded in by getTagModel, never copied.
     contentTags: new Map(),
-    // Container overrides of the two score filters; see "Set score is at least".
-    scoreFilterOverrides: new Map(),
     tagAlbumByTag: new Map(),
     folderAlbumByPath: new Map(),
     albumTagsByAlbum: new Map(),
@@ -347,8 +345,6 @@ function resetWorkspace() {
   WS.meta.exclusiveTags.clear();
   if (WS.meta.useAnywhereTags instanceof Set) WS.meta.useAnywhereTags.clear();
   if (WS.meta.contentTags instanceof Map) WS.meta.contentTags.clear();
-  if (WS.meta.scoreFilterOverrides instanceof Map)
-    WS.meta.scoreFilterOverrides.clear();
   WS.meta.tagAlbumByTag.clear();
   WS.meta.folderAlbumByPath.clear();
   WS.meta.albumTagsByAlbum.clear();

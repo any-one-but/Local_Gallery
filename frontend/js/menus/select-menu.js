@@ -753,8 +753,6 @@ const SELECT_MENU_OVERRIDE_ICON_KEYS = Object.freeze({
   Sort: "listSort",
   Filters: "menuFilters",
   "Media type": "mediaType",
-  "Set score is at least": "scoreFilter",
-  "Model score is at least": "scoreFilter",
 });
 
 const SELECT_MENU_THUMBNAIL_OWN_ICON_KEYS = Object.freeze({

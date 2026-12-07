@@ -145,27 +145,7 @@ function metaApplyTagsDocLog(log) {
     ).filter((tag) => tag && !isReservedFolderTag(tag));
     if (list.length) WS.meta.contentTags.set(normalizedKey, new Set(list));
   }
-  WS.meta.scoreFilterOverrides = new Map();
-  const scoreFilterOverrides = metadataIsPlainObject(log.scoreFilterOverrides)
-    ? log.scoreFilterOverrides
-    : {};
-  for (const rawKey of Object.keys(scoreFilterOverrides)) {
-    const key = String(rawKey || "");
-    let normalizedKey = "";
-    if (key.startsWith("dir:")) normalizedKey = `dir:${normalizeDirPathValue(key.slice(4))}`;
-    else if (key.startsWith("tag:") && normalizeTag(key.slice(4)))
-      normalizedKey = `tag:${normalizeTag(key.slice(4))}`;
-    const raw = scoreFilterOverrides[rawKey];
-    if (!normalizedKey || !metadataIsPlainObject(raw)) continue;
-    const entry = {};
-    for (const kind of SCORE_FILTER_KINDS) {
-      const value = normalizeScoreFilterOverrideValue(raw[kind]);
-      if (value !== undefined) entry[kind] = value;
-    }
-    if (Object.keys(entry).length)
-      WS.meta.scoreFilterOverrides.set(normalizedKey, entry);
-  }
-  bumpScoreFilterRevision();
+  bumpScoreRevision();
   invalidateDirMetricsCaches();
 }
 

@@ -368,17 +368,6 @@ function applyPendingContainerOverrides(state, containerName) {
     metaSetTagExclusive(containerName, !!pending.exclusive)
   )
     changed = true;
-  if (pending.containerType === "tag") {
-    const tagName = normalizeTag(containerName);
-    for (const kind of SCORE_FILTER_KINDS) {
-      if (
-        tagName &&
-        pending[`${kind}ScoreTouched`] &&
-        metaSetScoreFilterOverride(`tag:${tagName}`, kind, pending[`${kind}Score`])
-      )
-        changed = true;
-    }
-  }
   if (changed) {
     metaScheduleSave();
     // The membership was drawn before these settings existed.

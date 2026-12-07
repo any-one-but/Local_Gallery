@@ -405,19 +405,7 @@ function updateMetaPathsForRename(oldPrefix, newPrefix) {
     }
     WS.meta.contentTags = nextContent;
   }
-  if (WS.meta.scoreFilterOverrides instanceof Map) {
-    const nextOverrides = new Map();
-    for (const [key, entry] of WS.meta.scoreFilterOverrides.entries()) {
-      nextOverrides.set(
-        key.startsWith("dir:")
-          ? `dir:${remapPathPrefix(oldPrefix, newPrefix, key.slice(4))}`
-          : key,
-        entry,
-      );
-    }
-    WS.meta.scoreFilterOverrides = nextOverrides;
-    bumpScoreFilterRevision();
-  }
+  bumpScoreRevision();
   WS.meta.pendingTagsByPath = remapPathMapKeys(
     WS.meta.pendingTagsByPath,
     oldPrefix,

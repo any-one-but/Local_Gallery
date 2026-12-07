@@ -23,7 +23,7 @@ function getChildDirsForNodeBase(dirNode) {
   const visibleBase = showHidden
     ? base
     : base.filter((d) => !isDirOrAncestorHidden(d));
-  return visibleBase.filter((d) => dirPassesScoreFilter(d));
+  return visibleBase;
 }
 
 function showRootViewEnabled() {

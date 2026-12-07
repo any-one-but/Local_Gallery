@@ -609,6 +609,39 @@ function updateTitleLabel() {
   renderTitleFilterChips();
 }
 
+// The Tags a folder is being looked at through, innermost first: a Tag being
+// previewed, the open Tag, then Tag views further back that still hold it.
+function contextTagsForDirPath(dirPath) {
+  const path = normalizeDirPathValue(dirPath);
+  const out = [];
+  const add = (tag) => {
+    if (tag && !out.includes(tag)) out.push(tag);
+  };
+  const view = WS.view || {};
+  const previewDir = WS.preview && WS.preview.dirNode;
+  if (
+    previewDir &&
+    previewDir._skipTagFilters &&
+    String(previewDir._tagPreviewMode || "") === "tag"
+  ) {
+    const tag = normalizeTag(previewDir._tagPreviewTag || "");
+    if (tag && tagHoldsFolderPath(tag, path)) add(tag);
+  }
+  if (String(view.tagFolderActiveMode || "") === "tag") {
+    const tag = normalizeTag(view.tagFolderActiveTag || "");
+    if (tag && tagHoldsFolderPath(tag, path)) add(tag);
+  }
+  const stack = Array.isArray(view.tagNavStack) ? view.tagNavStack : [];
+  for (let i = stack.length - 1; i >= 0; i--) {
+    const frame = stack[i];
+    if (!frame || frame.type !== "tag-view" || String(frame.mode || "") !== "tag")
+      continue;
+    const tag = normalizeTag(frame.tag || "");
+    if (tag && findMatchingVirtualPortalRootPath(frame, path)) add(tag);
+  }
+  return out;
+}
+
 /* The top bar's filter summary, written like the counts beside it (grey
    text, " · " between items), so "where did that Set go?" or "why is this in
    that order?" has an answer without opening the menu. Two parts:
@@ -631,10 +664,6 @@ function titleFilterSummary() {
   const mode = normalizeMediaFilterMode(WS.view && WS.view.filterMode);
   if (mode !== "all")
     out.globals.push(mode === "images" ? "Images only" : mode === "videos" ? "Videos only" : "Text only");
-  const setGlobal = globalMinScoreFilterValue("set");
-  const modelGlobal = globalMinScoreFilterValue("model");
-  if (setGlobal != null) out.globals.push(`Sets ≥ ${setGlobal}`);
-  if (modelGlobal != null) out.globals.push(`Models ≥ ${modelGlobal}`);
   if (showHiddenFolderEnabled()) out.globals.push("Showing hidden");
 
   // The containers in context, innermost first: Tags, then folders upward.
@@ -655,7 +684,7 @@ function titleFilterSummary() {
   if (node && node._skipTagFilters && String(node._tagPreviewMode || "") === "tag")
     addTag(node._tagPreviewTag);
   try {
-    scoreFilterContextTagsForDirPath(here).forEach(addTag);
+    contextTagsForDirPath(here).forEach(addTag);
   } catch {}
   if (WS.view && String(WS.view.tagFolderActiveMode || "") === "tag")
     addTag(WS.view.tagFolderActiveTag);
@@ -689,8 +718,6 @@ function titleFilterSummary() {
     if (only) return `${only[0].toUpperCase()}${tagMediaFilterTypeLabel(only).slice(1)} only`;
     return `No ${hidden.map(tagMediaFilterTypeLabel).join(" or ")}`;
   };
-  const scoreText = (name, value) =>
-    value === "off" || value == null ? `${name}: any score` : `${name} ≥ ${value}`;
   const rules = [
     // Sort: what orders what is on screen.
     (c) => {
@@ -705,18 +732,6 @@ function titleFilterSummary() {
       if (typeof APPEARANCE_FILTERS_ENABLED !== "undefined" && !APPEARANCE_FILTERS_ENABLED) return "";
       const id = c.kind === "tag" ? metaGetTagAppearancePresetIdByKey(c.key) : metaGetFolderAppearancePresetId(c.path);
       return id ? `${appearancePresetDisplayName(id)} filter` : "";
-    },
-    // Set score: a Tag's own, or a Model's (only Models carry one).
-    (c) => {
-      if (c.kind === "dir" && c.depth !== 1) return "";
-      const v = metaGetScoreFilterOverride(c.kind === "tag" ? c.key : `dir:${c.path}`, "set");
-      return v === undefined ? "" : scoreText("Sets", v);
-    },
-    // Model score: Tags only.
-    (c) => {
-      if (c.kind !== "tag") return "";
-      const v = metaGetScoreFilterOverride(c.key, "model");
-      return v === undefined ? "" : scoreText("Models", v);
     },
   ];
   const groups = containers.map(() => []);

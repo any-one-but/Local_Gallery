@@ -635,7 +635,7 @@ function mergeSetFolderMetadataInto(target, mergedSources, removedSources) {
     if ((total | 0) !== (metaGetScore(targetPath) | 0)) {
       meta.dirScores.set(targetPath, total | 0);
       metaMarkDirty(META_DOC_IDS.scores);
-      bumpScoreFilterRevision();
+      bumpScoreRevision();
     }
   }
 

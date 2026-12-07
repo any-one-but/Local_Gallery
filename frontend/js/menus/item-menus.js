@@ -265,13 +265,9 @@ function buildFolderActionMenuDom(
       : createFolderMediaFilterCycleButton(state.dirNode);
   const filtersEntry =
     state.isStorageRestricted || state.isTrashItem ? null : makeFiltersEntry();
-  const scoreEntries =
-    state.isStorageRestricted || state.isTrashItem
-      ? []
-      : scoreFilterOverrideButtonsForFolders([state.path]);
   const overridesSubmenu = createDropdownMenuSubmenu(
     "Overrides",
-    [sortEntry, filtersEntry, mediaTypeEntry, ...scoreEntries].filter(Boolean),
+    [sortEntry, filtersEntry, mediaTypeEntry].filter(Boolean),
   );
   const thumbnailButtons = [];
   if (state.showUseDefaultThumbnail)

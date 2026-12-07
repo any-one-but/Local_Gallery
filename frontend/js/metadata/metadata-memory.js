@@ -320,7 +320,7 @@ function metaReclaimRestoredTrashOrigins() {
       changed = true;
     }
   }
-  for (const store of [meta.contentTags, meta.scoreFilterOverrides]) {
+  for (const store of [meta.contentTags]) {
     if (!(store instanceof Map)) continue;
     for (const [key, value] of Array.from(store.entries())) {
       if (!String(key).startsWith("dir:")) continue;

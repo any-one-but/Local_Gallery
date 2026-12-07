@@ -47,15 +47,9 @@ function dirHasVisibleRecordForTagEntry(dirNode, entry) {
   const dirPath = String(dirNode.path || "");
   const entryKey = tagEntryDerivedCacheKey(entry);
   const folderMediaFilterKey = nearestFolderMediaFilterForPath(dirPath).join(",");
-  // Scores: the catalog summary cannot see them, and a Tag's score override
-  // can make the answer depend on where it is looked at from.
-  const scoreFiltered = scoreFilterMayApply();
-  const scoreKey = scoreFiltered
-    ? `@@score:${scoreFilterOverrideKindsInUse().set.tag ? scoreFilterContextSignature() : ""}`
-    : "";
   const cacheKey = `${entryKey}@@${dirPath}@@${effectiveFilterCacheKey()}@@${String(
     effectiveTagMediaFilterForEntry(entry).join(","),
-  )}@@folder:${folderMediaFilterKey}${scoreKey}`;
+  )}@@folder:${folderMediaFilterKey}`;
   if (cacheKey && TAG_ENTRY_VISIBLE_RECORD_DIR_CACHE.has(cacheKey)) {
     return !!TAG_ENTRY_VISIBLE_RECORD_DIR_CACHE.get(cacheKey);
   }
@@ -72,7 +66,7 @@ function dirHasVisibleRecordForTagEntry(dirNode, entry) {
       return visible;
     }
   }
-  const summary = scoreFiltered ? null : getCatalogSummaryForNode(dirNode);
+  const summary = getCatalogSummaryForNode(dirNode);
   // v10: tag/album content filters were recursively walking fully loaded root
   // children, which made opening tags and moving through filtered albums scale
   // with the whole folder tree. The catalog summary is the lightweight truth for
@@ -128,18 +122,11 @@ function filterTagEntryDirsByVisibleRecords(nodes, entry) {
     // depends on the Tag asking, so only the Tag's own test can answer it (the
     // plain test reads the current location and is cached per Tag here).
     const claimed = realTag && dirPathHasExclusiveFileClaims(path);
-    // Likewise a Tag's own Set score override: the plain test would judge the
-    // folder's files by the score filter of wherever it is looked at from.
-    const askingTag = realTag ? normalizeTag(entry.tag || "") : "";
-    const scoreAsked =
-      !!askingTag &&
-      metaGetScoreFilterOverride(`tag:${askingTag}`, "set") !== undefined;
-    if (!claimed && !scoreAsked && !dirCanAppearUnderCurrentContentFilters(node))
+    if (!claimed && !dirCanAppearUnderCurrentContentFilters(node))
       continue;
-    if (!dirPassesScoreFilter(node, askingTag)) continue;
     if (
       realTag &&
-      (claimed || scoreAsked || !metaHasFolderMediaFilter(path)) &&
+      (claimed || !metaHasFolderMediaFilter(path)) &&
       !dirHasVisibleRecordForTagEntry(node, entry)
     )
       continue;

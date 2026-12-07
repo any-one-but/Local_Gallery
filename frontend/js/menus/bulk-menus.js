@@ -286,15 +286,12 @@ function openPreviewBulkFolderActionMenu(paths, anchorPath, opts = {}) {
       mixedMediaTypes,
     );
   }
-  const bulkFolderScoreEntries =
-    anyStorage || anyTrash ? [] : scoreFilterOverrideButtonsForFolders(selectedPaths);
   const overridesSubmenu = createDropdownMenuSubmenu(
     "Overrides",
     [
       bulkFolderSortEntry,
       bulkFolderFiltersEntry,
       bulkFolderMediaTypeEntry,
-      ...bulkFolderScoreEntries,
     ].filter(Boolean),
   );
   // Two or more Sets: move everything into the one whose name sorts first.
@@ -788,15 +785,6 @@ function openPreviewBulkTagActionMenu(entries, anchorSelectionKey, opts = {}) {
       bulkTagSortEntry,
       bulkTagFiltersEntry,
       bulkTagMediaTypeEntry,
-      ...scoreFilterOverrideButtonsForTags(
-        presetAssignableTagEntries
-          .filter(
-            (entry) =>
-              !normalizeTagAlbumName(entry.album || "") &&
-              !normalizeGalleryName(entry.gallery || ""),
-          )
-          .map((entry) => entry.tag),
-      ),
     ].filter(Boolean),
   );
   if (nestableTagNames.length) {

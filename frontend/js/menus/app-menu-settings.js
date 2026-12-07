@@ -100,46 +100,6 @@ function buildAppMenuSortButton() {
   );
 }
 
-function buildAppMenuScoreFilterButton(kind) {
-  const current = globalMinScoreFilterValue(kind);
-  const values = scoreFilterCycleValues(kind);
-  // A saved threshold the library has since moved past is still listed, so the
-  // row can name it and the list can mark it.
-  if (current != null && !values.includes(current)) {
-    values.push(current);
-    values.sort((a, b) => a - b);
-  }
-  return buildCycleSubmenu(
-    scoreFilterOverrideLabel(kind),
-    [{ value: "", label: "Off" }].concat(
-      values.map((v) => ({ value: String(v), label: String(v) })),
-    ),
-    current == null ? "" : String(current),
-    (value) => setAppMenuScoreFilter(kind, value),
-  );
-}
-
-function setAppMenuScoreFilter(kind, value) {
-  const next = normalizeMinScoreFilterValue(value);
-  if (next === globalMinScoreFilterValue(kind)) {
-    if (next == null)
-      showStatusMessage(
-        kind === "model"
-          ? "Every Model has the same score."
-          : "Every Set with media has the same score.",
-      );
-    return false;
-  }
-  setOptionValue(kind === "model" ? "minModelScoreFilter" : "minSetScoreFilter", next);
-  bumpScoreFilterRevision();
-  invalidateDirMetricsCaches();
-  applyViewModesEverywhere(true);
-  showStatusMessage(
-    `${scoreFilterOverrideLabel(kind)}: ${next == null ? "Off" : next}`,
-  );
-  return true;
-}
-
 function buildAppMenuMediaFilterButton() {
   const current = normalizeMediaFilterMode(WS.view?.filterMode);
   const options = [
@@ -546,8 +506,6 @@ function buildAppMenuAppearanceSettingsSubmenu() {
 const APP_MENU_BASICS_ICON_KEYS = Object.freeze({
   Sort: "listSort",
   "Media filter": "mediaType",
-  "Set score is at least": "scoreFilter",
-  "Model score is at least": "scoreFilter",
   "Quick navigation": "quickNav",
   Hidden: "hidden",
   "Utility containers": "storage",
@@ -571,8 +529,6 @@ function buildAppMenuBasicsSubmenu() {
     [
       buildAppMenuSortButton(),
       buildAppMenuMediaFilterButton(),
-      buildAppMenuScoreFilterButton("set"),
-      buildAppMenuScoreFilterButton("model"),
       appMenuChoiceButton(
         "Quick navigation",
         () => handleExtrasKeybindAction("toggleQuickNavigation"),

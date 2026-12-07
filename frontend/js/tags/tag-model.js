@@ -203,7 +203,7 @@ function libraryShapeViewMemberPaths(name) {
   // memo is keyed by both (scores do not rebuild the tag model).
   const memoKey =
     tag === CERTIFIED_FRESH_NAME
-      ? `${tag}|${SCORE_FILTER_REVISION}|${hiddenContentVisibleInCurrentView() ? 1 : 0}`
+      ? `${tag}|${SCORE_REVISION}|${hiddenContentVisibleInCurrentView() ? 1 : 0}`
       : tag;
   const memo = model.libraryShapeMembers.get(memoKey);
   if (memo) return memo.slice();
@@ -282,7 +282,7 @@ function certifiedFreshModelPaths() {
 // Scores do not rebuild the tag model, so a score change that moves a Model in
 // or out of Certified fresh drops the Tag-derived caches (its card count and
 // grid are cached there). Only checked once the view has been asked for.
-var CERTIFIED_FRESH_LAST_PATHS = null; // `var`: read by resetWorkspace and bumpScoreFilterRevision, which can run before this line.
+var CERTIFIED_FRESH_LAST_PATHS = null; // `var`: read by resetWorkspace and bumpScoreRevision, which can run before this line.
 function refreshCertifiedFreshAfterScoreChange() {
   if (CERTIFIED_FRESH_LAST_PATHS == null || !WS.root) return;
   const next = certifiedFreshModelPaths().join("\n");
@@ -804,17 +804,6 @@ function renameTagEverywhere(oldName, newName) {
     }
     WS.meta.contentTags = nextContent;
   }
-  if (
-    WS.meta.scoreFilterOverrides instanceof Map &&
-    WS.meta.scoreFilterOverrides.has(`tag:${from}`)
-  ) {
-    WS.meta.scoreFilterOverrides.set(
-      `tag:${to}`,
-      WS.meta.scoreFilterOverrides.get(`tag:${from}`),
-    );
-    WS.meta.scoreFilterOverrides.delete(`tag:${from}`);
-    bumpScoreFilterRevision();
-  }
   const oldKey = tagThumbnailKeyForTag(from);
   const newKey = tagThumbnailKeyForTag(to);
   rekeyTagThumbnailState(oldKey, newKey);
@@ -865,13 +854,6 @@ function deleteTagEverywhere(name) {
       changed = true;
       if (!tags.size) WS.meta.contentTags.delete(key);
     }
-  }
-  if (
-    WS.meta.scoreFilterOverrides instanceof Map &&
-    WS.meta.scoreFilterOverrides.delete(`tag:${tag}`)
-  ) {
-    changed = true;
-    bumpScoreFilterRevision();
   }
   const key = tagThumbnailKeyForTag(tag);
   const isKey = (candidate) => candidate === key;
