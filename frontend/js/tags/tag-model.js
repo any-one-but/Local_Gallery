@@ -315,13 +315,32 @@ function exclusiveFileTagsClaimingRecord(rec) {
   return out;
 }
 
+// True when a folder holding file claims is this folder, inside it, or holds
+// it. Asked for every folder in the library on every render, so it looks the
+// answer up instead of comparing the path with every claim: with ~1,000
+// claims and ~35,000 folders that comparison ran 170 million times at open.
 function dirPathHasExclusiveFileClaims(dirPath) {
-  const claims = getTagModel().fileClaimsByFolder;
+  const model = getTagModel();
+  const claims = model.fileClaimsByFolder;
   if (!claims.size) return false;
   const path = normalizeDirPathValue(dirPath);
-  for (const key of claims.keys()) {
-    if (isSameOrDescendantPath(key, path) || isSameOrDescendantPath(path, key))
-      return true;
+  if (!path) return claims.has("");
+  if (!model.fileClaimFolderIndex) {
+    // Every claim folder, and every folder above one (the root aside).
+    const above = new Set();
+    for (const key of claims.keys()) {
+      let p = String(key || "");
+      while (p && !above.has(p)) {
+        above.add(p);
+        p = tagModelParentPath(p);
+      }
+    }
+    model.fileClaimFolderIndex = above;
+  }
+  // A claim at this folder, inside it, or above it.
+  if (model.fileClaimFolderIndex.has(path)) return true;
+  for (let p = tagModelParentPath(path); p; p = tagModelParentPath(p)) {
+    if (claims.has(p)) return true;
   }
   return false;
 }

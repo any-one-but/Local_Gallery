@@ -107,10 +107,28 @@ function metaThumbLookupKeysForRecord(rec) {
 function metaStoredThumbKeyMatchingIdentity(map, identity) {
   if (!identity || !map || !map.size) return "";
   if (map.has(identity)) return identity;
+  const key = storedThumbIdentityIndex(map).get(identity);
+  return key && map.has(key) ? key : "";
+}
+
+// identity -> the first stored key with that identity, for one map. Every card
+// a render draws asks, and the maps hold thousands of keys, so going through
+// them all per card cost seconds on a big root. The index lasts until the
+// current piece of work finishes (or the map's size changes): edits always
+// come from a later click or key, which gets a fresh one.
+const STORED_THUMB_IDENTITY_INDEX = new WeakMap();
+
+function storedThumbIdentityIndex(map) {
+  const cached = STORED_THUMB_IDENTITY_INDEX.get(map);
+  if (cached && cached.size === map.size) return cached.index;
+  const index = new Map();
   for (const key of map.keys()) {
-    if (altIdentityRelPath(key) === identity) return key;
+    const identity = altIdentityRelPath(key);
+    if (identity && !index.has(identity)) index.set(identity, key);
   }
-  return "";
+  STORED_THUMB_IDENTITY_INDEX.set(map, { size: map.size, index });
+  queueMicrotask(() => STORED_THUMB_IDENTITY_INDEX.delete(map));
+  return index;
 }
 
 // The display reader: nothing while Experimental -> Thumbnail edits is off.

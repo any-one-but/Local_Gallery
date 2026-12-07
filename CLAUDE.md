@@ -2902,6 +2902,59 @@ copy's have to be renamed or every thumbnail is made again.
 `document.getAnimations()` lists what is running. The battery's `SystemLoad`
 updates too slowly to attribute to a few seconds of work.
 
+### Opening a big library (2026-12)
+
+Jo's library is ~1,300 Models, ~34,000 Sets and ~195,000 files. Opening it
+took about a minute, and hiding or unhiding a folder reloaded all of it again,
+so folders were being hidden just to keep the app usable. The fixes so far
+(branch `fast-root`), measured on a copy shaped like that library (same folders,
+names, sizes and dates, same `.local-gallery` documents, empty files) in the
+Linux dev harness:
+
+| | before | after |
+|---|---|---|
+| open, to the root grid | 57 s | 12 s |
+| hide or unhide one folder | 49 s / 26 s | ~10 s |
+
+- **The library is read in one call** (`scan_tree`, `electron/library-scan.js`):
+  the main process reads the whole tree, many folders at once, and answers
+  once; `buildWorkspaceTreeFromListing` builds the same tree, order and records
+  the folder-by-folder walk built (that walk, ~35,000 `scan_dir` trips in a
+  row, is kept only as the fallback for a handle without `scanTree`).
+  Verified identical: every folder, record id and field, child order, count and
+  root card, against the old code on the same copy.
+- **`LgFile`** (`native.js`) holds a file's reading methods on its class, not as
+  two new closures per file.
+- **`dirPathHasExclusiveFileClaims`** looks the answer up in an index of the
+  claim folders and their ancestors (`fileClaimFolderIndex` on the tag model)
+  instead of comparing against every claim: it ran 170 million path
+  comparisons per open.
+- **`metaStoredThumbKeyMatchingIdentity`** uses an identity index per map
+  (`storedThumbIdentityIndex`), dropped at the end of the current task or when
+  the map's size changes; it went through every stored crop/frame key for every
+  card drawn.
+- **`findEquivalentRecordInDir`** stops at the first match instead of listing
+  the whole folder first (same walk and order).
+- **Warm-up after the first screen.** `primeTagDerivedCachesForDir` and
+  `primeDirectoryNavManifests` run 1.5 s after the open
+  (`scheduleWorkspaceCacheWarm`); anything needing them sooner fills them on
+  demand. `syncPinnedHotNavigationDirectories` is no longer called: nothing
+  reads `PINNED_HOT_NAV_DIR_PATHS`.
+- **Hide / Unhide / Check out rebuild from the last reading**
+  (`LAST_LIBRARY_LISTING`, `listingAfterHiddenChange`, `reuseLastReading`):
+  hiding drops the folder from the last `scan_tree` answer, unhiding reads only
+  that folder. A refresh or a fresh open always reads everything.
+- **Timings.** Every open records how long each part took
+  (`LIBRARY_OPEN_TIMINGS.last`: prepare, scan, savedData, aspectAndAlts,
+  counts, navigation, navigationSnapshot, render); the debug report has it
+  under "Last library open", and the debug log gets one `open` line.
+
+Still to do (the plan in the project): a saved catalog so the root shows before
+the library is read, then loading a folder's files only when it is opened, and
+then Hidden no longer meaning "not loaded". What remains of an open is about
+5 s of reading the disk and about 3 s drawing the root (Tag cards sample
+every record of their folders).
+
 ### Staying open (memory)
 
 Left running long enough the page used to grow without bound. Two fixes still

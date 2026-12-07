@@ -17,6 +17,7 @@ const { execFile } = require("child_process");
 
 const { devMode } = require("./dev");
 const libraryCleanup = require("./library-cleanup");
+const { scanTree } = require("./library-scan");
 const media = require("./media");
 const session = require("./session");
 const systemAuth = require("./system-auth");
@@ -396,6 +397,9 @@ const COMMANDS = {
     });
     return { dirs, files };
   },
+
+  // The whole library in one answer; see library-scan.js.
+  scan_tree: (args) => scanTree(args),
 
   path_kind: ({ path: p }) => {
     try {

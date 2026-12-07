@@ -1,7 +1,43 @@
 /* Building the workspace
    Building the tree from the library folder. */
 
+// How long each part of the last library open took, in milliseconds. Shown in
+// the debug report ("Last library open") so a slow open can be measured on the
+// real library, not guessed at.
+const LIBRARY_OPEN_TIMINGS = { last: null };
+
+function libraryOpenTimer() {
+  const startedAt = performance.now();
+  let mark = startedAt;
+  const parts = [];
+  return {
+    step(name) {
+      const now = performance.now();
+      parts.push([name, Math.round(now - mark)]);
+      mark = now;
+    },
+    finish(extra = null) {
+      const result = {
+        at: new Date().toISOString(),
+        totalMs: Math.round(performance.now() - startedAt),
+        parts: Object.fromEntries(parts),
+        ...(extra || {}),
+      };
+      LIBRARY_OPEN_TIMINGS.last = result;
+      try {
+        debugModeLog(
+          "open",
+          `Library opened in ${result.totalMs}ms`,
+          parts.map(([n, ms]) => `${n} ${ms}`).join(", "),
+        );
+      } catch {}
+      return result;
+    },
+  };
+}
+
 async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
+  const openTimer = libraryOpenTimer();
   const silent = !!(opts && (opts.silent || opts.noLoader || opts.skipLoader));
   // A rebuild of the *same* already-open root (refresh, add content, storage
   // toggle, processing, ...) should never dump the user back at the root's first
@@ -41,6 +77,7 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
     const ok = await metaEnsureFsHandles(rootHandle);
     const storedPaths = await preloadStoragePathsForRootHandle(rootHandle);
     await initVideoThumbCacheForWorkspace(rootHandle);
+    openTimer.step("prepare");
 
     if (!silent) {
       updateBlockingLoaderOverlay("Opening root folder...", "Scanning folders and media files...");
@@ -157,7 +194,24 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
       dirNode.loadState = "loaded";
       dirNode.subtreeLoadState = "loaded";
     };
-    await scanDir(rootHandle, "", WS.root);
+    if (rootHandle && typeof rootHandle.scanTree === "function") {
+      if (!silent) {
+        updateBlockingLoaderOverlay("Opening root folder...", "Reading the library...");
+        await waitForBusyOverlayPaint();
+      }
+      const skip = Array.from(storedPaths || [])
+        .map((p) => normalizeDirPathValue(p))
+        .filter(Boolean);
+      const listing =
+        (opts && opts.reuseLastReading
+          ? await listingAfterHiddenChange(rootHandle, skip)
+          : null) ||
+        (await rootHandle.scanTree({ skip, skipRootNames: [INTERNAL_MUSIC_DIR_NAME] }));
+      LAST_LIBRARY_LISTING = { rootPath: String(rootHandle._path || ""), listing };
+      buildWorkspaceTreeFromListing(rootHandle, listing, stats);
+    } else {
+      await scanDir(rootHandle, "", WS.root);
+    }
     if (trashDirAvailable && !WS.dirByPath.has(INTERNAL_TRASH_DIR_NAME)) {
       try {
         const trashHandle = await rootHandle.getDirectoryHandle(INTERNAL_TRASH_DIR_NAME);
@@ -172,6 +226,7 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
       } catch {}
     }
     updateScanProgress("", true);
+    openTimer.step("scan");
 
     applyMediaFilterFromOptions();
 
@@ -207,9 +262,11 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
       if (!silent) hideBlockingLoaderOverlay();
     }
     applyMediaFilterFromOptions();
+    openTimer.step("savedData");
 
     await finalizeAspectRatiosAndStorageForLoadedWorkspace();
     finalizeFolderAltsForWorkspace();
+    openTimer.step("aspectAndAlts");
 
     if (!silent) {
       showBlockingLoaderOverlay("Preparing folder view...", "Building folder statistics...");
@@ -220,6 +277,7 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
     } finally {
       if (!silent) hideBlockingLoaderOverlay();
     }
+    openTimer.step("counts");
 
     if (!silent) {
       updateBlockingLoaderOverlay("Preparing folder view...", "Preparing root navigation...");
@@ -257,7 +315,6 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
       computeDirectorySearchResults();
     }
     rebuildDirectoriesEntries();
-    primeTagDerivedCachesForDir(WS.root);
     if (preservedState) {
       const restoredIdx = restoreRefreshSelection(preservedState.entryKey);
       WS.nav.selectedIndex = findNearestSelectableIndex(restoredIdx, 1);
@@ -277,9 +334,8 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
     ) {
       syncPreviewToSelection({ force: true });
     }
-    primeDirectoryNavManifests(WS.root);
-    syncPinnedHotNavigationDirectories(WS.root);
     applySessionResumeView();
+    openTimer.step("navigation");
 
     if (!silent) {
       await prepareNavigationSnapshot(
@@ -295,15 +351,24 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
       updateBlockingLoaderOverlay("Rendering folder view...", "Populating files and preview panes...");
       await waitForBusyOverlayPaint();
     }
+    openTimer.step("navigationSnapshot");
     renderDirectoriesPane();
     renderPreviewPane(true);
     syncButtons();
+    openTimer.step("render");
     kickVideoThumbsForPreview();
     kickImageThumbsForPreview();
     scheduleWorkspaceNavigationWarm(WS.root, 1000);
     startVideoThumbWarm();
     syncMetaButtons();
     initDirHistory();
+    scheduleWorkspaceCacheWarm();
+    openTimer.step("finish");
+    openTimer.finish({
+      folders: WS.dirByPath.size,
+      files: WS.fileById.size,
+      silent,
+    });
   } finally {
     if (!silent) {
       releaseBusyOverlayHold({ hide: true });
@@ -314,4 +379,162 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
     // thumbnails start loading on startup without needing a navigation nudge.
     scheduleInitialThumbnailPrime();
   }
+}
+
+// Names sort the way Finder sorts them (numbers by value, case ignored). One
+// collator for the whole walk: localeCompare with options builds one per call.
+const WORKSPACE_NAME_COLLATOR = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: "base",
+});
+
+// Builds WS.root's tree and file records from scan_tree's single answer (see
+// electron/library-scan.js). Gives the same tree, in the same order, with the
+// same records, as the folder-by-folder walk in buildWorkspaceFromDirectoryHandle.
+function buildWorkspaceTreeFromListing(rootHandle, listing, stats) {
+  const dirs = (listing && listing.dirs) || {};
+  const skipped = (listing && listing.skipped) || [];
+  for (let i = 0; i < skipped.length; i++) noteHiddenFolderOnDisk(skipped[i]);
+  const rootAbs = String(rootHandle._path || "");
+  const byName = (a, b) => WORKSPACE_NAME_COLLATOR.compare(a, b);
+  const byFirst = (a, b) => WORKSPACE_NAME_COLLATOR.compare(a[0], b[0]);
+  const fill = (dirPath, dirNode) => {
+    const entry = dirs[dirPath];
+    if (!entry) return;
+    stats.folders++;
+    const childNames = (entry.d || []).slice().sort(byName);
+    for (let i = 0; i < childNames.length; i++) {
+      const name = childNames[i];
+      const relPath = dirPath ? `${dirPath}/${name}` : name;
+      const handle = new LgDirHandle(lgJoinPath(rootAbs, relPath), name);
+      const child = makeDirNode(name, dirNode);
+      child.path = normalizeDirPathValue(relPath);
+      child.fsHandle = handle;
+      child.loadState = "loaded";
+      child.subtreeLoadState = "loaded";
+      dirNode.childrenDirs.push(child);
+      WS.dirByPath.set(child.path, child);
+      DIR_HANDLE_CACHE.set(child.path, handle);
+      fill(relPath, child);
+    }
+    const files = (entry.f || []).slice().sort(byFirst);
+    stats.entries += childNames.length + files.length;
+    for (let i = 0; i < files.length; i++) {
+      const [name, size, mtimeMs] = files[i];
+      stats.allFiles++;
+      if (String(name || "")[0] === ".") continue;
+      if (!isImageName(name) && !isVideoName(name) && !isMarkdownName(name)) continue;
+      const relPath = normalizeWorkspaceRelPath(dirPath ? `${dirPath}/${name}` : name);
+      const file = lgFileFor(lgJoinPath(rootAbs, relPath), name, {
+        size,
+        mtime_ms: mtimeMs,
+      });
+      const desc = fileDescriptorFromFile(file, relPath);
+      if (!desc || WS.fileById.has(desc.id)) continue;
+      WS.fileById.set(desc.id, {
+        id: desc.id,
+        file,
+        name: desc.name,
+        relPath: desc.relPath,
+        dirPath: desc.dirPath,
+        ext: desc.ext,
+        type: desc.type,
+        size: desc.size,
+        lastModified: desc.lastModified,
+        url: null,
+        thumbUrl: null,
+        videoThumbUrl: null,
+        indices: null,
+        thumbMode: null,
+        videoThumbMode: null,
+        nativePath: getNativePathForFile(file),
+        aspectRatio: desc.aspectRatio,
+        aspectRatioBucket: desc.aspectRatioBucket || "",
+      });
+      dirNode.childrenFiles.push(desc.id);
+      stats.mediaFiles++;
+    }
+    dirNode.loadState = "loaded";
+    dirNode.subtreeLoadState = "loaded";
+  };
+  fill("", WS.root);
+}
+
+// Caches the first screen does not need (every Tag's folders, every folder's
+// lead picture) are filled after it has been drawn, not before: each walks the
+// whole library, and anything that needs one sooner fills it on demand.
+let WORKSPACE_CACHE_WARM_TIMER = 0;
+function scheduleWorkspaceCacheWarm() {
+  if (WORKSPACE_CACHE_WARM_TIMER) clearTimeout(WORKSPACE_CACHE_WARM_TIMER);
+  const root = WS.root;
+  WORKSPACE_CACHE_WARM_TIMER = setTimeout(() => {
+    WORKSPACE_CACHE_WARM_TIMER = 0;
+    if (!root || WS.root !== root) return;
+    try {
+      primeTagDerivedCachesForDir(root);
+    } catch {}
+    try {
+      primeDirectoryNavManifests(root);
+    } catch {}
+  }, 1500);
+}
+
+// The last reading of the library (scan_tree's answer), kept so hiding or
+// unhiding a folder does not read the whole library from disk again: hiding
+// drops the folder from it, unhiding reads just that folder. A refresh, or
+// opening the library, always reads everything.
+let LAST_LIBRARY_LISTING = null;
+
+async function listingAfterHiddenChange(rootHandle, skipPaths) {
+  const last = LAST_LIBRARY_LISTING;
+  if (!last || last.rootPath !== String(rootHandle._path || "")) return null;
+  const prev = last.listing;
+  const dirs = Object.assign(Object.create(null), prev.dirs);
+  const skip = new Set(skipPaths);
+  const wasSkipped = new Set(prev.skipped || []);
+  const parentOf = (p) => {
+    const i = p.lastIndexOf("/");
+    return i >= 0 ? p.slice(0, i) : "";
+  };
+  const nameOf = (p) => p.slice(p.lastIndexOf("/") + 1);
+  const isUnder = (p, top) => p === top || p.startsWith(top + "/");
+  const skipped = [];
+  // Newly hidden: drop the folder and everything in it.
+  for (const path of skip) {
+    if (wasSkipped.has(path)) {
+      // Still hidden; listed only while its parent is still read.
+      if (dirs[parentOf(path)]) skipped.push(path);
+      continue;
+    }
+    const parent = dirs[parentOf(path)];
+    if (!parent || !dirs[path]) continue; // inside another hidden folder, or gone
+    dirs[parentOf(path)] = { d: parent.d.filter((n) => n !== nameOf(path)), f: parent.f };
+    for (const key of Object.keys(dirs)) if (isUnder(key, path)) delete dirs[key];
+    skipped.push(path);
+  }
+  // Newly unhidden: read just that folder (minus anything hidden inside it).
+  for (const path of wasSkipped) {
+    if (skip.has(path)) continue;
+    const parentPath = parentOf(path);
+    const parent = dirs[parentPath];
+    if (!parent) continue; // its parent is hidden now
+    let sub;
+    try {
+      sub = await new LgDirHandle(lgJoinPath(rootHandle._path, path)).scanTree({
+        skip: skipPaths
+          .filter((p) => p !== path && isUnder(p, path))
+          .map((p) => p.slice(path.length + 1)),
+      });
+    } catch {
+      continue; // gone from disk
+    }
+    for (const key of Object.keys(sub.dirs)) {
+      dirs[key ? `${path}/${key}` : path] = sub.dirs[key];
+    }
+    for (const rel of sub.skipped || []) skipped.push(`${path}/${rel}`);
+    if (!parent.d.includes(nameOf(path))) {
+      dirs[parentPath] = { d: parent.d.concat([nameOf(path)]), f: parent.f };
+    }
+  }
+  return { dirs, skipped };
 }

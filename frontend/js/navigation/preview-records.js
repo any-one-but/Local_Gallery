@@ -249,16 +249,32 @@ function findEquivalentRecordInDir(dirNode, relPath) {
   const needle = normalizeWorkspaceRelPath(relPath);
   if (!needle) return null;
   const identity = altIdentityRelPath(needle);
-  const pool = sampleRecursivePreviewRecords([dirNode], 0, true);
+  // The same walk and order as sampleRecursivePreviewRecords([dirNode], 0),
+  // stopping at the first record with the same identity instead of listing
+  // the whole folder first (a pinned Model picture asked for every record in
+  // the Model, for every Model card drawn).
   let exact = null;
-  for (let i = 0; i < pool.length; i++) {
-    const rec = pool[i];
-    if (!rec || rec.isMissingPlaceholder) continue;
-    if (fileRecordIsInactiveAltSource(rec)) continue;
-    const recIdentity = altCanonicalThumbKeyForRecord(rec);
-    if (identity && recIdentity === identity) return rec;
-    if (!exact && normalizeWorkspaceRelPath(rec.relPath || "") === needle)
-      exact = rec;
+  const seenIds = new Set();
+  const queue = [dirNode];
+  for (let q = 0; q < queue.length; q++) {
+    const cur = queue[q];
+    if (!cur) continue;
+    const ids = getOrderedFileIdsForDir(cur, false);
+    for (let i = 0; i < ids.length; i++) {
+      const id = String(ids[i] || "");
+      if (!id || seenIds.has(id)) continue;
+      const rec = WS.fileById.get(id);
+      if (!rec) continue;
+      seenIds.add(id);
+      if (rec.isMissingPlaceholder) continue;
+      if (fileRecordIsInactiveAltSource(rec)) continue;
+      const recIdentity = altCanonicalThumbKeyForRecord(rec);
+      if (identity && recIdentity === identity) return rec;
+      if (!exact && normalizeWorkspaceRelPath(rec.relPath || "") === needle)
+        exact = rec;
+    }
+    const kids = getChildDirsForNode(cur);
+    for (let i = 0; i < kids.length; i++) queue.push(kids[i]);
   }
   return exact;
 }

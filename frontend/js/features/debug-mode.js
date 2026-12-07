@@ -292,6 +292,11 @@ function debugModeReport() {
   lines.push(debugModeSafe(() => JSON.stringify(WS.meta?.options || {}, null, 2), "{}"));
   lines.push("```");
   lines.push("");
+  lines.push("## Last library open (ms)");
+  lines.push("```json");
+  lines.push(debugModeSafe(() => JSON.stringify(LIBRARY_OPEN_TIMINGS.last, null, 2), "null"));
+  lines.push("```");
+  lines.push("");
   lines.push(`## Recent events (oldest first, ${DEBUG_MODE_LOG.length})`);
   lines.push("```");
   for (const e of DEBUG_MODE_LOG) {

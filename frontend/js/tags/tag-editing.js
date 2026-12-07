@@ -593,7 +593,8 @@ function folderPathHasOwnHiddenMark(path) {
 }
 
 // Hidden folders are left out of the scan, so a change to which folders are
-// hidden reloads the library. Undo's steps survive it: no folder moved.
+// hidden rebuilds the library, from the last reading of it: only a folder
+// being unhidden is read from disk. Undo's steps survive it: no folder moved.
 async function rebuildAfterHiddenChange() {
   await persistDirtyMetadataNow();
   const rebuild = () => rebuildWorkspaceAfterStorageStateChange();
@@ -612,7 +613,9 @@ async function rebuildAfterHiddenChange() {
 
 async function rebuildWorkspaceAfterStorageStateChange() {
   if (WS.meta.storageMode === "fs" && WS.meta.fsRootHandle) {
-    await buildWorkspaceFromDirectoryHandle(WS.meta.fsRootHandle);
+    await buildWorkspaceFromDirectoryHandle(WS.meta.fsRootHandle, {
+      reuseLastReading: true,
+    });
     return true;
   }
   showStatusMessage("Refresh the app (Tab menu, last row) to see the change.");

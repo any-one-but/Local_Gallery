@@ -72,19 +72,37 @@ async function lgMoveHandle(handle, a, b) {
 }
 
 // A file's contents, read only when asked for. `path` is how the library
-// finds a file's place on disk (getNativePathForFile).
+// finds a file's place on disk (getNativePathForFile). The reading methods
+// live on the class, not on each file: a library holds one of these for every
+// file it lists (~200,000), and two new functions apiece added up.
+class LgFile {
+  constructor(absPath, name, size, lastModified) {
+    this.name = name;
+    this.size = size;
+    this.lastModified = lastModified;
+    this.type = "";
+    this.path = absPath;
+  }
+  _readBytes() {
+    return lgInvoke("read_file_bytes", { path: this.path });
+  }
+  arrayBuffer() {
+    return this._readBytes().then((u8) =>
+      u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength),
+    );
+  }
+  text() {
+    return this._readBytes().then((u8) => new TextDecoder().decode(u8));
+  }
+}
+
 function lgFileFor(absPath, name, meta) {
-  const readBytes = () => lgInvoke("read_file_bytes", { path: absPath });
-  return {
+  return new LgFile(
+    absPath,
     name,
-    size: meta && typeof meta.size === "number" ? meta.size : 0,
-    lastModified: meta && typeof meta.mtime_ms === "number" ? meta.mtime_ms : 0,
-    type: "",
-    path: absPath,
-    arrayBuffer: () =>
-      readBytes().then((u8) => u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength)),
-    text: () => readBytes().then((u8) => new TextDecoder().decode(u8)),
-  };
+    meta && typeof meta.size === "number" ? meta.size : 0,
+    meta && typeof meta.mtime_ms === "number" ? meta.mtime_ms : 0,
+  );
 }
 
 // Collects what is written and saves it in one go on close (write_file_bytes
@@ -155,6 +173,14 @@ class LgDirHandle {
         }),
       ];
     }
+  }
+  // The whole tree below this folder in one call (see electron/library-scan.js).
+  scanTree(opts = null) {
+    return lgInvoke("scan_tree", {
+      path: this._path,
+      skip: (opts && opts.skip) || [],
+      skipRootNames: (opts && opts.skipRootNames) || [],
+    });
   }
   async *values() {
     for await (const [, handle] of this.entries()) yield handle;
