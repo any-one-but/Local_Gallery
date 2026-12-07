@@ -189,7 +189,7 @@ async function moveFolderPathsToTrash(paths) {
   const requested = collapseNestedFolderPaths(paths);
   if (requested.some((path) => metaHasStorage(path))) {
     showStatusMessage(
-      "Unstore Stored items before moving them to Trash.",
+      "Unhide hidden items before moving them to Trash.",
     );
     return false;
   }

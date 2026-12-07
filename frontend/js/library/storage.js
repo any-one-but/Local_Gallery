@@ -1,12 +1,15 @@
-/* Stored
-   Stored folders, their stub nodes and the one picture loaded for each.
+/* Hidden folders
+   Hidden folders, their stub nodes and the one picture loaded for each.
 
-   Stored is a state a folder is in, like Hidden, not a place it goes: the
-   folder keeps its place in the library, is left out of every scan, and is
-   listed in that place (as a stub) only while stored items are revealed
-   (showStoredFoldersEnabled). It cannot be opened until it is Unstored. */
+   Hidden is a state a folder is in, not a place it goes: the folder keeps its
+   place in the library, is left out of every scan, and is listed in that place
+   (as a stub carrying the Hidden mark) only while hidden items are revealed --
+   the ordinary Hidden filter (isDirOrAncestorHidden) does that, since
+   metaHasHidden answers yes for it. It cannot be opened until it is unhidden.
+   Its mark is STORAGE_TAG; the code still says "storage" and "stored" for it,
+   from when it was called Storage and sat in a container of its own. */
 
-const STORED_FOLDER_OPEN_MESSAGE = "Unstore this folder before opening it.";
+const STORED_FOLDER_OPEN_MESSAGE = "Unhide this folder before opening it.";
 
 function getStoredFolderPaths() {
   const out = [];
@@ -39,6 +42,20 @@ function getStoredFolderPaths() {
   return out;
 }
 
+// The hidden folders the last scan actually found on disk (and skipped). The
+// metadata keeps marks and Tags for folders long gone from the library, so
+// only these get a card.
+const HIDDEN_FOLDERS_ON_DISK = new Set();
+
+function hiddenFolderIsOnDisk(path) {
+  return HIDDEN_FOLDERS_ON_DISK.has(normalizeDirPathValue(path));
+}
+
+function noteHiddenFolderOnDisk(path) {
+  const p = normalizeDirPathValue(path);
+  if (p) HIDDEN_FOLDERS_ON_DISK.add(p);
+}
+
 // One stub per path for the workspace, so a stub listed in a grid is the same
 // object the next render lists (selection and focus hold on to it).
 const STORAGE_STUB_NODES = new Map();
@@ -53,11 +70,11 @@ function makeStorageStubDirNode(path) {
   return node;
 }
 
-// The Stored folders that sit directly in dirNode, as stubs, while stored
-// items are revealed; none otherwise. A Stored folder inside another Stored
-// folder is never listed: its parent cannot be opened.
+// The hidden folders that sit directly in dirNode, as stubs. The Hidden filter
+// drops them again unless hidden items are revealed. A hidden folder inside
+// another one is never listed: its parent cannot be opened.
 function storedStubChildDirsForNode(dirNode) {
-  if (!dirNode || !showStoredFoldersEnabled()) return [];
+  if (!dirNode) return [];
   if (isStorageStubDirNode(dirNode)) return [];
   const parentPath = normalizeDirPathValue(dirNode.path || "");
   if (isPathInsideInternalTrash(parentPath)) return [];
@@ -66,6 +83,7 @@ function storedStubChildDirsForNode(dirNode) {
   const out = [];
   for (const path of paths) {
     if (WS.dirByPath.has(path)) continue;
+    if (!HIDDEN_FOLDERS_ON_DISK.has(path)) continue;
     const node = makeStorageStubDirNode(path);
     if (!node) continue;
     // Point at the live parent, which a refresh replaces.
@@ -134,8 +152,11 @@ function resolveDirNodeForPathOrStorageStub(path) {
   return makeStorageStubDirNode(normalizedPath);
 }
 
+// Every hidden folder in the library that is really on disk: the Hidden
+// utility container's contents.
 function getAllStorageDirNodes() {
   return getStoredFolderPaths()
+    .filter((path) => HIDDEN_FOLDERS_ON_DISK.has(path))
     .map((path) => makeStorageStubDirNode(path))
     .filter((node) => node && dirCanAppearUnderCurrentContentFilters(node));
 }
@@ -161,10 +182,106 @@ function resetStorageStubThumbs() {
   STORAGE_STUB_THUMBS.clear();
   STORAGE_STUB_NODES.clear();
   STORED_PATHS_BY_PARENT = null;
+  HIDDEN_FOLDERS_ON_DISK.clear();
 }
 
-// Remembers the file a folder's card shows at the moment it is Stored, so its
-// Stored card shows that same file, with the same crop, without loading the
+/* Hidden used to leave a folder loaded and only filter it out, by its own mark
+   (HIDDEN_TAG). Such folders are loaded one last time, so the
+   file each card shows can be remembered; then own marks move to STORAGE_TAG,
+   the library is marked converted (hiddenFoldersVersion), and the workspace is
+   rebuilt without them. Runs after a workspace has loaded, once. */
+let LEGACY_HIDDEN_CONVERSION_RUNNING = false;
+
+function scheduleLegacyHiddenFolderConversion() {
+  if (LEGACY_HIDDEN_CONVERSION_RUNNING) return;
+  if (!WS.meta || WS.meta.hiddenFoldersVersion >= HIDDEN_FOLDERS_VERSION) return;
+  setTimeout(() => {
+    convertLegacyHiddenFolders().catch(() => {});
+  }, 0);
+}
+
+async function convertLegacyHiddenFolders() {
+  if (LEGACY_HIDDEN_CONVERSION_RUNNING || !WS.meta || !WS.root) return false;
+  if (WS.meta.hiddenFoldersVersion >= HIDDEN_FOLDERS_VERSION) return false;
+  if (WS.meta.storageMode !== "fs") return false;
+  LEGACY_HIDDEN_CONVERSION_RUNNING = true;
+  try {
+    // A copy of the Tags document as it was, written once, beside it.
+    if (!(await backupTagsDocBeforeHiddenMerge())) return false;
+    const marked = new Set();
+    for (const map of [WS.meta.dirTags, WS.meta.pendingTagsByPath]) {
+      if (!map || typeof map.entries !== "function") continue;
+      for (const [rawPath, rawTags] of map.entries()) {
+        const path = normalizeDirPathValue(rawPath);
+        if (!path || isPathInsideInternalTrash(path)) continue;
+        if (normalizeTagList(rawTags).includes(HIDDEN_TAG)) marked.add(path);
+      }
+    }
+    const loadedHidden = [];
+    for (const path of marked) if (WS.dirByPath.has(path)) loadedHidden.push(path);
+    // Pick each card's picture the way it was picked with hidden items
+    // revealed: a hidden folder's own folders are hidden along with it.
+    withHiddenItemsRevealed(() => {
+      for (const path of loadedHidden) rememberStoredFolderThumb(path);
+    });
+    for (const path of marked) {
+      const rest = metaGetTags(path).filter(
+        (t) => t !== STORAGE_TAG && t !== HIDDEN_TAG,
+      );
+      metaSetTagsForPath(path, [STORAGE_TAG].concat(rest));
+    }
+    WS.meta.hiddenFoldersVersion = HIDDEN_FOLDERS_VERSION;
+    metaMarkDirty(META_DOC_IDS.tags);
+    await persistDirtyMetadataNow();
+    if (marked.size) await rebuildWorkspaceAfterStorageStateChange();
+    return true;
+  } finally {
+    LEGACY_HIDDEN_CONVERSION_RUNNING = false;
+  }
+}
+
+async function backupTagsDocBeforeHiddenMerge() {
+  const sys = WS.meta && WS.meta.fsSysDirHandle;
+  if (!sys) return false;
+  try {
+    const fh = await sys.getFileHandle("tags.before-hidden-merge.log.json", {
+      create: true,
+    });
+    const existing = await fh.getFile();
+    if (existing && existing.size > 0) return true;
+    const writable = await fh.createWritable();
+    await writable.write(JSON.stringify(metaMakeTagsDocObject()));
+    await writable.close();
+    return true;
+  } catch (err) {
+    console.error("Could not back up the Tags document before merging Hidden.", err);
+    return false;
+  }
+}
+
+function withHiddenItemsRevealed(fn) {
+  const opt = WS.meta && WS.meta.options ? WS.meta.options : null;
+  const was = !!(opt && opt.showHiddenFolder);
+  const reset = () => {
+    invalidateHiddenVisibilityState();
+    clearPreviewThumbTargetCache();
+  };
+  if (opt && !was) {
+    opt.showHiddenFolder = true;
+    reset();
+  }
+  try {
+    fn();
+  } finally {
+    if (opt && !was) {
+      opt.showHiddenFolder = false;
+      reset();
+    }
+  }
+}
+
+// Remembers the file a folder's card shows at the moment it is hidden, so its
+// hidden card shows that same file, with the same crop, without loading the
 // folder. Called before the folder is dropped from the scan.
 function rememberStoredFolderThumb(path) {
   const p = normalizeDirPathValue(path);

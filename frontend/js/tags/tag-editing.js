@@ -1149,54 +1149,25 @@ function metaSetFavoriteBulk(paths, enable) {
   return true;
 }
 
+// Hiding a folder puts it away: it keeps its place, stops loading, and cannot
+// be opened until it is unhidden (library/storage.js).
 function metaToggleHidden(path) {
-  const p = String(path || "");
+  const p = normalizeDirPathValue(path);
   if (!p) return;
-  const tags = metaGetTags(p);
-  const has = tags.includes(HIDDEN_TAG);
-  const next = has
-    ? tags.filter((t) => t !== HIDDEN_TAG)
-    : [HIDDEN_TAG].concat(tags.filter((t) => t !== HIDDEN_TAG));
-  WS.meta.dirTags.set(p, normalizeTagList(next));
-  metaMarkDirty(META_DOC_IDS.tags);
-  invalidateHiddenVisibilityState();
-  syncHiddenUi();
-  rebuildDirectoriesEntries();
-  WS.nav.selectedIndex = findNearestSelectableIndex(WS.nav.selectedIndex, 1);
-  preserveActivePreviewTargetDuringDirectoriesRefresh();
-  renderDirectoriesPane(true);
-  renderPreviewPane(false, true);
-  syncButtons();
-  kickVideoThumbsForPreview();
-  kickImageThumbsForPreview();
+  return setStorageStateForFolderPaths([p], !folderPathHasOwnHiddenMark(p));
 }
 
 function metaSetHiddenBulk(paths, enable) {
   const list = Array.isArray(paths) ? paths : Array.from(paths || []);
   if (!list.length) return;
-  const target = !!enable;
-  for (let i = 0; i < list.length; i++) {
-    const p = String(list[i] || "");
-    if (!p) continue;
-    const tags = metaGetTags(p);
-    const has = tags.includes(HIDDEN_TAG);
-    if (target === has) continue;
-    const next = target
-      ? [HIDDEN_TAG].concat(tags.filter((t) => t !== HIDDEN_TAG))
-      : tags.filter((t) => t !== HIDDEN_TAG);
-    WS.meta.dirTags.set(p, normalizeTagList(next));
-  }
-  metaMarkDirty(META_DOC_IDS.tags);
-  invalidateHiddenVisibilityState();
-  syncHiddenUi();
-  rebuildDirectoriesEntries();
-  WS.nav.selectedIndex = findNearestSelectableIndex(WS.nav.selectedIndex, 1);
-  preserveActivePreviewTargetDuringDirectoriesRefresh();
-  renderDirectoriesPane(true);
-  renderPreviewPane(false, true);
-  syncButtons();
-  kickVideoThumbsForPreview();
-  kickImageThumbsForPreview();
+  return setStorageStateForFolderPaths(list, !!enable);
+}
+
+// The folder's own Hidden mark: the current one, or the one written before
+// Hidden and Storage became one (converted on load).
+function folderPathHasOwnHiddenMark(path) {
+  const tags = metaGetTags(normalizeDirPathValue(path));
+  return tags.includes(STORAGE_TAG) || tags.includes(HIDDEN_TAG);
 }
 
 async function rebuildWorkspaceAfterStorageStateChange() {
@@ -1209,7 +1180,7 @@ async function rebuildWorkspaceAfterStorageStateChange() {
       preserveView: true,
     });
   }
-  showStatusMessage("Refresh the app (Tab menu, last row) to see the Storage change.");
+  showStatusMessage("Refresh the app (Tab menu, last row) to see the change.");
   return false;
 }
 
@@ -1223,27 +1194,32 @@ async function setStorageStateForFolderPaths(paths, enable) {
   }
   if (enable && list.some((path) => isPathInsideInternalTrash(path))) {
     showStatusMessage(
-      "Items in Trash must be put back before they can be Stored.",
+      "Put items back from the Trash before hiding them.",
     );
     return false;
   }
+  // The library reloads next, under a busy screen; the menu that asked for
+  // this must not sit there rebuilt around the now-hidden selection.
+  try {
+    allowMenuClose();
+    closeActionMenus();
+  } catch {}
   let changedCount = 0;
   for (let i = 0; i < list.length; i++) {
     const path = normalizeDirPathValue(list[i]);
     if (!path) continue;
     const tags = metaGetTags(path);
-    const has = tags.includes(STORAGE_TAG);
+    const has = folderPathHasOwnHiddenMark(path);
     if (!!enable === has) continue;
-    const next = enable
-      ? [STORAGE_TAG].concat(tags.filter((t) => t !== STORAGE_TAG))
-      : tags.filter((t) => t !== STORAGE_TAG);
+    const rest = tags.filter((t) => t !== STORAGE_TAG && t !== HIDDEN_TAG);
+    const next = enable ? [STORAGE_TAG].concat(rest) : rest;
     if (enable) rememberStoredFolderThumb(path);
     else WS.meta.storedThumbByPath.delete(path);
     if (metaSetTagsForPath(path, next)) changedCount++;
   }
   if (!changedCount) {
     showStatusMessage(
-      enable ? "Already Stored." : "Not Stored.",
+      enable ? "Already hidden." : "Not hidden.",
     );
     return true;
   }
@@ -1258,7 +1234,7 @@ async function setStorageStateForFolderPaths(paths, enable) {
     kickImageThumbsForPreview();
   }
   showStatusMessage(
-    `${enable ? "Stored" : "Unstored"} ${changedCount} folder${changedCount === 1 ? "" : "s"}.`,
+    `${enable ? "Hid" : "Unhid"} ${changedCount} folder${changedCount === 1 ? "" : "s"}.`,
   );
   return true;
 }

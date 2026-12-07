@@ -333,7 +333,14 @@ function hiddenToggleNounForEntries(entries) {
   return "item";
 }
 
+// Hidden is for folders only (2026-12-06, Jo's call): a Tag is never hidden,
+// and neither is anything because of a Tag. The hidden Tag keys a library
+// already has are still read and written back untouched (so nothing is lost),
+// but nothing reads them as hidden and nothing can add one.
+const TAGS_CAN_BE_HIDDEN = false;
+
 function metaHasHiddenTagByKey(tagKey) {
+  if (!TAGS_CAN_BE_HIDDEN) return false;
   const key = String(tagKey || "");
   return !!(
     key &&
@@ -344,6 +351,7 @@ function metaHasHiddenTagByKey(tagKey) {
 }
 
 function metaSetHiddenTagByKey(tagKey, enable) {
+  if (!TAGS_CAN_BE_HIDDEN) return false;
   const key = String(tagKey || "");
   if (!key || !WS.meta || !WS.meta.hiddenTagKeys) return false;
   const next = !!enable;

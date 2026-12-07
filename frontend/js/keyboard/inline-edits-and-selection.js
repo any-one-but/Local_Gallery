@@ -323,6 +323,10 @@ function toggleHiddenSelection() {
       hideableEntries.map((entry) => hiddenTagKeyForEntry(entry)).filter(Boolean),
     ),
   );
+  if (!TAGS_CAN_BE_HIDDEN && tagSelection.entries.length) {
+    showStatusMessage("Only folders can be hidden.");
+    return false;
+  }
   if (tagKeys.length) {
     const noun = hiddenToggleNounForEntries(hideableEntries);
     const allHidden = tagKeys.every((key) => metaHasHiddenTagByKey(key));
@@ -339,13 +343,14 @@ function toggleHiddenSelection() {
     );
     return true;
   }
-  const { paths, usedBulk } = getFolderTargetPathsForSelectionActions();
+  // Hidden is for folders and Tags only; a file selection hides nothing.
+  const { paths, usedBulk } = getDirectorySelectionForKeybindAction();
   if (!paths.length) {
-    showStatusMessage("No items selected.");
+    showStatusMessage("Only folders can be hidden.");
     return false;
   }
   if (usedBulk) finalizeBulkSelectionAction();
-  const allHidden = paths.every((p) => metaHasHidden(p));
+  const allHidden = paths.every((p) => folderPathHasOwnHiddenMark(p));
   metaSetHiddenBulk(paths, !allHidden);
   return true;
 }

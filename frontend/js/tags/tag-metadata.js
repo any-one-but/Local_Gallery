@@ -199,6 +199,10 @@ function metaGetUserTags(path) {
   return tags.filter((t) => !isReservedFolderTag(t));
 }
 
+// Hidden, the way a folder is put away now: it keeps its place, is left out of
+// every scan and cannot be opened. STORAGE_TAG is its mark (the name is from
+// when this was called Storage); HIDDEN_TAG is the mark Hidden used before the
+// two became one, converted on load (convertLegacyHiddenFolders).
 function metaHasStorage(path) {
   const tags = metaGetTags(path);
   return tags.includes(STORAGE_TAG);
@@ -673,15 +677,8 @@ function hiddenTagKeyForEntry(entry) {
   return "";
 }
 
-// A folder is hidden when it carries the Hidden mark, or any of its Tags is
-// hidden -- directly or through a Tag that holds it.
+// A folder is hidden when it carries its own Hidden mark (Tags never hide).
 function metaHasHidden(path) {
   const normalizedPath = normalizeDirPathValue(path);
-  if (!normalizedPath) return metaHasLegacyHidden(normalizedPath);
-  if (metaHasLegacyHidden(normalizedPath)) return true;
-  const userTags = metaGetUserTags(normalizedPath);
-  for (let i = 0; i < userTags.length; i++) {
-    if (tagIsEffectivelyHidden(userTags[i])) return true;
-  }
-  return false;
+  return metaHasStorage(normalizedPath) || metaHasLegacyHidden(normalizedPath);
 }

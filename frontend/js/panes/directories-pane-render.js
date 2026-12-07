@@ -319,7 +319,7 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
             ? `tag:${tagRotateScope}:gallery:${String(entry.gallery || "")}`
           : `tag:${tagRotateScope}:name:${String(entry.tag || "")}`;
       let squareMediaHtml = isStoragePortalEntry
-        ? `<div class="dirSquareFallback systemPortalThumbFallback">${appIconHtml("storage")}</div>`
+        ? `<div class="dirSquareFallback systemPortalThumbFallback">${appIconHtml("hidden")}</div>`
         : `<div class="dirSquareFallback">${iconHtml}</div>`;
       if (tagThumbMode !== "none") {
         if (presetRec) {
@@ -567,11 +567,7 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
         const canRename = !!WS.meta.fsRootHandle && !isStorageGhost;
         const canResetOrder = !!entry.node?.preserveOrder && !isStorageGhost;
         const dirIconKey = iconKeyForDirNode(entry.node);
-        iconHtml = itemTypeIconHtml(
-          dirIconKey,
-          isHidden,
-          isStorageGhost ? "storage" : "",
-        );
+        iconHtml = itemTypeIconHtml(dirIconKey, isHidden);
         name = prefixDisplayLabelWithPosition(
           dirUiLabel(entry.node),
           navDisplayPositions.dirPositions.get(String(p || "")),

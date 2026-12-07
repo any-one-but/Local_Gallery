@@ -428,7 +428,11 @@ function tagMemberDirNodes(name) {
   const out = [];
   for (const path of tagMemberPaths(tag)) {
     if (!tagModelFolderExists(path)) continue;
-    const node = WS.dirByPath.get(path);
+    // A hidden folder is listed as its card; the Hidden filter drops it
+    // unless hidden items are revealed.
+    const node =
+      WS.dirByPath.get(path) ||
+      (hiddenFolderIsOnDisk(path) ? makeStorageStubDirNode(path) : null);
     if (node) out.push(node);
   }
   const sorted = sortDirCollectionForDisplay(out, `tag-members:${tag}`);

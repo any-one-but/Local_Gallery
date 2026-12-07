@@ -51,6 +51,7 @@ const WS = {
     tagMediaFilterByKey: new Map(),
     folderMediaFilterByPath: new Map(),
     storedThumbByPath: new Map(),
+    hiddenFoldersVersion: 0,
     dirThumbPresets: new Map(),
     pendingDirThumbPresets: new Map(),
     dirAppearancePresetIds: new Map(),
@@ -361,6 +362,7 @@ function resetWorkspace() {
   WS.meta.tagMediaFilterByKey.clear();
   WS.meta.folderMediaFilterByPath.clear();
   WS.meta.storedThumbByPath.clear();
+  WS.meta.hiddenFoldersVersion = 0;
   WS.meta.dirThumbPresets.clear();
   WS.meta.pendingDirThumbPresets.clear();
   if (WS.meta.thumbFileIdentity instanceof Map) WS.meta.thumbFileIdentity.clear();

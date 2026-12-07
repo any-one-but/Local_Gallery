@@ -258,13 +258,8 @@ function collectStorageTaggedFolderPathsFromTagsLog(log) {
     const normalizedPath = normalizeDirPathValue(rawPath);
     const item = folders[rawPath];
     const tags = item && Array.isArray(item.tags) ? normalizeTagList(item.tags) : [];
-    if (
-      !normalizedPath ||
-      isPathInsideInternalTrash(normalizedPath) ||
-      !tags.includes(STORAGE_TAG)
-    ) {
-      continue;
-    }
+    if (!normalizedPath || isPathInsideInternalTrash(normalizedPath)) continue;
+    if (!tags.includes(STORAGE_TAG)) continue;
     out.add(normalizedPath);
   }
   return out;

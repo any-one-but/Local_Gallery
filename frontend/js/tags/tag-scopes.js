@@ -43,6 +43,7 @@ function getVisibleChildDirsForTagEvaluation(dirNode) {
 
 function dirHasVisibleRecordForTagEntry(dirNode, entry) {
   if (!dirNode || !entry || entry.kind !== "tag") return false;
+  if (isStorageStubDirNode(dirNode)) return true;
   const dirPath = String(dirNode.path || "");
   const entryKey = tagEntryDerivedCacheKey(entry);
   const folderMediaFilterKey = nearestFolderMediaFilterForPath(dirPath).join(",");
@@ -291,6 +292,8 @@ function getUnfilteredMembershipDirsForTagEntry(entry) {
 
 function dirHasUnfilteredIndexedMedia(dirNode, visited = null) {
   if (!dirNode) return false;
+  // A hidden folder is not loaded; it counts as holding something.
+  if (isStorageStubDirNode(dirNode)) return true;
   const path = String(dirNode.path || "");
   const seen = visited instanceof Set ? visited : new Set();
   if (path && seen.has(path)) return false;
@@ -669,6 +672,8 @@ function tagModelFolderExists(path) {
   if (!p || isPathInsideInternalTrash(p)) return false;
   const node = WS.dirByPath ? WS.dirByPath.get(p) : null;
   if (node) return !node.isMissingPlaceholder && !dirNodeIsHiddenAlt(node);
+  // A hidden folder the last scan found on disk (and left unloaded).
+  if (hiddenFolderIsOnDisk(p)) return true;
   return !!(
     WS.catalog &&
     WS.catalog.enabled &&

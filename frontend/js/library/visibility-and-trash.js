@@ -40,13 +40,6 @@ function showHiddenFolderEnabled() {
   return !!(opt && opt.showHiddenFolder);
 }
 
-// Stored folders sit where they always sit, but are only listed while this is
-// on (the Stored switch in Basics, the toggleShowStoredFolders key).
-function showStoredFoldersEnabled() {
-  const opt = WS.meta && WS.meta.options ? WS.meta.options : null;
-  return !!(opt && opt.showStoredFolders);
-}
-
 // The utility containers -- Trash, Storage, All tags, All Models, All Sets and
 // the rest -- are shown and hidden together, by the one Utility containers
 // switch (Basics). Each keeps its own accessor so callers say which one they
@@ -62,8 +55,11 @@ function showTrashFolderEnabled() {
   return showUtilityContainersEnabled();
 }
 
+// The Hidden utility container (special "storage"): every hidden folder in the
+// library, in one place. Shown only while utility containers and hidden items
+// are both revealed.
 function showStorageFolderEnabled() {
-  return showUtilityContainersEnabled();
+  return showUtilityContainersEnabled() && showHiddenFolderEnabled();
 }
 
 const ASPECT_RATIO_STORAGE_OPTION_BY_BUCKET = Object.freeze({
@@ -373,11 +369,17 @@ function navigateToTopLevelRootAfterSystemPortalDisappears() {
   return true;
 }
 
-// Stored folders keep their place and cannot be opened, so turning them out of
-// view only ever needs to leave a view opened on one (which nothing allows
-// today); the selection settles on a neighbour like any other vanished card.
+// Leaves the Hidden container when it stops being shown (and a view opened on
+// a hidden folder, which nothing allows). A hidden card that was merely
+// selected vanishes like any other, and the selection settles on a neighbour.
 function navigateOutOfStorageIfHidden() {
-  if (showStoredFoldersEnabled()) return false;
-  if (!isStorageStubDirNode(WS.nav.dirNode)) return false;
+  if (showStorageFolderEnabled()) return false;
+  const viewingStoragePortal =
+    isViewingTagFolder() && WS.view.tagFolderActiveMode === "storage";
+  const navStorage = isStorageStubDirNode(WS.nav.dirNode);
+  const previewTarget = getPreviewTargetDir();
+  const previewStorage =
+    String(previewTarget?._tagPreviewMode || "") === "storage";
+  if (!viewingStoragePortal && !navStorage && !previewStorage) return false;
   return navigateToTopLevelRootAfterSystemPortalDisappears();
 }

@@ -76,7 +76,10 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
       const fileEntries = [];
       for await (const [name, handle] of dirHandle.entries()) {
         const relPath = dirPath ? `${dirPath}/${name}` : name;
-        if (pathIsWithinStoredFolder(relPath, storedPaths)) continue;
+        if (pathIsWithinStoredFolder(relPath, storedPaths)) {
+          if (handle.kind === "directory") noteHiddenFolderOnDisk(relPath);
+          continue;
+        }
         stats.entries++;
         if (handle.kind === "directory") {
           if (name === ".local-gallery") continue; // in-library metadata/cache dir
@@ -301,6 +304,7 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
     syncMetaButtons();
     initDirHistory();
     settingsWorkspaceDidLoad();
+    if (!IS_SETTINGS_WINDOW) scheduleLegacyHiddenFolderConversion();
   } finally {
     if (!silent) {
       releaseBusyOverlayHold({ hide: true });
@@ -351,7 +355,14 @@ async function buildWorkspaceFromFileList(fileList, opts = null) {
     const relPath =
       relParts.length > 1 ? relParts.slice(1).join("/") : relParts[0];
     if (!relPath) continue;
-    if (pathIsWithinStoredFolder(relPath, storedPaths)) continue;
+    if (pathIsWithinStoredFolder(relPath, storedPaths)) {
+      for (const hiddenPath of storedPaths) {
+        const prefix = normalizeDirPathValue(hiddenPath);
+        if (prefix && relPath.startsWith(prefix + "/"))
+          noteHiddenFolderOnDisk(prefix);
+      }
+      continue;
+    }
 
     const parts = relPath.split("/").filter(Boolean);
     if (!parts.length) continue;

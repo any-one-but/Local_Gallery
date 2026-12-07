@@ -437,14 +437,14 @@ async function outsideEditsRunRequestOp(op, ctx) {
     return ok(`Moved ${paths.length} folder${paths.length === 1 ? "" : "s"} to the Trash.`);
   }
   if (kind === "storage") {
-    if (!paths.length) return fail("No folders for Storage.");
+    if (!paths.length) return fail("No folders to hide or unhide.");
     await outsideEditsEnsureFresh(ctx, paths);
     const gone = paths.filter((p) => !outsideEditsNodeExists(p));
     if (gone.length) return fail(`Not in the library: ${gone.join(", ")}.`);
     if (!(await setStorageStateForFolderPaths(paths, !!op.on)))
-      return fail("Storage could not be changed.");
+      return fail("Hidden could not be changed.");
     return ok(
-      `${op.on ? "Sent" : "Took"} ${paths.length} folder${paths.length === 1 ? "" : "s"} ${op.on ? "to" : "out of"} Storage.`,
+      `${op.on ? "Hid" : "Unhid"} ${paths.length} folder${paths.length === 1 ? "" : "s"}.`,
     );
   }
   if (kind === "collages") {

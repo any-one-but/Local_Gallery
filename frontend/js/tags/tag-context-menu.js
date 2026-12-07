@@ -18,7 +18,10 @@ function openTagContextMenu(context) {
     context.special === "favorites" ||
     (!context.special && (!!tag || isAlbumEntry || isGalleryEntry));
   const canTagAlbum = isAlbumEntry;
-  const canHide = !context.special && (!!tag || isAlbumEntry || isGalleryEntry);
+  const canHide =
+    TAGS_CAN_BE_HIDDEN &&
+    !context.special &&
+    (!!tag || isAlbumEntry || isGalleryEntry);
   const canCreateInverse = !!tag && !context.special && !isAlbumEntry;
   const currentAlbumContext = currentTagMenuAlbumRemovalContext();
   const canRemoveFromAlbum =

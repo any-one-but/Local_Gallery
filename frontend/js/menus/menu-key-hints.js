@@ -12,7 +12,6 @@ const APP_MENU_ROW_KEY_ACTIONS = Object.freeze({
     "Media filter": "cycleFilter",
     "Quick navigation": "toggleQuickNavigation",
     Hidden: "toggleShowHiddenFolder",
-    Stored: "toggleShowStoredFolders",
     "Utility containers": "toggleUtilityContainers",
     Untagged: "toggleUntaggedContainer",
     Slideshow: "slideshow",

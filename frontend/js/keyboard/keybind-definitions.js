@@ -516,12 +516,6 @@ const KEYBIND_ACTIONS = [
     section: "visibility",
   },
   {
-    id: "toggleShowStoredFolders",
-    label: "Reveal stored items",
-    hint: "Toggle showing Stored folders in place, where they sit in the library.",
-    section: "visibility",
-  },
-  {
     id: "toggleUtilityContainers",
     label: "Utility containers",
     hint: "Show or hide the utility containers in the root all at once: Trash, All tags, All Models, All Sets and Certified fresh. Untagged has its own key.",
@@ -934,7 +928,6 @@ const KEYBIND_DEFAULT_BINDINGS = Object.freeze({
   panic: "g",
   cycleFolderSort: "t",
   toggleShowHiddenFolder: "h",
-  toggleShowStoredFolders: "j",
   toggleUtilityContainers: "u",
   toggleUntaggedContainer: "",
   toggleQuickNavigation: "",

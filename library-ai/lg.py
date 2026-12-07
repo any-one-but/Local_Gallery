@@ -64,7 +64,7 @@ INTERNAL_TAGS = {
 }
 MEDIA_TYPES = ("images", "videos", "text")
 ALT_SEP = " -- "
-FLAGS = ("exclusive", "use-anywhere", "hidden")
+FLAGS = ("exclusive", "use-anywhere")
 # Switches an older app had; every Tag now does what they did (see lockers).
 RETIRED_FLAGS = ("model-only", "root-only")
 
@@ -946,27 +946,27 @@ def wait_for_app_load(lib, sha, timeout, expect=None):
 #   {"op": "set-tags",  "path": "Model/Set", "tags": ["a", "b"]}
 #   {"op": "nest",      "tag": "child", "parent": "parent"}      (":tag-storage" for Tag storage)
 #   {"op": "unnest",    "tag": "child", "parent": "parent"}
-#   {"op": "flag",      "tag": "x", "flag": "exclusive|use-anywhere|hidden", "on": true}
+#   {"op": "flag",      "tag": "x", "flag": "exclusive|use-anywhere", "on": true}
 #   {"op": "hide-media","tag": "x", "types": ["videos"]}         ([] shows everything again)
 #   {"op": "contents",  "source": "Model" | "tag:name" | ":root", "tag": "x", "on": true}
 #   {"op": "favorite",  "paths": [...], "on": true}
-#   {"op": "hide",      "paths": [...], "on": true}
+#   {"op": "hide",      "paths": [...], "on": true}              (done by the app)
 #   {"op": "moved",     "from": "Old/Path", "to": "New/Path"}    (already moved on disk)
 #   {"op": "move",      "from": "Old/Path", "to": "New/Path"}    (lg.py moves it)
 #   {"op": "rename-tag","from": "old", "to": "new"}              (finished by the app)
 #   {"op": "delete-tag","tag": "x"}                              (finished by the app)
 #   {"op": "trash",     "paths": [...]}                          (done by the app)
-#   {"op": "storage",   "paths": [...], "on": true}              (done by the app)
+#   {"op": "storage",   "paths": [...], "on": true}              (old name for hide)
 
-APP_OPS = ("rename-tag", "delete-tag", "trash", "storage")
+APP_OPS = ("rename-tag", "delete-tag", "trash", "storage", "hide")
 # Changes that can simply be made again when the app wrote over them.
 REAPPLIABLE_OPS = (
     "add", "remove", "set-tags", "nest", "unnest", "flag", "hide-media",
-    "contents", "favorite", "hide",
+    "contents", "favorite",
 )
 ALL_OPS = (
     "add", "remove", "set-tags", "nest", "unnest", "flag", "hide-media",
-    "contents", "favorite", "hide", "moved", "move",
+    "contents", "favorite", "moved", "move",
 ) + APP_OPS
 
 
@@ -1162,6 +1162,8 @@ class Run:
     def op_flag(self, op):
         tag = self.tag_name(op.get("tag"), may_be_new=False)
         flag = str(op.get("flag") or "").strip().lower()
+        if flag == "hidden":
+            raise Refused("Tags can't be hidden any more; only folders can (`hide PATH`).")
         if flag in RETIRED_FLAGS:
             raise Refused(
                 f"'{flag}' is gone: every Tag is now held to the place its content is in "
@@ -1354,21 +1356,25 @@ class Run:
         paths = self.folders(op)
         for p in paths:
             if STORAGE in self.doc.tags_of(p):
-                raise Refused(f"'{p}' is in Storage. Take it out of Storage first.")
+                raise Refused(f"'{p}' is Hidden. Unhide it first.")
         if paths:
             self.app_ops.append({"kind": "trash", "paths": paths})
             self.changes.append(f"Asked the app to move {plural(len(paths), 'folder')} to its Trash (reversible there with Put Back).")
 
+    # Hidden: the folder keeps its place but the app stops loading it, so the
+    # app does it (it rebuilds the library). Its mark is STORAGE; HIDDEN is the
+    # mark from before Hidden and Storage became one, which the app converts.
     def op_storage(self, op):
         on = bool(op.get("on", True))
         paths = self.folders(op)
+        marked = lambda p: STORAGE in self.doc.tags_of(p) or HIDDEN in self.doc.tags_of(p)
         if on:
-            paths = [p for p in paths if STORAGE not in self.doc.tags_of(p)]
+            paths = [p for p in paths if not marked(p)]
         else:
-            paths = [p for p in paths if STORAGE in self.doc.tags_of(p)]
+            paths = [p for p in paths if marked(p)]
         if paths:
             self.app_ops.append({"kind": "storage", "paths": paths, "on": on})
-            self.changes.append(f"Asked the app to {'send' if on else 'take'} {plural(len(paths), 'folder')} {'to' if on else 'out of'} Storage.")
+            self.changes.append(f"Asked the app to {'hide' if on else 'unhide'} {plural(len(paths), 'folder')}.")
 
     def apply(self, op):
         kind = str(op.get("op") or "").strip().lower()
@@ -1382,7 +1388,7 @@ class Run:
             "hide-media": self.op_hide_media,
             "contents": self.op_contents,
             "favorite": lambda o: self.op_marker(o, FAVORITE, "as Favorites"),
-            "hide": lambda o: self.op_marker(o, HIDDEN, "Hidden"),
+            "hide": self.op_storage,
             "moved": lambda o: self.op_moved(o, False),
             "move": lambda o: self.op_moved(o, True),
             "rename-tag": self.op_rename_tag,
@@ -1647,8 +1653,7 @@ def folder_record(lib, doc, path, scores=None, counts=False):
         "tags": [t for t in tags if t not in MARKERS],
         "tagsFromContentsRules": sorted(set(rules) - set(tags)),
         "favorite": FAVORITE in tags,
-        "hidden": HIDDEN in tags,
-        "storage": STORAGE in tags,
+        "hidden": HIDDEN in tags or STORAGE in tags,
         "onDisk": lib.exists(path),
     }
     if lib.alt_labels(path):
@@ -1842,7 +1847,7 @@ def cmd_show(lib, args):
         print(f"  tags: {', '.join(r['tags']) or '(none)'}")
         if r["tagsFromContentsRules"]:
             print(f"  also in (contents rule on its Model): {', '.join(r['tagsFromContentsRules'])}")
-        marks = [k for k in ("favorite", "hidden", "storage") if r[k]]
+        marks = [k for k in ("favorite", "hidden") if r[k]]
         if marks:
             print(f"  {', '.join(marks)}")
         print(f"  score: {r.get('score', 0) or 0}")
@@ -2039,7 +2044,7 @@ def describe_app_op(o):
     if k == "collages":
         return f"make collages for {plural(len(o.get('sets') or []), 'Set')} of '{o.get('model')}'" if o.get("sets") else f"make collages for every Set of '{o.get('model')}'"
     if k == "storage":
-        return f"{'send' if o.get('on') else 'take'} {plural(len(o.get('paths') or []), 'folder')} {'to' if o.get('on') else 'out of'} Storage"
+        return f"{'hide' if o.get('on') else 'unhide'} {plural(len(o.get('paths') or []), 'folder')}"
     return str(k)
 
 
@@ -3354,7 +3359,7 @@ def build_parser():
     s.add_argument("paths", nargs="*")
     s.add_argument("--paths-from", metavar="FILE")
     s.add_argument("--off", action="store_true")
-    s = add("hide", "mark folders Hidden (or --off)")
+    s = add("hide", "hide folders (or --off to unhide; the app does it)")
     s.add_argument("paths", nargs="*")
     s.add_argument("--paths-from", metavar="FILE")
     s.add_argument("--off", action="store_true")
@@ -3372,7 +3377,7 @@ def build_parser():
     s = add("trash", "move folders to the app's Trash (the app does it; Put Back reverses it)")
     s.add_argument("paths", nargs="*")
     s.add_argument("--paths-from", metavar="FILE")
-    s = add("storage", "send folders to Storage (or --off to take them out; the app does it)")
+    s = add("storage", "old name for hide")
     s.add_argument("paths", nargs="*")
     s.add_argument("--paths-from", metavar="FILE")
     s.add_argument("--off", action="store_true")

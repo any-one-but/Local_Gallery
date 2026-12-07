@@ -54,7 +54,7 @@ Model or Set, and every `.md` file in a Set as one of its files.
    For anything bigger than a handful of folders, build a plan file, run
    `apply plan.json --dry-run`, read what it says, then run it for real.
 4. **Ask the user before anything that removes or hides**: `delete-tag`,
-   `trash`, `storage`, `hide`, `flag ... hidden`, `remove` across many
+   `trash`, `hide`, `remove` across many
    folders, `rename-tag`, or `undo --force`. Adding folders to Tags, making
    new Tags, making contact sheets and writing set guide entries are fine
    whenever the job calls for them.
@@ -161,8 +161,6 @@ opens like a folder. Everything about Tags:
   (a library-wide category); per-Model categories never need it. A new Tag
   meant for several Models needs it before its first Sets go in: put the
   `flag` op ahead of the `add` ops in the plan.
-- **Hidden** (`flag TAG hidden`): the Tag and its content are hidden unless the
-  user reveals hidden items. Hidden passes down to Tags inside it.
 - **Hide media types** (`hide-media TAG videos`): inside this Tag those files
   are not shown (types: `images`, `videos`, `text`; `none` shows all again).
   Useful for "videos only" or "images only" views of Sets.
@@ -177,9 +175,10 @@ opens like a folder. Everything about Tags:
 Marks on folders that are not Tags but are kept in the same place:
 
 - **Favorite** (`favorite PATH`) -- shows in Favorites.
-- **Hidden** (`hide PATH`) -- the folder is hidden unless revealed.
-- **Storage** (`storage PATH`) -- the folder is packed away: the app does not
-  load it at all, only shows a card. Done by the app (it rebuilds the library).
+- **Hidden** (`hide PATH`, `--off` to unhide) -- the folder keeps its place,
+  but the app does not load it and it cannot be opened; it shows only while
+  hidden items are revealed, as a card with its picture. Only folders can be
+  hidden, never Tags. Done by the app (it rebuilds the library).
 - **Trash** (`trash PATH`) -- moved into the app's Trash, from which the user
   can put it back. Done by the app.
 
@@ -534,7 +533,7 @@ NEW` (or a plan of `moved` changes) *right away*, before anything else.
 `lg.py` change (run it again to go further back). It refuses if the app or
 the user changed Tags since, because undoing would throw that away too; then
 reverse the mistake with the opposite command instead (`remove` for `add`...).
-Requests the app carried out (renames, deletes, Trash, Storage) and folder
+Requests the app carried out (renames, deletes, Trash, Hidden) and folder
 moves are not undone by `undo`; reverse those with the opposite command. A set
 guide's previous versions are in `ai/models/<Model>/history/` (gzip); ask the
 user before putting one back.
@@ -591,7 +590,7 @@ lg nest "xx beach" "xx albums"                  # Tag inside Tag
 lg unnest "xx beach" "xx albums"
 lg nest "some source" :tag-storage
 lg flag "xx beach" exclusive                    # --off to clear; flags: exclusive,
-lg flag "xx beach" use-anywhere                 #   use-anywhere, hidden
+lg flag "xx beach" use-anywhere                 #   use-anywhere
 lg hide-media "xx videos" images text           # 'none' shows everything again
 lg favorite "Model/Set A"                       # --off to unmark
 lg hide "Model/Set A"                           # --off to unhide   (ask first)
@@ -600,7 +599,6 @@ lg moved "Model/Old name" "Model/New name"      # it was already moved; follow i
 lg rename-tag "old" "new"                       # (ask first; the app finishes it)
 lg delete-tag "old"                             # no folder is touched (ask first)
 lg trash "Model/Set A"                          # into the app's Trash (ask first)
-lg storage "Model/Set A"                        # --off to take out (ask first)
 lg undo                                         # put back the tags file from before the last change
 ```
 
@@ -640,7 +638,7 @@ lg apply plan.json
 Every change in the plan has the same fields as its command: `add` / `remove`
 (`tag`, `paths`), `set-tags` (`path`, `tags`), `nest` / `unnest` (`tag`,
 `parent`), `flag` (`tag`, `flag`, `on`), `hide-media` (`tag`, `types`),
-`favorite` / `hide` / `storage` (`paths`, `on`), `trash` (`paths`), `move` /
+`favorite` / `hide` (`paths`, `on`), `trash` (`paths`), `move` /
 `moved` (`from`, `to`), `rename-tag` (`from`, `to`), `delete-tag` (`tag`).
 Changes run in order, so a `flag` after the `add` that creates a Tag works. A
 rename or delete of a Tag cannot share a plan with other changes to that Tag;
@@ -657,7 +655,7 @@ do it in a separate run, last.
   opens. Either way the change is already saved the moment `lg.py` says
   `Done.`
 - Some things only the app can finish: renaming and deleting Tags, Trash,
-  Storage, and carrying a moved folder's other data. `lg.py` queues these in
+  Hidden, and carrying a moved folder's other data. `lg.py` queues these in
   `.local-gallery/ai/requests/`; the open app does them within seconds and
   writes the answer to `ai/results/` (`lg requests` shows both). If the app is
   closed they wait, and run when it opens. While one is waiting, `lg.py`
@@ -692,7 +690,7 @@ You never need these, since `lg.py` reads them for you, but so you know:
 
 | File | What it is |
 |---|---|
-| `tags.log.json` | Tags, Favorites, Hidden, Storage marks, Tag settings. Written only through `lg.py`. |
+| `tags.log.json` | Tags, Favorites, Hidden marks, Tag settings. Written only through `lg.py`. |
 | `scores.log.json`, `score-history.log.json` | The user's scores for folders, and their history. Never change these. |
 | `custom-thumbnails.log.json` | Picked thumbnails, crops, video frames. |
 | `appearance-*.log.json`, `preferences.*.log.json`, `keyboard-configuration.log.json` | The user's settings. |

@@ -894,7 +894,7 @@ const NOTIFICATION_SOURCE_SPECS = Object.freeze([
   Object.freeze({ section: "Library & workspace", id: "storage", label: "Storage portal messages", hint: "Storage portal and storage-management messages that are not just the visibility toggle.", optionKey: "notifyStorage" }),
 
   Object.freeze({ section: "Panes & surfaces", id: "pane-toggles", label: "Pane / surface toggles", hint: "Title pane, settings pane, and preview background toggle messages.", optionKey: "notifyPaneToggles" }),
-  Object.freeze({ section: "Hidden & utility folders", id: "visibility-toggles", label: "Hidden / Trash / Storage / Untagged toggles", hint: "Notifications that announce utility folders being shown, hidden, revealed, or blank-row adjusted.", optionKey: "notifyVisibilityToggles" }),
+  Object.freeze({ section: "Hidden & utility folders", id: "visibility-toggles", label: "Hidden / Trash / Untagged toggles", hint: "Notifications that announce utility folders being shown, hidden, revealed, or blank-row adjusted.", optionKey: "notifyVisibilityToggles" }),
   Object.freeze({ section: "Hidden & utility folders", id: "quick-navigation", label: "Quick navigation toggle", hint: "Quick navigation on/off messages.", optionKey: "notifyQuickNavigation" }),
 
   Object.freeze({ section: "Cycling actions", id: "cycle-filter", label: "Media filter cycle", hint: "The action that cycles the root-wide media filter: All / Images / Videos / Text.", optionKey: "notifyCycleFilter" }),
@@ -992,7 +992,6 @@ function defaultOptions() {
     thumbnailSize: "medium",
     includeHiddenItemsInStats: false,
     showHiddenFolder: false,
-    showStoredFolders: false,
     showTrashFolder: true,
     showStorageFolder: true,
     storeImageFiles: false,
@@ -1447,10 +1446,6 @@ function normalizeOptions(o) {
         : typeof src.treatHiddenAsFolder === "boolean"
           ? src.treatHiddenAsFolder
           : d.showHiddenFolder,
-    showStoredFolders:
-      typeof src.showStoredFolders === "boolean"
-        ? src.showStoredFolders
-        : d.showStoredFolders,
     showTrashFolder:
       typeof src.showTrashFolder === "boolean"
         ? src.showTrashFolder

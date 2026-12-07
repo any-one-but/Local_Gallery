@@ -236,6 +236,7 @@ function metaApplyTagsLog(log) {
     WS.meta.hiddenTagKeys.add(tagKey);
   }
 
+  WS.meta.hiddenFoldersVersion = Number(log.hiddenFoldersVersion) || 0;
   WS.meta.storedThumbByPath.clear();
   const storedThumbByPath =
     log.storedThumbByPath && typeof log.storedThumbByPath === "object"
@@ -751,6 +752,7 @@ function metaMakeTagsDocObject() {
     folderMediaFilterByPath,
     tagMediaFilterByKey,
     storedThumbByPath,
+    hiddenFoldersVersion: Number(WS.meta && WS.meta.hiddenFoldersVersion) || 0,
     tagParents,
     exclusiveTags,
     useAnywhereTags,

@@ -512,7 +512,7 @@ function buildPreviewTagCardMarkup(entry) {
     tagThumbMode !== "none" &&
     Number(tagMetrics?.fileCount || 0) > 0;
   let squareMediaHtml = isStoragePortalEntry
-    ? `<div class="dirSquareFallback systemPortalThumbFallback">${appIconHtml("storage")}</div>`
+    ? `<div class="dirSquareFallback systemPortalThumbFallback">${appIconHtml("hidden")}</div>`
     : tagExpectsThumb
       ? `<div class="dirSquareFallback thumbIconPending" aria-hidden="true"></div>`
       : `<div class="dirSquareFallback">${iconHtml}</div>`;

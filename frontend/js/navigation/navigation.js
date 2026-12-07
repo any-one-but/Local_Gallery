@@ -242,7 +242,12 @@ function enterSelectedDirectory() {
       return;
     }
   }
-  if (entry.kind === "dir" && isStorageStubDirNode(entry.node)) {
+  if (
+    entry.kind === "dir" &&
+    entry.node &&
+    entry.node !== WS.root &&
+    (isStorageStubDirNode(entry.node) || isDirHidden(entry.node))
+  ) {
     showStatusMessage(STORED_FOLDER_OPEN_MESSAGE);
     return;
   }

@@ -95,7 +95,7 @@ function openPreviewBulkFolderActionMenu(paths, anchorPath, opts = {}) {
     }
     if (quarantineStoragePaths.size) {
       menu.appendChild(
-        makeBtn("Unstore", async () => {
+        makeBtn("Unhide", async () => {
           await setStorageStateForFolderPaths(
             Array.from(quarantineStoragePaths),
             false,
@@ -145,26 +145,6 @@ function openPreviewBulkFolderActionMenu(paths, anchorPath, opts = {}) {
   // Folder options is filled in once its Overrides and Thumbnail exist (below).
   const folderOptionsSlot = document.createElement("div");
   menu.appendChild(folderOptionsSlot);
-  if (!allStorage) {
-    const sendToStorageButton = makeBtn(
-      "Store",
-      async () => {
-        const n = selectedPaths.length;
-        if (
-          !(await showAppMenuConfirm(
-            `Store ${n} item${n === 1 ? "" : "s"}?`,
-            { danger: false },
-          ))
-        )
-          return;
-        await setStorageStateForFolderPaths(selectedPaths, true);
-        if (WS.view.bulkSelectMode) finalizeBulkSelectionAction();
-      },
-      anyTrash,
-    );
-    sendToStorageButton.setAttribute("data-action", "send-to-storage");
-    menu.appendChild(sendToStorageButton);
-  }
 
   if (canRemoveSelectedFromAlbum) {
     menu.appendChild(
@@ -449,7 +429,7 @@ function openPreviewBulkFileActionMenu(fileIds, anchorFileId, opts = {}) {
   }
   if (allStorage) {
     menu.appendChild(
-      makeBtn("Unstore", async () => {
+      makeBtn("Unhide", async () => {
         await setStorageStateForFolderPaths(storagePaths, false);
         finalizeBulkSelectionAction();
       }),
@@ -667,7 +647,7 @@ function openPreviewBulkTagActionMenu(entries, anchorSelectionKey, opts = {}) {
       );
     }
   }
-  if (nestableTagNames.length && hideableTagKeys.length) {
+  if (TAGS_CAN_BE_HIDDEN && nestableTagNames.length && hideableTagKeys.length) {
     bulkTagOptionsItems.push(
       createSelectMenuToggleButton("Hidden", allHiddenTags, () => {
         let changed = false;

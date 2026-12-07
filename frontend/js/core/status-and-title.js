@@ -746,7 +746,6 @@ function titleFilterSummary() {
   if (setGlobal != null) out.globals.push(`Sets ≥ ${setGlobal}`);
   if (modelGlobal != null) out.globals.push(`Models ≥ ${modelGlobal}`);
   if (showHiddenFolderEnabled()) out.globals.push("Showing hidden");
-  if (showStoredFoldersEnabled()) out.globals.push("Showing stored");
   const shuffled = ["models", "sets", "files"].filter((k) => randomOrderOn(k));
   if (shuffled.length) out.globals.push(`Shuffled ${shuffled.join(", ")}`);
 

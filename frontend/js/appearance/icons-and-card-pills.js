@@ -252,17 +252,15 @@ function mountPendingThumbnailTypeIcons() {
   for (const titleEl of pending) {
     const key = titleEl.getAttribute("data-type-icon") || "";
     const isHidden = titleEl.getAttribute("data-hidden-icon") === "1";
-    const isStored = titleEl.getAttribute("data-stored-icon") === "1";
     titleEl.removeAttribute("data-type-icon");
     titleEl.removeAttribute("data-hidden-icon");
-    titleEl.removeAttribute("data-stored-icon");
     const host = titleEl.closest(THUMB_TYPE_ICON_HOSTS);
     if (!host) continue;
     const existing = host.querySelector(":scope > .thumbnailTypeIconBubble");
     if (existing) existing.remove();
     host.insertAdjacentHTML(
       "afterbegin",
-      thumbnailTypeIconBubbleHtml(key, isHidden, isStored ? "storage" : ""),
+      thumbnailTypeIconBubbleHtml(key, isHidden),
     );
   }
 }
@@ -351,8 +349,6 @@ function setThumbnailTitle(el, iconKey, label, opts = null) {
   el.setAttribute("data-type-icon", String(iconKey || ""));
   if (opts && opts.hidden) el.setAttribute("data-hidden-icon", "1");
   else el.removeAttribute("data-hidden-icon");
-  if (opts && opts.stored) el.setAttribute("data-stored-icon", "1");
-  else el.removeAttribute("data-stored-icon");
   el.innerHTML = thumbnailTitleHtml(iconKey, label);
   queueThumbnailTypeIconMount();
 }
@@ -374,7 +370,7 @@ function iconKeyForDirNode(node) {
     if (mode === "favorites") return "favorite";
     if (mode === "hidden") return "hidden";
     if (mode === "untagged") return "untagged";
-    if (mode === "storage") return "storage";
+    if (mode === "storage") return "hidden";
     return "tag";
   }
   return "folder";

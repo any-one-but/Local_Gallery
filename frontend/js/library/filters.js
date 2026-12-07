@@ -705,6 +705,8 @@ function dirItemCount(node) {
 
 function dirCanAppearUnderCurrentContentFilters(dirNode) {
   if (!dirNode || dirNode.type !== "dir") return false;
+  // A hidden folder is not loaded, so nothing about its media is known.
+  if (isStorageStubDirNode(dirNode)) return true;
   if (dirNode.isMissingPlaceholder) return true;
   if (dirNode.altVariants) return true;
   const hasMissingChild =

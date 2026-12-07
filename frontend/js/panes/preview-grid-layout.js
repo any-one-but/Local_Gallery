@@ -772,6 +772,6 @@ function makeFolderEmptyState(dirNode) {
   return makePreviewEmptyState(
     "Nothing to show here",
     "folder",
-    "Everything in this folder is hidden, in Storage or the Trash, or held by an Exclusive Tag.",
+    "Everything in this folder is hidden, in the Trash, or held by an Exclusive Tag.",
   );
 }

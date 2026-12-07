@@ -160,10 +160,7 @@ function makeFolderPreviewCard(dirNode, sizeMemo = null, displayPosition = null)
     name.style.textOverflow = "clip";
     name.style.overflowWrap = "anywhere";
     name.style.wordBreak = "break-word";
-    setThumbnailTitle(name, "folder", nm, {
-      hidden: metaHasHidden(p),
-      stored: true,
-    });
+    setThumbnailTitle(name, "folder", nm, { hidden: true });
     name.title = nm;
     top.appendChild(name);
     const menuWrap = document.createElement("div");

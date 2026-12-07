@@ -560,15 +560,14 @@ function createFolderClipboardButton(label, node, disabled, request) {
 }
 
 function folderPathHasDirectHidden(path) {
-  return metaGetTags(String(path || "")).includes(HIDDEN_TAG);
+  return folderPathHasOwnHiddenMark(path);
 }
 
 // Folder options for one folder or several: Rename, Favorite, Hidden, then
 // Overrides and Thumbnail -- everything about the folder itself, the way Tag
 // options holds a Tag's own settings. The caller passes Rename in `before` and
 // the two submenus in `after`, since it is the one that builds them. Hidden
-// reads the folder's own mark, not one inherited from a hidden Tag, since the
-// inherited kind is not this folder's to switch off.
+// reads and switches the folder's own mark.
 function createFolderOptionsSubmenu(paths, disabled = false, extras = {}) {
   const list = (Array.isArray(paths) ? paths : [])
     .map((path) => normalizeDirPathValue(path))

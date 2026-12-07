@@ -321,10 +321,6 @@ function buildFolderActionMenuDom(
     },
   );
   if (folderOptionsSubmenu) menuEl.appendChild(folderOptionsSubmenu);
-  if (!state.canRemoveFromStorage)
-    menuEl.appendChild(
-      makeBtn("Store", "send-to-storage", !state.canSendToStorage),
-    );
   if (state.canRemoveFromAlbum)
     menuEl.appendChild(makeBtn("Remove from album", "remove-from-album"));
   if (state.canRemoveFromGallery)

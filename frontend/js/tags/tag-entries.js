@@ -54,6 +54,17 @@ function getTagFolderEntriesForDir(dirNode, opts = null) {
         originPath,
       }
     : null;
+  if (dirNode === WS.root && showStorageFolderEnabled()) {
+    const hidden = getAllStorageDirNodes();
+    if (hidden.length)
+      entries.push({
+        kind: "tag",
+        label: STORAGE_UI_LABEL,
+        special: "storage",
+        count: hidden.length,
+        originPath,
+      });
+  }
   if (showUntaggedFolderEnabled()) {
     const untaggedEntry = {
       kind: "tag",
@@ -448,7 +459,7 @@ function getTagEntryIconKey(entry) {
   if (entry.gallery && !entry.tag && !entry.album) return "gallery";
   if (entry.special === "favorites") return "favorite";
   if (entry.special === "hidden") return "hidden";
-  if (entry.special === "storage") return "storage";
+  if (entry.special === "storage") return "hidden";
   if (entry.special === "untagged") return "untagged";
   const tag = normalizeTag(entry.tag || "");
   if (tag === ALL_MODELS_NAME) return "allModels";

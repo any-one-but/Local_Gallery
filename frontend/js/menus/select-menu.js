@@ -128,7 +128,7 @@ function selectedItemQuarantineActions(target) {
     if (pathIsStorageQuarantine(p) || isStorageStubDirNode(target.node))
       return [
         makeSelectedItemQuarantineAction(
-          "Unstore",
+          "Unhide",
           "storage",
           target,
         ),
@@ -143,7 +143,7 @@ function selectedItemQuarantineActions(target) {
     if (fileRecordIsStorageQuarantine(target.rec))
       return [
         makeSelectedItemQuarantineAction(
-          "Unstore",
+          "Unhide",
           "storage",
           target,
         ),
@@ -191,7 +191,7 @@ function selectedItemQuarantineActions(target) {
   if (anyStorage)
     actions.push(
       makeSelectedItemQuarantineAction(
-        "Unstore",
+        "Unhide",
         "storage",
         target,
       ),
@@ -714,14 +714,13 @@ const SELECT_MENU_ITEM_ICON_KEYS = Object.freeze({
   Rename: "selectRename",
   "Tag options": "selectTagOptions",
   "Folder options": "selectTagOptions",
-  "Store": "storage",
   Overrides: "selectOverrides",
   Thumbnail: "selectThumbnail",
   Other: "selectOther",
   ALTs: "selectAlts",
   "Empty Trash": "selectTrash",
   "Remove from Trash": "selectTrashOff",
-  "Unstore": "storage",
+  "Unhide": "hidden",
 });
 
 function selectMenuItemIconKey(label, item) {

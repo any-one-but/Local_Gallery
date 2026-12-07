@@ -418,7 +418,7 @@ async function indexFolderFilesRecursively(dirNode) {
     return false;
   }
   if (isStorageStubDirNode(dirNode)) {
-    showStatusMessage("Storage folders cannot be indexed.");
+    showStatusMessage("Hidden folders cannot be indexed.");
     return false;
   }
 
