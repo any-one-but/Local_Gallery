@@ -110,7 +110,7 @@ function collectNavigationManifestRecords(
   maxChildLeadIds = 0,
 ) {
   if (!dirNode) return [];
-  if (shouldUseLightweightTagAlbumThumbnailsForNode(dirNode)) return [];
+  if (shouldUseLightweightTagThumbnailsForNode(dirNode)) return [];
   let manifest = null;
   try {
     manifest = getDirectoryNavManifest(dirNode);
@@ -173,7 +173,7 @@ function collectFullNavigationEntryRecords(
       return;
     }
     if (entry.kind === "dir" && entry.node) {
-      if (shouldUseLightweightTagAlbumThumbnailsForNode(entry.node)) return;
+      if (shouldUseLightweightTagThumbnailsForNode(entry.node)) return;
       const leadInfo = getDisplayLeadPreviewForDir(
         entry.node,
         dirRotateKeyPrefix,
@@ -248,7 +248,7 @@ function collectNavigationEntryWindowRecords(
       continue;
     }
     if (entry.kind !== "dir" || !entry.node) continue;
-    if (shouldUseLightweightTagAlbumThumbnailsForNode(entry.node)) continue;
+    if (shouldUseLightweightTagThumbnailsForNode(entry.node)) continue;
     const leadInfo = getDisplayLeadPreviewForDir(
       entry.node,
       dirRotateKeyPrefix,
@@ -567,7 +567,7 @@ async function finalizeDirectoryNavigationRender(opts = null) {
     return true;
   }
   try {
-    const effectivePrepareFull = prepareFull && !isViewingPerformanceSensitiveTagAlbumFolder();
+    const effectivePrepareFull = prepareFull && !isViewingPerformanceSensitiveTagFolder();
     await prepareNavigationSnapshot(
       snapshot,
       "Preparing directory view...",

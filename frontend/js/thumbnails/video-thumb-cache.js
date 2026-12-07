@@ -17,7 +17,7 @@ const VIDEO_THUMB_GEN_CONCURRENCY = 3;
 const VIDEO_THUMB_GEN_TIMEOUT_MS = 8000;
 const VIDEO_THUMB_WARM_DELAY_MS = 1500;
 // Kill-switch for the renderer-canvas video-thumbnail cache. It was added after
-// v1.06.54 and is the source of the "opening a tag/album is laggy" reports
+// v1.06.54 and is the source of the "opening a tag is laggy" reports
 // (it decodes a video frame per video folder on demand, plus warms the whole
 // library in the background). Turning it OFF falls back to v1.06.54 behavior
 // (live <video> thumbnails, no frame generation). Flip to true to re-enable.

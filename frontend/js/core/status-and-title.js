@@ -125,19 +125,13 @@ function updateModePill() {
   return;
 }
 
-function tagContextLabel(mode, tag, album = "") {
+function tagContextLabel(mode, tag) {
   const normalizedMode = String(mode || "");
   if (normalizedMode === "favorites") return "Favorites";
   if (normalizedMode === "untagged") return "Untagged";
   if (normalizedMode === "hidden") return "Hidden";
-  if (normalizedMode === "gallery")
-    return displayTagFolderLabel(String(tag || "").trim()) || "Gallery";
-  const albumLabel = displayTagFolderLabel(String(album || "").trim());
-  if (normalizedMode === "album") return albumLabel || "Album";
   // By its label: a utility container's stored name is an internal key.
-  const tagLabel = displayTagFolderLabel(tagDisplayName(String(tag || "").trim()));
-  if (albumLabel && tagLabel) return `${albumLabel} · ${tagLabel}`;
-  return tagLabel || albumLabel || "Tag";
+  return displayTagFolderLabel(tagDisplayName(String(tag || "").trim())) || "Tag";
 }
 
 // The top bar's path is a row of crumbs, Finder's way: Lib › Untagged › Aria
@@ -187,13 +181,13 @@ function findNearestMatchingTagPortalFrameInfo(path) {
   return null;
 }
 
-function buildTagContextPathText(mode, tag, originPath, album = "") {
+function buildTagContextPathText(mode, tag, originPath) {
   const basePath = String(originPath || "");
   const baseLabel = basePath
     ? buildPortalAwareDirectoryPathText(basePath) ||
       titlePathForDisplayPath(displayPath(basePath))
     : dirDisplayName(WS.root) || "root";
-  const contextLabel = tagContextLabel(mode, tag, album);
+  const contextLabel = tagContextLabel(mode, tag);
   return contextLabel
     ? `${baseLabel}${TITLE_PATH_SEPARATOR}${contextLabel}`
     : baseLabel;
@@ -209,7 +203,6 @@ function buildPortalAwareDirectoryPathText(path) {
     String(frame.mode || ""),
     String(frame.tag || ""),
     String(frame.originPath || ""),
-    String(frame.album || ""),
   );
   const relativeText = displayRelativePathFromBase(
     currentPath,
@@ -228,7 +221,6 @@ function dirPathTextForNode(previewDir) {
         String(previewDir._tagPreviewMode || ""),
         String(previewDir._tagPreviewTag || previewDir.name || ""),
         String(previewDir._tagPreviewOriginPath || previewDir.parent?.path || ""),
-        String(previewDir._tagPreviewAlbum || ""),
       ) ||
       dirDisplayName(WS.root) ||
       "root"
@@ -272,39 +264,6 @@ function collectUniqueTitleMetricNodes(nodes) {
 function getActiveTagPreviewMetricNodes(previewDir) {
   if (!previewDir || !previewDir._skipTagFilters) return [];
   const mode = String(previewDir._tagPreviewMode || "");
-  if (mode === "gallery") {
-    return getDirsForTagEntry({
-      kind: "tag",
-      gallery: String(
-        previewDir._tagPreviewGallery || previewDir._tagPreviewTag || "",
-      ),
-      label: String(previewDir.name || "Gallery"),
-      originPath: "",
-    });
-  }
-  if (mode === "album") {
-    const baseNode =
-      WS.dirByPath.get(String(previewDir._tagPreviewOriginPath || "")) ||
-      previewDir.parent ||
-      WS.root;
-    const entries = getTagEntriesForAlbumForBaseNode(
-      baseNode,
-      String(previewDir._tagPreviewAlbum || ""),
-    );
-    const out = [];
-    const seen = new Set();
-    for (let i = 0; i < entries.length; i++) {
-      const dirs = getDirsForTagEntry(entries[i]);
-      for (let j = 0; j < dirs.length; j++) {
-        const dirNode = dirs[j];
-        const path = String(dirNode?.path || "");
-        if (!path || seen.has(path)) continue;
-        seen.add(path);
-        out.push(dirNode);
-      }
-    }
-    return out;
-  }
   // A Tag: its folders, and at any depth the folders of the Tags it holds, so
   // a Tag of Tags is counted too. (Its preview node's own childrenDirs is
   // often empty, which left the counts showing the Tag's short name instead.)
@@ -566,7 +525,7 @@ function titleFilterSummary() {
   tagNames.forEach((tag) => {
     let name = "";
     try {
-      name = lastCrumb(buildTagContextPathText("tag", tag, tagPlacementPath(tag) || "", ""));
+      name = lastCrumb(buildTagContextPathText("tag", tag, tagPlacementPath(tag) || ""));
     } catch {}
     containers.push({ kind: "tag", key: `tag:${tag}`, name: name || tagDisplayName(tag), tag });
   });

@@ -269,72 +269,28 @@ function favoritesSettingsKey(originPath) {
   });
 }
 
-function contextualAppearancePresetIdForTagContext(
-  mode,
-  tag,
-  album,
-  originPath,
-) {
+function contextualAppearancePresetIdForTagContext(mode, tag, originPath) {
   const contextMode = String(mode || "");
   const contextTag = normalizeTag(tag || "");
-  const contextAlbum = normalizeTagAlbumName(album || "");
   const scopePath = normalizeDirPathValue(originPath);
   if (contextMode === "favorites")
     return metaGetTagAppearancePresetIdByKey(favoritesSettingsKey(scopePath));
-  if (contextMode === "gallery" && contextTag) {
+  if (contextMode === "tag" && contextTag)
     return metaGetTagAppearancePresetIdByKey(
-      tagThumbnailKeyForGallery(contextTag),
-    );
-  }
-  if (contextMode === "tag" && contextTag) {
-    const tagPresetId = metaGetTagAppearancePresetIdByKey(
       tagThumbnailKeyForTag(contextTag, scopePath),
     );
-    if (tagPresetId) return tagPresetId;
-    if (contextAlbum) {
-      const albumPresetId = metaGetTagAppearancePresetIdByKey(
-        tagThumbnailKeyForAlbum(contextAlbum, scopePath),
-      );
-      if (albumPresetId) return albumPresetId;
-    }
-    return "";
-  }
-  if (contextMode === "album" && contextAlbum) {
-    return metaGetTagAppearancePresetIdByKey(
-      tagThumbnailKeyForAlbum(contextAlbum, scopePath),
-    );
-  }
   return "";
 }
 
-function contextualTagMediaFilterForTagContext(mode, tag, album, originPath) {
+function contextualTagMediaFilterForTagContext(mode, tag, originPath) {
   const contextMode = String(mode || "");
   const contextTag = normalizeTag(tag || "");
-  const contextAlbum = normalizeTagAlbumName(album || "");
   if (contextMode === "favorites")
     return metaGetTagMediaFilterByKey(favoritesSettingsKey(originPath));
-  if (contextMode === "gallery" && contextTag) {
-    return metaGetTagMediaFilterByKey(tagThumbnailKeyForGallery(contextTag));
-  }
-  const scopePath = normalizeDirPathValue(originPath);
-  if (contextMode === "tag" && contextTag) {
-    const values = [
-      metaGetTagMediaFilterByKey(tagThumbnailKeyForTag(contextTag, scopePath)),
-    ];
-    if (contextAlbum) {
-      values.push(
-        metaGetTagMediaFilterByKey(
-          tagThumbnailKeyForAlbum(contextAlbum, scopePath),
-        ),
-      );
-    }
-    return combineTagMediaFilterValues(...values);
-  }
-  if (contextMode === "album" && contextAlbum) {
+  if (contextMode === "tag" && contextTag)
     return metaGetTagMediaFilterByKey(
-      tagThumbnailKeyForAlbum(contextAlbum, scopePath),
+      tagThumbnailKeyForTag(contextTag, normalizeDirPathValue(originPath)),
     );
-  }
   return [];
 }
 
@@ -345,14 +301,12 @@ function contextualTagMediaFilterForDirPath(dirPath) {
   if (activeMode) {
     const originPath = String((WS.view && WS.view.tagFolderOriginPath) || "");
     const activeTag =
-      activeMode === "tag" || activeMode === "gallery"
+      activeMode === "tag"
         ? String((WS.view && WS.view.tagFolderActiveTag) || "")
         : "";
-    const activeAlbum = String((WS.view && WS.view.tagFolderActiveAlbum) || "");
     const portalRoots = getPortalRootPathsForTagContext(
       activeMode,
       activeTag,
-      activeAlbum,
       originPath,
     );
     for (let i = 0; i < portalRoots.length; i++) {
@@ -361,7 +315,6 @@ function contextualTagMediaFilterForDirPath(dirPath) {
         contextualTagMediaFilterForTagContext(
           activeMode,
           activeTag,
-          activeAlbum,
           originPath,
         ),
       );
@@ -380,7 +333,6 @@ function contextualTagMediaFilterForDirPath(dirPath) {
       contextualTagMediaFilterForTagContext(
         frame.mode,
         frame.tag,
-        frame.album,
         frame.originPath,
       ),
     );
@@ -394,7 +346,6 @@ function currentContextualTagMediaFilterValue() {
   return contextualTagMediaFilterForTagContext(
     context.mode,
     context.tag,
-    context.album,
     context.originPath,
   );
 }
@@ -406,30 +357,9 @@ function currentActiveTagFolderContext() {
   if (mode === "tag") {
     const tag = normalizeTag((WS.view && WS.view.tagFolderActiveTag) || "");
     if (!tag) return null;
-    return {
-      mode,
-      tag,
-      album: normalizeTagAlbumName(
-        (WS.view && WS.view.tagFolderActiveAlbum) || "",
-      ),
-      originPath,
-    };
+    return { mode, tag, originPath };
   }
-  if (mode === "album") {
-    const album = normalizeTagAlbumName(
-      (WS.view && WS.view.tagFolderActiveAlbum) || "",
-    );
-    if (!album) return null;
-    return { mode, tag: "", album, originPath };
-  }
-  if (mode === "favorites") return { mode, tag: "", album: "", originPath };
-  if (mode === "gallery") {
-    const gallery = normalizeGalleryName(
-      (WS.view && WS.view.tagFolderActiveTag) || "",
-    );
-    if (!gallery) return null;
-    return { mode, tag: gallery, album: "", gallery, originPath: "" };
-  }
+  if (mode === "favorites") return { mode, tag: "", originPath };
   return null;
 }
 
@@ -439,39 +369,9 @@ function currentFolderMenuTagRemovalContext() {
   return context;
 }
 
-function currentFolderMenuAlbumRemovalContext() {
-  const context = currentActiveTagFolderContext();
-  if (!context || context.mode !== "album" || !context.album) return null;
-  return context;
-}
-
-function currentFolderMenuGalleryRemovalContext() {
-  const context = currentActiveTagFolderContext();
-  if (!context || context.mode !== "gallery" || !context.gallery) return null;
-  return context;
-}
-
-function currentTagMenuAlbumRemovalContext() {
-  const context = currentActiveTagFolderContext();
-  if (!context || context.mode !== "album" || !context.album) return null;
-  return context;
-}
-
-function currentTagMenuGalleryRemovalContext() {
-  const context = currentActiveTagFolderContext();
-  if (!context || context.mode !== "gallery" || !context.gallery) return null;
-  return context;
-}
-
-function getPortalRootPathsForTagContext(mode, tag, album, originPath) {
+function getPortalRootPathsForTagContext(mode, tag, originPath) {
   const contextMode = String(mode || "");
   const contextTag = normalizeTag(tag || "");
-  const contextAlbum = normalizeTagAlbumName(album || "");
-  if (contextMode === "gallery" && contextTag) {
-    return getDirectDirsForGallery(contextTag)
-      .map((node) => String(node?.path || ""))
-      .filter(Boolean);
-  }
   const scopePath = normalizeDirPathValue(originPath);
   const baseNode = WS.dirByPath.get(scopePath) || (!scopePath ? WS.root : null);
   if (!baseNode) return [];
@@ -496,21 +396,6 @@ function getPortalRootPathsForTagContext(mode, tag, album, originPath) {
       .map((node) => String(node.path || ""))
       .filter(Boolean);
   }
-  if (contextMode === "album" && contextAlbum) {
-    return children
-      .filter((child) => {
-        if (metaGetAlbumForPath(child.path || "") === contextAlbum)
-          return true;
-        const tags = metaGetUserTags(child.path || "");
-        for (let i = 0; i < tags.length; i++) {
-          if (metaGetTagAlbumForTag(tags[i], scopePath) === contextAlbum)
-            return true;
-        }
-        return false;
-      })
-      .map((child) => String(child.path || ""))
-      .filter(Boolean);
-  }
   return [];
 }
 
@@ -522,7 +407,6 @@ function contextualAppearancePresetIdForDirPath(dirPath) {
     const originPath = String((WS.view && WS.view.tagFolderOriginPath) || "");
     const presetId = contextualAppearancePresetIdForTagContext(
       activeMode,
-      "",
       "",
       originPath,
     );
@@ -541,7 +425,6 @@ function contextualAppearancePresetIdForDirPath(dirPath) {
           const directPresetId = contextualAppearancePresetIdForTagContext(
             activeMode,
             activeTag,
-            WS.view && WS.view.tagFolderActiveAlbum,
             originPath,
           );
           if (directPresetId) return directPresetId;
@@ -560,7 +443,6 @@ function contextualAppearancePresetIdForDirPath(dirPath) {
     const presetId = contextualAppearancePresetIdForTagContext(
       frame.mode,
       frame.tag,
-      frame.album,
       frame.originPath,
     );
     if (presetId) return presetId;

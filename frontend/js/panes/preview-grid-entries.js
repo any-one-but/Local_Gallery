@@ -73,53 +73,29 @@ function getPreviewFolderAndFileEntriesCore(dirNode, opts = null) {
       dirNode.parent ||
       WS.root;
     const mode = String(dirNode._tagPreviewMode || "");
-    if (mode !== "album") {
-      const entry = {
-        kind: "tag",
-        originPath: String(baseNode?.path || ""),
-        label: String(dirNode.name || mode || "Tag"),
-      };
-      if (
-        mode === "favorites" ||
-        mode === "hidden" ||
-        mode === "untagged" ||
-        mode === "storage"
-      ) {
-        entry.special = mode;
-      } else if (mode === "gallery") {
-        entry.gallery = String(
-          dirNode._tagPreviewGallery || dirNode._tagPreviewTag || "",
-        );
-      } else {
-        entry.tag = String(dirNode._tagPreviewTag || "");
-        entry.album = String(dirNode._tagPreviewAlbum || "");
-      }
-      const folderEntries =
-        mode === "tag"
-          ? getChildTagEntriesForTag(String(dirNode._tagPreviewTag || ""))
-          : [];
-      const dirs = getDirsForTagEntry(entry);
-      return {
-        folderEntries: folderEntries.concat(
-          dirs.map((node) => ({ kind: "dir", node })),
-        ),
-        fileIds: [],
-      };
-    }
-    const album = String(dirNode._tagPreviewAlbum || "");
-    const albumEntry = {
+    const entry = {
       kind: "tag",
-      album,
-      label: album,
       originPath: String(baseNode?.path || ""),
+      label: String(dirNode.name || mode || "Tag"),
     };
-    const directDirs = filterTagEntryDirsByVisibleRecords(
-      getDirectDirsForAlbumForBaseNode(baseNode, album),
-      albumEntry,
-    );
+    if (
+      mode === "favorites" ||
+      mode === "hidden" ||
+      mode === "untagged" ||
+      mode === "storage"
+    ) {
+      entry.special = mode;
+    } else {
+      entry.tag = String(dirNode._tagPreviewTag || "");
+    }
+    const folderEntries =
+      mode === "tag"
+        ? getChildTagEntriesForTag(String(dirNode._tagPreviewTag || ""))
+        : [];
+    const dirs = getDirsForTagEntry(entry);
     return {
-      folderEntries: getTagEntriesForAlbumForBaseNode(baseNode, album).concat(
-        directDirs.map((node) => ({ kind: "dir", node })),
+      folderEntries: folderEntries.concat(
+        dirs.map((node) => ({ kind: "dir", node })),
       ),
       fileIds: [],
     };
@@ -446,7 +422,7 @@ function buildPreviewTagCardMarkup(entry) {
   const showSize = visibility.showSize;
   const showTagThumbnailTitles = visibility.showTitle;
   const naturalThumbCards = naturalAspectThumbnailCardsEnabled();
-  const label = String(entry.label || entry.tag || entry.album || entry.gallery || "Tag");
+  const label = String(entry.label || entry.tag || "Tag");
   const labelDisplay = tagCardDisplayLabel(label);
   const countText = getTagEntryCountText(entry);
   const iconHtml = getTagEntryDisplayIcon(entry);
@@ -454,7 +430,7 @@ function buildPreviewTagCardMarkup(entry) {
   const isHiddenTag = metaHasHiddenTagByKey(hiddenTagKeyForEntry(entry));
   const lightweightTagMetrics =
     !tortoiseNavigationEnabled() &&
-    isViewingPerformanceSensitiveTagAlbumFolder();
+    isViewingPerformanceSensitiveTagFolder();
   const lightweightTagThumbs = false;
   const tagMetrics = lightweightTagMetrics
     ? {
@@ -494,14 +470,10 @@ function buildPreviewTagCardMarkup(entry) {
   const tagRotateScope = String(WS.nav.dirNode?.path || "");
   const tagRotateKey = entry.special
     ? `tag:${tagRotateScope}:special:${entry.special}`
-    : entry.album && !entry.tag
-      ? `tag:${tagRotateScope}:album:${String(entry.album || "")}`
-      : entry.gallery && !entry.tag && !entry.album
-        ? `tag:${tagRotateScope}:gallery:${String(entry.gallery || "")}`
-      : `tag:${tagRotateScope}:name:${String(entry.tag || "")}`;
+    : `tag:${tagRotateScope}:name:${String(entry.tag || "")}`;
   const renameActive = isTagEntryRenameActive(entry);
 
-  // A thumbnail is expected when the tag/album is in a thumb mode and actually
+  // A thumbnail is expected when the tag is in a thumb mode and actually
   // contains media. Until its lead thumbnail resolves, show a calm pending slot
   // rather than the image-icon fallback, so it doesn't flash before swapping in.
   const tagExpectsThumb =
@@ -649,9 +621,7 @@ function buildPreviewTagCardMarkup(entry) {
   const tagTitleClass =
     entry.special === "favorites"
       ? "dirSquareNameTagFavorite"
-      : entry.album && !entry.tag
-        ? "dirSquareNameTagAlbum"
-        : "dirSquareNameTag";
+      : "dirSquareNameTag";
   const tagTitleIconKey = getTagEntryIconKey(entry);
   const topNameHtml = renameActive
     ? `<input class="tagEditInput tagEntryRenameInput renameEditInput dirSquareRenameInput" type="text" value="${escapeHtml(TAG_ENTRY_RENAME_STATE.label || label)}" placeholder="${escapeHtml(label)}" />`

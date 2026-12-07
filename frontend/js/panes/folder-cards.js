@@ -239,7 +239,7 @@ function makeFolderPreviewCard(dirNode, sizeMemo = null, displayPosition = null)
     if (isBulkSelected) card.classList.add("bulkSelected");
   }
   const lightweightFolderThumb =
-    shouldUseLightweightTagAlbumThumbnailsForNode(dirNode) &&
+    shouldUseLightweightTagThumbnailsForNode(dirNode) &&
     !folderPreviewMediaThumbnailsEnabled();
   const sc = metaGetScore(dirNode?.path || "");
   const isFavorite = metaHasFavorite(p);

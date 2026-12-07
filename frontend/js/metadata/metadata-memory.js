@@ -151,8 +151,6 @@ function metaFolderMetadataStores() {
     [meta.pendingDirThumbPresets, blankText],
     [meta.dirAppearancePresetIds, blankText],
     [meta.pendingDirAppearancePresetIds, blankText],
-    [meta.folderAlbumByPath, blankText],
-    [meta.folderGalleriesByPath, blankList],
     [meta.folderMediaFilterByPath, blankList],
     [meta.containerSortByFolderPath, blankText],
     [meta.folderAltByPath, blankText],
@@ -297,8 +295,6 @@ function metaReclaimRestoredTrashOrigins() {
 
   // Everything else keyed by a path: fills a blank only.
   const singleStores = [
-    [meta.folderAlbumByPath, blankText],
-    [meta.folderGalleriesByPath, blankList],
     [meta.folderMediaFilterByPath, blankList],
     [meta.containerSortByFolderPath, blankText],
     [meta.folderAltByPath, blankText],

@@ -11,9 +11,9 @@ function kickImageThumbsForPreview() { reprioritizeThumbs(); }
 function enqueueVideoThumb() { return false; }
 function clearVideoThumbRetryState() {}
 
-function shouldUseLightweightTagAlbumThumbnailsForNode(dirNode = null) {
+function shouldUseLightweightTagThumbnailsForNode(dirNode = null) {
   if (!dirNode) return false;
-  return isViewingPerformanceSensitiveTagAlbumFolder();
+  return isViewingPerformanceSensitiveTagFolder();
 }
 function previewPlaceholderThumbnailRecordForDirNode() { return null; }
 function previewPlaceholderThumbSrcForRecord() { return ""; }

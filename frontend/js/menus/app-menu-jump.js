@@ -10,9 +10,8 @@
 // right, the way a submenu does. Deep chains scroll sideways rather than
 // truncating.
 //
-// It walks the library the way the panes do, so albums, tags and the special
-// buckets sit exactly where they actually live: an album's tags are inside that
-// album rather than loose in its parent. Storage and Trash are absent entirely,
+// It walks the library the way the panes do, so tags and the special buckets
+// sit exactly where they actually live. Storage and Trash are absent entirely,
 // at every level and whatever their visibility toggles say, so nothing
 // quarantined is reachable from here.
 //
@@ -89,7 +88,7 @@ function appMenuJumpTargetLabel(target) {
   if (target.kind === "dir") return dirDisplayName(target.node);
   const entry = target.entry || {};
   return String(
-    entry.label || entry.tag || entry.album || entry.gallery || entry.special || "Tag",
+    entry.label || entry.tag || entry.special || "Tag",
   );
 }
 
@@ -100,8 +99,6 @@ function appMenuJumpTargetIconKey(target) {
   if (entry.special === "hidden") return "hidden";
   if (entry.special === "untagged") return "untagged";
   if (entry.special) return "tag";
-  if (entry.gallery && !entry.tag && !entry.album) return "gallery";
-  if (entry.album && !entry.tag) return "album";
   return "tag";
 }
 
@@ -138,13 +135,13 @@ function appMenuJumpMaxFolderDepth() {
 
 /* Columns the chain could ever need: one per folder level below the root (the
    root is not a column of its own -- level 0 already lists its contents), plus
-   two for a portal hop, since an album opens onto its tags and a tag onto its
+   two for a portal hop, since a tag opens onto the tags it holds and onto its
    member folders, which then carry on at their own depth. A folder with nothing
    in it costs no column at all: opening one jumps to it instead.
 
    It is an upper bound rather than a walk of every portal in the library: the
    answer only decides whether the chain is allowed to expand, and traversing
-   every album and tag on every menu open is not worth the exactness. */
+   every tag on every menu open is not worth the exactness. */
 function appMenuJumpMaxColumns() {
   return Math.max(1, appMenuJumpMaxFolderDepth() + 2);
 }

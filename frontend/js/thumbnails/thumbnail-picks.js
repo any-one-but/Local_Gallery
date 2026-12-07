@@ -193,16 +193,6 @@ function thumbnailMenuTargetsFromFolder(startNode, opts = {}) {
         });
       }
       pushHeldByTags(tag);
-      const album = metaGetTagAlbumForTag(tag, scopePath);
-      const albumKey = tagThumbnailKeyForAlbum(album, scopePath);
-      if (album && albumKey && !seenTags.has(albumKey)) {
-        seenTags.add(albumKey);
-        out.push({
-          action: tagThumbnailActionForKey(albumKey),
-          label: `${album} in ${scopeLabel}`,
-          group: "tag",
-        });
-      }
     }
 
     if (folderPath && metaHasFavorite(folderPath)) {

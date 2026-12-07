@@ -543,15 +543,6 @@ function tagThumbnailLabelForKey(tagKey) {
       if (!value) return "tag";
       return parsed.scoped ? `${value} in ${scopeLabel}` : value;
     }
-    if (parsed.kind === "album") {
-      if (!value) return "Album";
-      return parsed.scoped
-        ? `Album ${value} in ${scopeLabel}`
-        : `Album ${value}`;
-    }
-    if (parsed.kind === "gallery") {
-      return value ? `Gallery ${value}` : "Gallery";
-    }
   }
   if (key === rootThumbnailKey()) return "Root";
   if (key.startsWith("special:favorites:")) {
@@ -774,23 +765,9 @@ function makeTagPreviewNode(entry) {
     (originPath && WS.dirByPath && WS.dirByPath.get(originPath)) ||
     WS.nav.dirNode;
   if (!entry || !baseNode) return null;
-  const isAlbumEntry = !!entry.album && !entry.tag;
-  const isGalleryEntry = !!entry.gallery && !entry.tag && !entry.album;
-  const mode = entry.special
-    ? String(entry.special || "")
-    : isAlbumEntry
-      ? "album"
-      : isGalleryEntry
-        ? "gallery"
-        : "tag";
-  const label = String(entry.label || entry.tag || entry.gallery || entry.special || "Tag");
-  const pathSuffix = entry.special
-    ? entry.special
-    : isAlbumEntry
-      ? `album-${String(entry.album || "")}`
-      : isGalleryEntry
-        ? `gallery-${String(entry.gallery || "")}`
-      : entry.tag || "tag";
+  const mode = entry.special ? String(entry.special || "") : "tag";
+  const label = String(entry.label || entry.tag || entry.special || "Tag");
+  const pathSuffix = entry.special ? entry.special : entry.tag || "tag";
   const safeSuffix = String(pathSuffix || "tag").replace(/[\/\\]/g, "_");
   const virtualPath = `${String(baseNode.path || "")}/@tag-${safeSuffix}`;
 
@@ -798,7 +775,7 @@ function makeTagPreviewNode(entry) {
   // preview location. The preview pane currently renders tag locations as a
   // placeholder, and the real tag folder contents are resolved by the file-pane
   // navigation path. Keeping this lazy removes a full tag membership pass from
-  // ordinary tag/album selection, entry, and exit.
+  // ordinary tag selection, entry, and exit.
   return {
     type: "dir",
     name: label,
@@ -808,48 +785,25 @@ function makeTagPreviewNode(entry) {
     path: virtualPath,
     _skipTagFilters: true,
     _tagPreviewMode: mode,
-    _tagPreviewTag: String(isGalleryEntry ? entry.gallery || "" : entry.tag || ""),
-    _tagPreviewGallery: String(entry.gallery || ""),
+    _tagPreviewTag: String(entry.tag || ""),
     _tagPreviewSpecial: String(entry.special || ""),
-    _tagPreviewAlbum: String(entry.album || ""),
     _tagPreviewOriginPath: String(baseNode.path || originPath),
   };
 }
 
-function findTagEntryIndexInEntries(entries, mode, tag, album = "") {
-  const albumKey = normalizeTagAlbumName(album);
-  const galleryKey = normalizeGalleryName(tag);
+function findTagEntryIndexInEntries(entries, mode, tag) {
   const list = Array.isArray(entries) ? entries : [];
   for (let i = 0; i < list.length; i++) {
     const entry = list[i];
     if (!entry || entry.kind !== "tag") continue;
     if (mode && entry.special && entry.special === mode) return i;
-    if (
-      mode === "album" &&
-      entry.album &&
-      !entry.tag &&
-      normalizeTagAlbumName(entry.album) === albumKey
-    )
-      return i;
-    if (
-      mode === "gallery" &&
-      entry.gallery &&
-      !entry.tag &&
-      !entry.album &&
-      normalizeGalleryName(entry.gallery) === galleryKey
-    )
-      return i;
-    if (mode === "tag" && entry.tag && entry.tag === tag) {
-      const entryAlbum = normalizeTagAlbumName(entry.album || "");
-      if (albumKey && entryAlbum !== albumKey) continue;
-      return i;
-    }
+    if (mode === "tag" && entry.tag && entry.tag === tag) return i;
   }
   return -1;
 }
 
-function findTagEntryIndex(mode, tag, album = "") {
-  return findTagEntryIndexInEntries(WS.nav.entries, mode, tag, album);
+function findTagEntryIndex(mode, tag) {
+  return findTagEntryIndexInEntries(WS.nav.entries, mode, tag);
 }
 
 function restoreTagFolderEntrySelection(ctx) {
@@ -859,11 +813,10 @@ function restoreTagFolderEntrySelection(ctx) {
   WS.nav.dirNode = baseNode;
   WS.view.tagFolderActiveMode = "";
   WS.view.tagFolderActiveTag = "";
-  WS.view.tagFolderActiveAlbum = "";
   WS.view.tagFolderOriginPath = "";
   closeActionMenus();
   rebuildDirectoriesEntries();
-  const idx = findTagEntryIndex(ctx.mode, ctx.tag, ctx.album);
+  const idx = findTagEntryIndex(ctx.mode, ctx.tag);
   WS.nav.selectedIndex = findNearestSelectableIndex(idx >= 0 ? idx : 0, 1);
   syncPreviewToSelection({ force: true });
   finalizeDirectoryNavigationRender({
@@ -873,18 +826,17 @@ function restoreTagFolderEntrySelection(ctx) {
   return true;
 }
 
-function applyTagFolderViewState(mode, tag, originPath, album = "") {
-  noteResponsiveNavigationInteraction("tag-album-open-close", RESPONSIVE_NAV_TAG_ALBUM_MS);
+function applyTagFolderViewState(mode, tag, originPath) {
+  noteResponsiveNavigationInteraction("tag-open-close", RESPONSIVE_NAV_TAG_MS);
   WS.view.tagFolderActiveMode = mode;
   WS.view.tagFolderActiveTag = tag;
-  WS.view.tagFolderActiveAlbum = String(album || "");
   WS.view.tagFolderOriginPath = String(originPath || "");
   closeActionMenus();
   rebuildDirectoriesEntries();
 }
 
-function setTagFolderViewState(mode, tag, originPath, album = "") {
-  applyTagFolderViewState(mode, tag, originPath, album);
+function setTagFolderViewState(mode, tag, originPath) {
+  applyTagFolderViewState(mode, tag, originPath);
   WS.nav.selectedIndex = selectionIndexForDirectoryEnter();
   syncPreviewToSelection({ force: true });
   finalizeDirectoryNavigationRender({
@@ -914,7 +866,7 @@ function scheduleTagFolderInitialSelectionPreviewRender() {
   });
 }
 
-function makeTagPreviewNodeForContext(mode, tag, originPath, album = "") {
+function makeTagPreviewNodeForContext(mode, tag, originPath) {
   const entry = {
     kind: "tag",
     originPath: String(originPath || ""),
@@ -929,15 +881,8 @@ function makeTagPreviewNodeForContext(mode, tag, originPath, album = "") {
           : mode === "storage"
             ? "Storage"
             : "Untagged";
-  } else if (mode === "album") {
-    entry.album = String(album || "");
-    entry.label = String(album || "") || "Album";
-  } else if (mode === "gallery") {
-    entry.gallery = String(tag || "");
-    entry.label = String(tag || "") || "Gallery";
   } else if (mode === "tag") {
     entry.tag = String(tag || "");
-    entry.album = String(album || "");
     entry.label = tagDisplayName(tag) || "Tag";
   }
   return makeTagPreviewNode(entry);

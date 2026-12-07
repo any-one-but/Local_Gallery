@@ -177,9 +177,6 @@ function primeTagDerivedCachesForDir(dirNode) {
   for (let i = 0; i < entries.length; i++) {
     const entry = entries[i];
     if (!entry || entry.kind !== "tag") continue;
-    if (entry.album && !entry.tag) {
-      getTagEntriesForAlbumForBaseNode(dirNode, entry.album);
-    }
     getDirsForTagEntry(entry);
   }
 }
@@ -198,56 +195,6 @@ function getTagEntriesForTagFolderView() {
   return getChildTagEntriesForTag(WS.view.tagFolderActiveTag || "");
 }
 
-function getTagEntriesForAlbumForBaseNode(baseNode, albumName) {
-  const album = normalizeTagAlbumName(albumName || "");
-  if (!baseNode) return [];
-  if (!album) return [];
-  const basePath = String(baseNode.path || "");
-  const cacheKey = [
-    basePath || "__root__",
-    album,
-    effectiveFilterCacheKey(),
-    tagVisibleChildContextKey(),
-    dirSortDisplayCacheKey(),
-  ].join("@@");
-  if (cacheKey && TAG_ALBUM_TAG_ENTRIES_CACHE.has(cacheKey)) {
-    return TAG_ALBUM_TAG_ENTRIES_CACHE.get(cacheKey) || [];
-  }
-  const tagGroups = gatherTagGroupsForDir(baseNode);
-  if (!tagGroups.size) return [];
-  const sorted = Array.from(tagGroups.keys()).sort((a, b) =>
-    String(a).localeCompare(String(b)),
-  );
-  const out = [];
-  for (let i = 0; i < sorted.length; i++) {
-    const tag = String(sorted[i] || "");
-    if (!tag) continue;
-    if (metaGetTagAlbumForTag(tag, basePath) !== album)
-      continue;
-    const nodes = tagGroups.get(tag) || [];
-    const tagEntry = {
-      kind: "tag",
-      tag,
-      album,
-      label: tag,
-      originPath: basePath,
-    };
-    const visibleNodes = filterTagEntryDirsByVisibleRecords(nodes, tagEntry);
-    if (!tagHasUnfilteredContent(tag, basePath)) continue;
-    out.push({
-      kind: "tag",
-      tag,
-      album,
-      label: tag,
-      count: visibleNodes.length,
-      originPath: basePath,
-      albumTag: true,
-    });
-  }
-  if (cacheKey) TAG_ALBUM_TAG_ENTRIES_CACHE.set(cacheKey, out);
-  return out;
-}
-
 function getDirsForTagFolderView() {
   if (!isViewingTagFolder()) return [];
   const baseNode = getTagFolderBaseNode();
@@ -258,7 +205,6 @@ function getDirsForTagFolderView() {
     basePath || "__root__",
     mode,
     String(WS.view.tagFolderActiveTag || ""),
-    String(WS.view.tagFolderActiveAlbum || ""),
     effectiveFilterCacheKey(),
     tagVisibleChildContextKey(),
     dirSortDisplayCacheKey(),
@@ -477,8 +423,6 @@ function createInverseOfFavorites(entry) {
 
 function getTagEntryIconKey(entry) {
   if (!entry || entry.kind !== "tag") return "tag";
-  if (entry.album && !entry.tag) return "album";
-  if (entry.gallery && !entry.tag && !entry.album) return "gallery";
   if (entry.special === "favorites") return "favorite";
   if (entry.special === "hidden") return "hidden";
   if (entry.special === "storage") return "hidden";
@@ -504,10 +448,6 @@ function fastTagEntryFolderCount(entry) {
   return 0;
 }
 
-// Sum of member-folder scores for a tag/album (or Favorites/Hidden/Untagged)
-// row, read from the cached fast scope model so it costs no extra sweep. Storage
-// stays neutral, matching the full-metrics path. Albums use the normalized name,
-// like getDirsForTagEntry.
 // Sum of member-folder scores for a Tag (or Favorites/Hidden/Untagged) card.
 // Storage stays neutral, matching the full-metrics path.
 function fastTagEntryScoreSum(entry) {
@@ -544,7 +484,7 @@ function lightweightTagEntryMetrics(entry) {
 function shouldUseLightweightTagEntryMetrics(entry, sizeMemo = null) {
   if (!entry || entry.kind !== "tag") return false;
   if (sizeMemo) return false;
-  // Tag/album rows should be path/navigation objects, not recursive summary
+  // Tag rows should be path/navigation objects, not recursive summary
   // reports. Computing full file/size/score metrics for every tag row can turn
   // opening/exiting a tag into thousands of synchronous lookups. Use the count
   // already attached to the tag entry unless a caller explicitly supplies a memo
@@ -607,16 +547,7 @@ function effectiveTagMediaFilterForEntry(entry) {
   if (entry.special && entry.special !== "favorites") return [];
   const key = tagThumbnailKeyForEntry(entry);
   if (!key) return [];
-  const values = [metaGetTagMediaFilterByKey(key)];
-  if (entry.album && entry.tag) {
-    const scopePath = String(
-      entry.originPath != null ? entry.originPath : WS.nav?.dirNode?.path || "",
-    );
-    values.push(
-      metaGetTagMediaFilterByKey(tagThumbnailKeyForAlbum(entry.album, scopePath)),
-    );
-  }
-  return combineTagMediaFilterValues(...values);
+  return combineTagMediaFilterValues(metaGetTagMediaFilterByKey(key));
 }
 
 function tagEntryClaimAllowance(entry) {

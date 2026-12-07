@@ -13,7 +13,6 @@ let TAG_ENTRY_METRICS_CACHE = new Map();
 let TAG_ENTRY_PREVIEW_POOL_CACHE = new Map();
 let TAG_ENTRY_VISIBLE_RECORD_DIR_CACHE = new Map();
 let TAG_FOLDER_ENTRIES_CACHE = new Map();
-let TAG_ALBUM_TAG_ENTRIES_CACHE = new Map();
 let TAG_FOLDER_VIEW_DIRS_CACHE = new Map();
 let TAG_SCOPE_MODEL_CACHE = new Map();
 // The library-wide Tag index (members, Tag-in-Tag links, placement, what an
@@ -27,7 +26,6 @@ function clearTagEntryDerivedCaches() {
   TAG_ENTRY_PREVIEW_POOL_CACHE = new Map();
   TAG_ENTRY_VISIBLE_RECORD_DIR_CACHE = new Map();
   TAG_FOLDER_ENTRIES_CACHE = new Map();
-  TAG_ALBUM_TAG_ENTRIES_CACHE = new Map();
   TAG_FOLDER_VIEW_DIRS_CACHE = new Map();
   TAG_SCOPE_MODEL_CACHE = new Map();
   TAG_MODEL_CACHE = null;
@@ -179,7 +177,7 @@ function effectiveFolderContainerSortMode(dirNode) {
   return "";
 }
 
-function tagContainerSortModeForContext(modeRaw, tagRaw, albumRaw, originRaw) {
+function tagContainerSortModeForContext(modeRaw, tagRaw, originRaw) {
   const mode = String(modeRaw || "");
   if (!mode) return "";
   const entry = {
@@ -189,17 +187,9 @@ function tagContainerSortModeForContext(modeRaw, tagRaw, albumRaw, originRaw) {
         ? mode
         : "",
     tag: mode === "tag" ? String(tagRaw || "") : "",
-    album: mode === "album" ? String(albumRaw || "") : "",
     originPath: String(originRaw || ""),
   };
-  const direct = metaGetTagContainerSortMode(tagThumbnailKeyForEntry(entry));
-  if (direct) return direct;
-  if (mode === "tag" && albumRaw) {
-    return metaGetTagContainerSortMode(
-      tagThumbnailKeyForAlbum(albumRaw, originRaw),
-    );
-  }
-  return "";
+  return metaGetTagContainerSortMode(tagThumbnailKeyForEntry(entry)) || "";
 }
 
 function activeTagContainerSortMode() {
@@ -207,7 +197,6 @@ function activeTagContainerSortMode() {
   const direct = tagContainerSortModeForContext(
     WS.view.tagFolderActiveMode,
     WS.view.tagFolderActiveTag,
-    WS.view.tagFolderActiveAlbum,
     WS.view.tagFolderOriginPath,
   );
   if (direct) return direct;
@@ -227,7 +216,6 @@ function activeTagContainerSortMode() {
     const inherited = tagContainerSortModeForContext(
       frame.mode,
       frame.tag,
-      frame.album,
       frame.originPath,
     );
     if (inherited) return inherited;

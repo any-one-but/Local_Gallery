@@ -334,12 +334,8 @@ function getTagSelectionForKeybindAction() {
     )
       return;
     const tag = String(entry.tag || "").trim();
-    const album = normalizeTagAlbumName(entry.album || "");
-    const gallery = normalizeGalleryName(entry.gallery || "");
-    if (!tag && !album && !gallery) return;
-    const key = gallery
-      ? `gallery:${gallery}`
-      : `${String(entry.originPath || "")}\n${tag ? `tag:${tag}` : `album:${album}`}`;
+    if (!tag) return;
+    const key = `${String(entry.originPath || "")}\ntag:${tag}`;
     if (seen.has(key)) return;
     seen.add(key);
     entries.push(entry);

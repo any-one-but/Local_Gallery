@@ -1,7 +1,7 @@
 /* Inline edits and selection actions
    Rename and tag fields, and the selection actions. */
 
-/* Every inline edit in the app -- rename, tag, album -- is a piece of module
+/* Every inline edit in the app -- rename, tag -- is a piece of module
    state (`RENAME_EDIT_PATH`, `RENAME_EDIT_FILE_ID`, `TAG_EDIT_PATH`,
    `TAG_ENTRY_RENAME_STATE`) that makes the next render draw an <input> on the
    matching row or card, plus this call to put the caret in it.
@@ -236,34 +236,19 @@ function startPreviewTagRenameEdit(entry) {
   if (!entry || entry.kind !== "tag" || entry.special || entry.placeholder)
     return false;
   const tag = String(entry.tag || "").trim();
-  const album = normalizeTagAlbumName(entry.album || "");
-  const gallery = normalizeGalleryName(entry.gallery || "");
-  const isAlbumEntry = !!album && !tag;
-  const isGalleryEntry = !!gallery && !tag && !album;
-  if (!tag && !isAlbumEntry && !isGalleryEntry) return false;
-  const label = String(entry.label || entry.tag || album || gallery || tag);
+  if (!tag) return false;
+  const label = String(entry.label || entry.tag || tag);
   const paths = gatherTagPathsForDirs(getDirsForTagEntry(entry));
-  // A tag may hold only albums and no folders; renaming still has to work.
-  const baseNode =
-    WS.dirByPath.get(String(entry.originPath || "")) || WS.nav.dirNode || WS.root;
-  const taggedAlbums =
-    tag && !isAlbumEntry && !isGalleryEntry
-      ? getAlbumEntriesForTagForBaseNode(baseNode, tag)
-      : [];
-  if (!paths.length && !isAlbumEntry && !isGalleryEntry && !taggedAlbums.length) {
+  if (!paths.length) {
     showStatusMessage("No items contain that tag.");
     return false;
   }
   return beginTagEntryRename(
     {
       tag,
-      album,
-      gallery,
       label,
       paths,
       originPath: String(entry.originPath || ""),
-      isAlbumEntry,
-      isGalleryEntry,
     },
     "preview",
   );
@@ -305,14 +290,8 @@ function toggleFavoriteSelection() {
 
 function toggleHiddenSelection() {
   const tagSelection = getTagSelectionForKeybindAction();
-  // Albums hide alongside tags here: hiddenTagKeyForEntry resolves whichever
-  // one the entry is, so an album selection no longer falls through to the
-  // folder-path branch below (which could never act on it).
   const hideableEntries = tagSelection.entries.filter(
-    (entry) =>
-      !!String(entry?.tag || "").trim() ||
-      !!normalizeTagAlbumName(entry?.album || "") ||
-      !!normalizeGalleryName(entry?.gallery || ""),
+    (entry) => !!String(entry?.tag || "").trim(),
   );
   const tagKeys = Array.from(
     new Set(
@@ -351,14 +330,9 @@ function toggleHiddenSelection() {
   return true;
 }
 
-async function deleteSelectedTagAlbumEntries(entries, usedBulk = false, opts = {}) {
+async function deleteSelectedTagEntries(entries, usedBulk = false, opts = {}) {
   const options = opts && typeof opts === "object" ? opts : {};
   const byTag = new Map();
-  const albums = [];
-  const seenAlbums = new Set();
-  const galleries = [];
-  const seenGalleries = new Set();
-
   for (const entry of Array.isArray(entries) ? entries : []) {
     if (
       !entry ||
@@ -368,46 +342,26 @@ async function deleteSelectedTagAlbumEntries(entries, usedBulk = false, opts = {
     )
       continue;
     const tag = String(entry.tag || "").trim();
-    const album = normalizeTagAlbumName(entry.album || "");
-    const gallery = normalizeGalleryName(entry.gallery || "");
+    if (!tag) continue;
     const originPath = String(entry.originPath || "");
-    if (tag) {
-      const paths = gatherTagPathsForDirs(
-        getUnfilteredMembershipDirsForTagEntry(entry),
-      );
-      byTag.set(`${originPath}\n${tag}`, { tag, paths, originPath });
-      continue;
-    }
-    if (gallery) {
-      if (seenGalleries.has(gallery)) continue;
-      seenGalleries.add(gallery);
-      galleries.push(gallery);
-      continue;
-    }
-    const key = `${originPath}\n${album}`;
-    if (!album || seenAlbums.has(key)) continue;
-    seenAlbums.add(key);
-    albums.push({ album, originPath });
+    const paths = gatherTagPathsForDirs(
+      getUnfilteredMembershipDirsForTagEntry(entry),
+    );
+    byTag.set(`${originPath}\n${tag}`, { tag, paths, originPath });
   }
 
-  if (!byTag.size && !albums.length && !galleries.length) {
+  if (!byTag.size) {
     showStatusMessage("No Tags selected.");
     return false;
   }
 
-  const deleteParts = [];
-  if (byTag.size) deleteParts.push(`${byTag.size} tag${byTag.size === 1 ? "" : "s"}`);
-  if (albums.length) deleteParts.push(`${albums.length} album${albums.length === 1 ? "" : "s"}`);
-  if (galleries.length) deleteParts.push(`${galleries.length} galler${galleries.length === 1 ? "y" : "ies"}`);
-  const deleteLabel =
-    byTag.size && !albums.length && !galleries.length
-      ? `Delete ${byTag.size} tag${byTag.size === 1 ? "" : "s"}? Nothing inside is deleted.`
-      : `Delete ${deleteParts.join(" and ")}? Nothing inside is deleted. Their folders, tags, and albums return to their normal place.`;
+  const plural = byTag.size === 1 ? "" : "s";
   if (!options.skipConfirm) {
     if (
-      !(await showAppMenuConfirm(deleteLabel, {
-        danger: true,
-      }))
+      !(await showAppMenuConfirm(
+        `Delete ${byTag.size} tag${plural}? Nothing inside is deleted.`,
+        { danger: true },
+      ))
     )
       return false;
   }
@@ -418,48 +372,14 @@ async function deleteSelectedTagAlbumEntries(entries, usedBulk = false, opts = {
   for (const value of byTag.values()) {
     if (deleteTagEverywhere(value.tag)) changed = true;
   }
-  let deletedCount = 0;
-  let ungroupedTotal = 0;
-  for (let i = 0; i < albums.length; i++) {
-    const result = deleteTagAlbumByName(
-      albums[i].album,
-      albums[i].originPath,
-    );
-    if (!result.changed) continue;
-    changed = true;
-    deletedCount++;
-    ungroupedTotal += Number(result.clearedTags) || 0;
-  }
-  let deletedGalleryCount = 0;
-  for (let i = 0; i < galleries.length; i++) {
-    if (!deleteGalleryByName(galleries[i])) continue;
-    changed = true;
-    deletedGalleryCount++;
-  }
   if (!changed) {
-    showStatusMessage(byTag.size ? "No folders updated." : "No tags updated.");
+    showStatusMessage("No folders updated.");
     return false;
   }
 
   metaScheduleSave();
   refreshAfterTagMetadataChange();
-  if (deletedGalleryCount) {
-    showStatusMessage(
-      `Deleted ${deletedGalleryCount} galler${deletedGalleryCount === 1 ? "y" : "ies"}.`,
-    );
-  } else if (byTag.size && deletedCount) {
-    showStatusMessage(
-      `Removed ${byTag.size} tag${byTag.size === 1 ? "" : "s"} and deleted ${deletedCount} album${deletedCount === 1 ? "" : "s"}.`,
-    );
-  } else if (byTag.size) {
-    showStatusMessage(
-      `Removed ${byTag.size} tag${byTag.size === 1 ? "" : "s"}.`,
-    );
-  } else {
-    showStatusMessage(
-      `Deleted ${deletedCount} album${deletedCount === 1 ? "" : "s"} and ungrouped ${ungroupedTotal} tag${ungroupedTotal === 1 ? "" : "s"}.`,
-    );
-  }
+  showStatusMessage(`Removed ${byTag.size} tag${plural}.`);
   return true;
 }
 
@@ -768,16 +688,9 @@ function startRenameSelection() {
     return beginTagEntryRename(
       {
         tag: String(currentEntry.tag || "").trim(),
-        album: normalizeTagAlbumName(currentEntry.album || ""),
-        gallery: normalizeGalleryName(currentEntry.gallery || ""),
-        label: String(
-          currentEntry.label || currentEntry.tag || currentEntry.album || currentEntry.gallery || "",
-        ),
+        label: String(currentEntry.label || currentEntry.tag || ""),
         paths: gatherTagPathsForDirs(getDirsForTagEntry(currentEntry)),
         originPath: String(currentEntry.originPath || ""),
-        isAlbumEntry: !!currentEntry.album && !currentEntry.tag,
-        isGalleryEntry:
-          !!currentEntry.gallery && !currentEntry.tag && !currentEntry.album,
       },
       "directories",
     );

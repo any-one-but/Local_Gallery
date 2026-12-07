@@ -47,14 +47,13 @@ function enterMediaFolderWithQuickNavigation(node) {
     activePane: "preview",
     pendingPreviewSelectionKey: node.path ? `dir:${String(node.path || "")}` : "",
   });
-  // Descending into a real folder exits any tag/album/favorites/hidden/search
+  // Descending into a real folder exits any tag/favorites/hidden/search
   // view that the path ran through. Without this, rebuildDirectoriesEntries
   // would still build the (now-irrelevant) tag/virtual list and leave the
   // preview blank. Mirrors the context handling in enterSelectedDirectory.
   if (isViewingTagFolder()) {
     WS.view.tagFolderActiveMode = "";
     WS.view.tagFolderActiveTag = "";
-    WS.view.tagFolderActiveAlbum = "";
     WS.view.tagFolderOriginPath = "";
   }
   if (searchSessionActive() && WS.view.searchRootActive) {
@@ -112,7 +111,7 @@ async function navigateToDirectory(node) {
     enterMediaFolderWithQuickNavigation(node);
     return;
   }
-  // A folder opened from a tag/album preview is a portal into the real tree.
+  // A folder opened from a tag preview is a portal into the real tree.
   // Capture that virtual context before changing WS.nav.dirNode so its sort
   // override continues through this folder and all descendants.
   pushSimulatedTagViewContextForPath(node.path || "", getPreviewTargetDir());
@@ -137,16 +136,15 @@ async function navigateToDirectory(node) {
   if (previewFolderReturnState && node.path) {
     previewFolderReturnState.entryKey = `dir:${String(node.path || "")}`;
   }
-  // Descending into a real folder exits any tag/album view the path ran
+  // Descending into a real folder exits any tag view the path ran
   // through (the return bridge captured above still restores it on close).
   // Without this, rebuildDirectoriesEntries keeps building the tag/virtual
-  // list — and for a root-scoped album (originPath ""), getTagFolderBaseNode
+  // list — and for a root-scoped tag (originPath ""), getTagFolderBaseNode
   // falls back to the just-entered folder, leaving the file pane empty.
   // Mirrors enterMediaFolderWithQuickNavigation / enterSelectedDirectory.
   if (isViewingTagFolder()) {
     WS.view.tagFolderActiveMode = "";
     WS.view.tagFolderActiveTag = "";
-    WS.view.tagFolderActiveAlbum = "";
     WS.view.tagFolderOriginPath = "";
   }
   if (searchSessionActive() && WS.view.searchRootActive) {
@@ -223,46 +221,28 @@ function adoptPreviewParentIntoDirectoriesPane(targetDir) {
     if (!baseNode) return false;
     const modeRaw = String(parentTarget._tagPreviewMode || "");
     const mode =
-      modeRaw === "album" ||
       modeRaw === "tag" ||
-      modeRaw === "gallery" ||
       modeRaw === "favorites" ||
       modeRaw === "hidden" ||
       modeRaw === "untagged" ||
       modeRaw === "storage"
         ? modeRaw
         : "";
-    const tag =
-      mode === "tag"
-        ? String(parentTarget._tagPreviewTag || "")
-        : mode === "gallery"
-          ? String(
-              parentTarget._tagPreviewGallery ||
-                parentTarget._tagPreviewTag ||
-                "",
-            )
-          : "";
-    const album =
-      mode === "album" || mode === "tag"
-        ? String(parentTarget._tagPreviewAlbum || "")
-        : "";
+    const tag = mode === "tag" ? String(parentTarget._tagPreviewTag || "") : "";
     const prevMode = String(WS.view.tagFolderActiveMode || "");
     const prevTag = String(WS.view.tagFolderActiveTag || "");
-    const prevAlbum = String(WS.view.tagFolderActiveAlbum || "");
     const prevOriginPath = String(WS.view.tagFolderOriginPath || "");
     const basePath = String(baseNode.path || "");
     const enteringDifferentTagPortal =
       mode &&
       (prevMode !== mode ||
         prevTag !== tag ||
-        prevAlbum !== album ||
         prevOriginPath !== basePath);
     if (enteringDifferentTagPortal) {
-      pushTagEntryContext(mode, tag, album, {
+      pushTagEntryContext(mode, tag, {
         baseDirPath: basePath,
         prevMode,
         prevTag,
-        prevAlbum,
         prevOriginPath,
         selectedIndex: WS.nav.selectedIndex,
         scrollTop: getDirectoriesScrollTop(),
@@ -272,7 +252,6 @@ function adoptPreviewParentIntoDirectoriesPane(targetDir) {
     WS.view.aboveRootView = false;
     WS.view.tagFolderActiveMode = mode;
     WS.view.tagFolderActiveTag = tag;
-    WS.view.tagFolderActiveAlbum = album;
     WS.view.tagFolderOriginPath = originPath;
   } else {
     const selectedPath = String(parentTarget.path || "");
@@ -281,7 +260,6 @@ function adoptPreviewParentIntoDirectoriesPane(targetDir) {
     WS.view.aboveRootView = false;
     WS.view.tagFolderActiveMode = "";
     WS.view.tagFolderActiveTag = "";
-    WS.view.tagFolderActiveAlbum = "";
     WS.view.tagFolderOriginPath = "";
   }
   syncBulkSelectionForCurrentDir();
@@ -333,21 +311,9 @@ async function openPreviewTagFolderEntry(entry) {
     WS.view.hiddenAnchorPath = WS.nav.dirNode?.path || entry.originPath || "";
   }
 
-  const mode = entry.special
-    ? String(entry.special || "")
-    : entry.album && !entry.tag
-      ? "album"
-      : entry.gallery && !entry.tag && !entry.album
-        ? "gallery"
-      : "tag";
-  const tag =
-    mode === "tag"
-      ? String(entry.tag || "")
-      : mode === "gallery"
-        ? String(entry.gallery || "")
-        : "";
-  const album = String(entry.album || "");
-  const targetIdx = findTagEntryIndex(mode, tag, album);
+  const mode = entry.special ? String(entry.special || "") : "tag";
+  const tag = mode === "tag" ? String(entry.tag || "") : "";
+  const targetIdx = findTagEntryIndex(mode, tag);
   WS.nav.selectedIndex = findNearestSelectableIndex(
     targetIdx >= 0 ? targetIdx : 0,
     1,

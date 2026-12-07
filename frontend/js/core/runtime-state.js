@@ -33,17 +33,17 @@ const THUMBNAIL_URL_RECORD_IDS = new Set();
 let THUMBNAIL_BACKGROUND_TIMER = 0;
 
 // v10: central responsiveness guard. Selection/open/close in media folders and
-// tag/album views should feel immediate, so background thumbnail repair, root
+// tag views should feel immediate, so background thumbnail repair, root
 // pin maintenance, warmers, and full preview renders are paced around it instead
 // of all trying to run in the same frame.
 const RESPONSIVE_NAV_DEFAULT_MS = 700;
-const RESPONSIVE_NAV_TAG_ALBUM_MS = 900;
+const RESPONSIVE_NAV_TAG_MS = 900;
 const RESPONSIVE_NAV_MEDIA_MS = 800;
-// Selection-driven preview rebuild used to wait 90–150ms in tag/album views;
+// Selection-driven preview rebuild used to wait 90–150ms in tag views;
 // that lag was very noticeable when arrowing through folders. Render on the
 // next frame instead.
-const RESPONSIVE_PREVIEW_TAG_ALBUM_DELAY_MS = 0;
-const RESPONSIVE_PREVIEW_FILTERED_TAG_ALBUM_DELAY_MS = 0;
+const RESPONSIVE_PREVIEW_TAG_DELAY_MS = 0;
+const RESPONSIVE_PREVIEW_FILTERED_TAG_DELAY_MS = 0;
 const PREVIEW_VIDEO_THUMB_HEAVY_COUNT = 16;
 
 function currentThumbWorkerCpuBudget() {

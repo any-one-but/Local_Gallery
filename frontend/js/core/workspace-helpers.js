@@ -7,7 +7,7 @@
        ========================================================= */
 function getBulkSelectionKey() {
   if (isViewingTagFolder()) {
-    return `tag:${String(WS.view.tagFolderActiveMode || "")}:${String(WS.view.tagFolderActiveTag || "")}:${String(WS.view.tagFolderActiveAlbum || "")}:${String(WS.view.tagFolderOriginPath || "")}`;
+    return `tag:${String(WS.view.tagFolderActiveMode || "")}:${String(WS.view.tagFolderActiveTag || "")}:${String(WS.view.tagFolderOriginPath || "")}`;
   }
   if (searchSessionActive() && WS.view.searchRootActive) {
     const rootType = WS.view.searchRootIsFavorites

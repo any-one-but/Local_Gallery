@@ -97,19 +97,6 @@ function tagThumbnailKeyForTag(tagName, scopePath = null) {
   return tag ? `tag:${tag}` : "";
 }
 
-function tagThumbnailKeyForAlbum(albumName, scopePath = null) {
-  const album = normalizeTagAlbumName(String(albumName || ""));
-  if (!album) return "";
-  if (scopePath == null) return `tag-album:${album}`;
-  const scopeKey = tagThumbnailScopeKeyFromPath(scopePath);
-  return `tag-album-scope:${encodeURIComponent(album)}:${encodeURIComponent(scopeKey)}`;
-}
-
-function tagThumbnailKeyForGallery(galleryName) {
-  const gallery = normalizeGalleryName(galleryName);
-  return gallery ? `tag-gallery:${gallery}` : "";
-}
-
 function parseTagThumbnailStructuredKey(tagKey) {
   const key = String(tagKey || "");
   if (!key) return null;
@@ -127,36 +114,10 @@ function parseTagThumbnailStructuredKey(tagKey) {
       return null;
     }
   }
-  if (key.startsWith("tag-album-scope:")) {
-    const body = key.slice("tag-album-scope:".length);
-    const sep = body.indexOf(":");
-    if (sep <= 0) return null;
-    try {
-      const album = normalizeTagAlbumName(
-        decodeURIComponent(body.slice(0, sep)),
-      );
-      const scopeRaw = decodeURIComponent(body.slice(sep + 1));
-      const scopePath = tagThumbnailScopePathFromKey(scopeRaw);
-      if (!album) return null;
-      return { kind: "album", value: album, scopePath, scoped: true };
-    } catch {
-      return null;
-    }
-  }
   if (key.startsWith("tag:")) {
     const tag = normalizeTag(key.slice(4));
     if (!tag) return null;
     return { kind: "tag", value: tag, scopePath: "", scoped: false };
-  }
-  if (key.startsWith("tag-gallery:")) {
-    const gallery = normalizeGalleryName(key.slice("tag-gallery:".length));
-    if (!gallery) return null;
-    return { kind: "gallery", value: gallery, scopePath: "", scoped: false };
-  }
-  if (key.startsWith("tag-album:")) {
-    const album = normalizeTagAlbumName(key.slice("tag-album:".length));
-    if (!album) return null;
-    return { kind: "album", value: album, scopePath: "", scoped: false };
   }
   return null;
 }
@@ -253,24 +214,9 @@ function getAllHiddenTagStateKeys() {
   return Array.from(out);
 }
 
-// Tags and albums hide through the same action, so a mixed batch gets the
-// neutral noun rather than mislabelling half of it.
 function hiddenToggleNounForEntries(entries) {
   const list = Array.isArray(entries) ? entries : [];
-  let tags = 0;
-  let albums = 0;
-  let galleries = 0;
-  for (let i = 0; i < list.length; i++) {
-    const entry = list[i];
-    if (!entry) continue;
-    if (String(entry.tag || "").trim()) tags++;
-    else if (normalizeTagAlbumName(entry.album || "")) albums++;
-    else if (normalizeGalleryName(entry.gallery || "")) galleries++;
-  }
-  if (galleries && !albums && !tags) return "gallery";
-  if (albums && !tags && !galleries) return "album";
-  if (tags && !albums && !galleries) return "tag";
-  return "item";
+  return list.some((entry) => String(entry?.tag || "").trim()) ? "tag" : "item";
 }
 
 // Hidden is for folders only (2026-12-06, Jo's call): a Tag is never hidden,
@@ -533,12 +479,6 @@ function tagThumbnailKeyForEntry(entry) {
       return `special:favorites:${tagThumbnailScopeKeyFromPath(scopePath)}`;
     }
     return `special:${String(entry.special || "")}`;
-  }
-  if (entry.album && !entry.tag) {
-    return tagThumbnailKeyForAlbum(entry.album, scopePath);
-  }
-  if (entry.gallery && !entry.tag && !entry.album) {
-    return tagThumbnailKeyForGallery(entry.gallery);
   }
   return tagThumbnailKeyForTag(entry.tag || "", scopePath);
 }

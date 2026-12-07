@@ -77,7 +77,7 @@ function itemInfoRowsForTarget(target) {
     if (!entry) return [];
     const metrics = getTagEntryAggregateMetrics(entry, new Map());
     const rows = [
-      ["Name", String(entry.label || entry.tag || entry.album || entry.gallery || "")],
+      ["Name", String(entry.label || entry.tag || "")],
       ["Type", tagItemTypeLabelForEntry(entry)],
       ["Location", displayPath(entry.originPath || "") || "Root"],
       ["Folders", String(Math.max(0, Number(metrics.folderCount) || 0))],
@@ -323,10 +323,8 @@ const MENU_CLOSING_ITEM_ACTIONS = new Set([
   "rename",
   "rename-file",
   "tag",
-  "album",
   "move-to-trash",
   "put-back",
-  "remove-from-album",
   "remove-from-tag",
   "send-to-storage",
   "remove-from-storage",
@@ -352,8 +350,6 @@ function buildFolderAddToSubmenuHtml(state) {
   const restricted = state.isStorageRestricted || state.isTrashItem;
   let items = "";
   items += containerSubmenu("Tag", "tag", restricted);
-  items += containerSubmenu("Album", "album", restricted);
-  items += containerSubmenu("Gallery", "gallery", restricted);
   if (!state.isFavorite) items += button("Favorites", "favorite", restricted);
   if (!state.isHidden) items += button("Hide", "hidden", restricted);
   return buildDropdownMenuSubmenuHtml("Add To...", items);

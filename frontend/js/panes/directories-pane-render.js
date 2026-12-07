@@ -101,12 +101,7 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
         emptyMsg = "No favorite folders.";
       else if (WS.view.tagFolderActiveMode === "hidden")
         emptyMsg = "No hidden folders.";
-      else if (WS.view.tagFolderActiveMode === "album") {
-        const albumLabel = String(WS.view.tagFolderActiveAlbum || "");
-        emptyMsg = albumLabel
-          ? `No tags in album '${albumLabel}'.`
-          : "No tags in this album.";
-      } else {
+      else {
         const tagLabel = String(WS.view.tagFolderActiveTag || "");
         emptyMsg = tagLabel
           ? `No folders tagged '${tagLabel}'.`
@@ -120,10 +115,10 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
   }
 
   let maxMetaLen = 10;
-  const lightweightTagAlbumDirectoryMetrics =
+  const lightweightTagDirectoryMetrics =
     !tortoiseNavigationEnabled() &&
-    isViewingPerformanceSensitiveTagAlbumFolder();
-  if (!lightweightTagAlbumDirectoryMetrics) {
+    isViewingPerformanceSensitiveTagFolder();
+  if (!lightweightTagDirectoryMetrics) {
     for (let i = 0; i < WS.nav.entries.length; i++) {
       const entry = WS.nav.entries[i];
       if (entry && entry.kind === "dir") {
@@ -237,7 +232,7 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
     const renameActive = isTagEntry && isTagEntryRenameActive(entry);
     if (isTagEntry) {
       const tagVisibility = directoriesThumbnailVisibilityForKind("tag");
-      const label = String(entry.label || entry.tag || entry.album || entry.gallery || "Tag");
+      const label = String(entry.label || entry.tag || "Tag");
       const labelDisplay = tagCardDisplayLabel(label);
       const countText = getTagEntryCountText(entry);
       const tagTypeLabel = tagItemTypeLabelForEntry(entry);
@@ -247,7 +242,7 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
       const iconHtml = itemTypeIconHtml(tagIconKey, isHiddenTag, tagLockIcon);
       const lightweightTagThumbs =
         !tortoiseNavigationEnabled() &&
-        isViewingPerformanceSensitiveTagAlbumFolder();
+        isViewingPerformanceSensitiveTagFolder();
       const tagMetrics = lightweightTagThumbs
         ? {
             folderCount: Math.max(0, Number(entry.count) || 0),
@@ -301,11 +296,7 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
       const tagRotateScope = String(WS.nav.dirNode?.path || "");
       const tagRotateKey = entry.special
         ? `tag:${tagRotateScope}:special:${entry.special}`
-        : entry.album && !entry.tag
-          ? `tag:${tagRotateScope}:album:${String(entry.album || "")}`
-          : entry.gallery && !entry.tag && !entry.album
-            ? `tag:${tagRotateScope}:gallery:${String(entry.gallery || "")}`
-          : `tag:${tagRotateScope}:name:${String(entry.tag || "")}`;
+        : `tag:${tagRotateScope}:name:${String(entry.tag || "")}`;
       let squareMediaHtml = isStoragePortalEntry
         ? `<div class="dirSquareFallback systemPortalThumbFallback">${appIconHtml("hidden")}</div>`
         : `<div class="dirSquareFallback">${iconHtml}</div>`;
@@ -427,11 +418,7 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
       const tagTitleClass =
         entry.special === "favorites"
           ? "dirSquareNameTagFavorite"
-          : entry.album && !entry.tag
-            ? "dirSquareNameTagAlbum"
-            : entry.gallery && !entry.tag && !entry.album
-              ? "dirSquareNameTagAlbum"
-            : "dirSquareNameTag";
+          : "dirSquareNameTag";
       const showTagThumbnailTitle = true;
       const showTagTextMeta =
         !!tagSummaryBits.length ||
@@ -544,7 +531,7 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
         const isStorageGhost = isStorageStubDirNode(entry.node);
         const fixedIconFolderThumb = isStorageGhost || isTrashRootPortal;
         const lightweightFolderThumb =
-          shouldUseLightweightTagAlbumThumbnailsForNode(entry.node);
+          shouldUseLightweightTagThumbnailsForNode(entry.node);
         row.dataset.bulkAnchor = `dir:${p}`;
         const isFavorite = !isStorageGhost && metaHasFavorite(p);
         const isHidden = metaHasHidden(p);
@@ -667,8 +654,6 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
                 ${folderMenuInfoHtml}
                 ${folderMenuAddToHtml}
                 <button type="button" data-action="rename"${canRename ? "" : " disabled"}>Rename</button>
-                ${folderMenuState.canRemoveFromAlbum ? `<button type="button" data-action="remove-from-album">Remove from album</button>` : ``}
-                ${folderMenuState.canRemoveFromGallery ? `<button type="button" data-action="remove-from-gallery">Remove from gallery</button>` : ``}
                 ${folderMenuOverridesHtml}
                 ${folderThumbnailMenuHtml}
               `;

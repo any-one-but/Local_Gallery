@@ -5,41 +5,16 @@ function openTagContextMenu(context) {
   allowMenuClose();
   if (!context || !tagActionMenuEl) return;
   const tag = String(context.tag || "").trim();
-  const album = normalizeTagAlbumName(context.album || "");
-  const gallery = normalizeGalleryName(context.gallery || "");
   const tagKey = String(context.tagKey || "").trim();
   const paths = Array.isArray(context.paths) ? context.paths : [];
   const anchor = context.anchor;
   if (!tagKey || !anchor) return;
-  const isAlbumEntry = !!album && !tag && !context.special;
-  const isGalleryEntry = !!gallery && !tag && !album && !context.special;
-  const canRename = !context.special && (!!tag || isAlbumEntry || isGalleryEntry);
+  const canRename = !context.special && !!tag;
   const canDelete =
-    context.special === "favorites" ||
-    (!context.special && (!!tag || isAlbumEntry || isGalleryEntry));
-  const canTagAlbum = isAlbumEntry;
-  const canHide =
-    TAGS_CAN_BE_HIDDEN &&
-    !context.special &&
-    (!!tag || isAlbumEntry || isGalleryEntry);
+    context.special === "favorites" || (!context.special && !!tag);
+  const canHide = TAGS_CAN_BE_HIDDEN && !context.special && !!tag;
   const isFavorites = context.special === "favorites";
-  const canCreateInverse =
-    isFavorites || (!!tag && !context.special && !isAlbumEntry);
-  const currentAlbumContext = currentTagMenuAlbumRemovalContext();
-  const canRemoveFromAlbum =
-    !!tag &&
-    !context.special &&
-    !isAlbumEntry &&
-    !!currentAlbumContext &&
-    String(currentAlbumContext.originPath || "") ===
-      String(context.originPath || "");
-  const currentGalleryContext = currentTagMenuGalleryRemovalContext();
-  const canRemoveFromGallery =
-    !context.special &&
-    !isGalleryEntry &&
-    !!currentGalleryContext &&
-    !!normalizeGalleryName(currentGalleryContext.gallery || "") &&
-    !!(tag || isAlbumEntry);
+  const canCreateInverse = isFavorites || (!!tag && !context.special);
   const preferPane =
     anchor && anchor.closest && anchor.closest("#previewBody")
       ? "preview"
@@ -51,10 +26,8 @@ function openTagContextMenu(context) {
       : {
           kind: "tag",
           tag: String(context.tag || ""),
-          album: normalizeTagAlbumName(context.album || ""),
-          gallery: normalizeGalleryName(context.gallery || ""),
           special: String(context.special || ""),
-          label: String(context.label || context.tag || context.album || context.gallery || "Tag"),
+          label: String(context.label || context.tag || "Tag"),
           originPath: String(
             context.originPath || WS.nav?.dirNode?.path || "",
           ),
@@ -62,7 +35,7 @@ function openTagContextMenu(context) {
         };
   const canAppearancePreset =
     !!tagKey &&
-    (isFavorites || (!context.special && (!!tag || isAlbumEntry || isGalleryEntry)));
+    (isFavorites || (!context.special && !!tag));
   const canMediaFilter = canAppearancePreset;
   const isHidden = canHide && metaHasHiddenTagByKey(tagKey);
   const assignedAppearancePresetId = canAppearancePreset
@@ -154,16 +127,9 @@ function openTagContextMenu(context) {
   }
   const tagOptionsSlot = document.createElement("div");
   if (useTagOptions) menu.appendChild(tagOptionsSlot);
-  if (canRemoveFromGallery) {
-    menu.appendChild(
-      createTagMenuButton("Remove from gallery", () =>
-        handleTagMenuAction("remove-from-gallery"),
-      ),
-    );
-  }
   let filtersEntry = null;
   if (canAppearancePreset) {
-    const scopeLabel = isFavorites ? "Favorites" : isGalleryEntry ? "Gallery" : isAlbumEntry ? "Tag album" : "Tag";
+    const scopeLabel = isFavorites ? "Favorites" : "Tag";
     filtersEntry = createAppearancePresetCycleButton({
       currentPresetId: assignedAppearancePresetId,
       hasOverride: !!assignedAppearancePresetId,
@@ -183,7 +149,7 @@ function openTagContextMenu(context) {
   }
   let mediaTypeEntry = null;
   if (canMediaFilter) {
-    const scopeLabel = isFavorites ? "Favorites" : isGalleryEntry ? "Gallery" : isAlbumEntry ? "Tag album" : "Tag";
+    const scopeLabel = isFavorites ? "Favorites" : "Tag";
     const applyTagMediaFilter = (axisLabel, nextValue, onlyType) => {
       const changed = metaSetTagMediaFilterByKey(tagKey, nextValue);
       if (changed) {
@@ -284,24 +250,17 @@ function openTagContextMenu(context) {
   }
   TAG_CONTEXT_MENU_STATE = {
     tag,
-    album,
-    gallery,
-    isAlbumEntry,
-    isGalleryEntry,
     special: String(context.special || ""),
     entry: tagEntryForThumb,
     tagKey,
     anchor,
-    label: context.label || tag || album || gallery,
+    label: context.label || tag,
     paths: paths.slice(),
     originPath: String(context.originPath || ""),
     canRename,
     canDelete,
-    canTagAlbum,
     canHide,
     canCreateInverse,
-    canRemoveFromAlbum,
-    canRemoveFromGallery,
     isHidden,
     canAppearancePreset,
     canMediaFilter,

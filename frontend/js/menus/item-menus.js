@@ -110,10 +110,6 @@ function buildFolderMenuState(dirNode) {
   const canRename = !!WS.meta.fsRootHandle && !isStorageGhost;
   const currentTagRemovalContext =
     !isStorageGhost && !isRootNode ? currentFolderMenuTagRemovalContext() : null;
-  const currentAlbumRemovalContext =
-    !isStorageGhost && !isRootNode ? currentFolderMenuAlbumRemovalContext() : null;
-  const currentGalleryRemovalContext =
-    !isStorageGhost && !isRootNode ? currentFolderMenuGalleryRemovalContext() : null;
   const folderThumbMode = isRootNode
     ? getRootThumbnailMode()
     : metaGetFolderThumbnailMode(p);
@@ -141,17 +137,6 @@ function buildFolderMenuState(dirNode) {
     assignedAppearancePresetId,
     canRename,
     currentTagRemovalContext,
-    currentAlbumRemovalContext,
-    currentGalleryRemovalContext,
-    canRemoveFromAlbum:
-      !!currentAlbumRemovalContext &&
-      normalizeTagAlbumName(currentAlbumRemovalContext.album || "") ===
-        metaGetAlbumForPath(p),
-    canRemoveFromGallery:
-      !!currentGalleryRemovalContext &&
-      metaGetGalleriesForPath(p).includes(
-        normalizeGalleryName(currentGalleryRemovalContext.gallery || ""),
-      ),
     showUseDefaultThumbnail:
       !isStorageGhost &&
       (hasPreset ||
@@ -303,10 +288,6 @@ function buildFolderActionMenuDom(
     },
   );
   if (folderOptionsSubmenu) menuEl.appendChild(folderOptionsSubmenu);
-  if (state.canRemoveFromAlbum)
-    menuEl.appendChild(makeBtn("Remove from album", "remove-from-album"));
-  if (state.canRemoveFromGallery)
-    menuEl.appendChild(makeBtn("Remove from gallery", "remove-from-gallery"));
 }
 
 function waitForNextPaint() {
@@ -375,25 +356,6 @@ async function runFolderActionFromMenu(action, dirNode, options = {}) {
     startPreviewFolderTagEdit([p]);
     return true;
   }
-  if (action === "album") {
-    if (isRootNode || !p) return true;
-    // Pick the pane the way startAlbumSelectionEdit and the bulk album action
-    // already do. Defaulting to the file pane put the naming placeholder in a
-    // list the user was not looking at (and, with the preview one level below
-    // the file pane, could not be looking at) while yanking the file-pane
-    // selection to index 0 -- so a single folder looked like it did nothing.
-    const fromPreview =
-      !directoriesPaneOpenEnabled() || WS.view?.activePane === "preview";
-    startBulkFolderAlbuming([p], fromPreview ? "preview" : "directories");
-    return true;
-  }
-  if (action === "gallery") {
-    if (isRootNode || !p) return true;
-    const fromPreview =
-      !directoriesPaneOpenEnabled() || WS.view?.activePane === "preview";
-    startBulkGallerying([p], fromPreview ? "preview" : "directories");
-    return true;
-  }
   if (action === "remove-from-tag") {
     const tagContext = currentFolderMenuTagRemovalContext();
     if (!tagContext || !p) return true;
@@ -406,36 +368,6 @@ async function runFolderActionFromMenu(action, dirNode, options = {}) {
     refreshAfterTagMetadataChange();
     showStatusMessage(
       `Removed folder from tag '${displayTagFolderLabel(tagContext.tag)}'.`,
-    );
-    return true;
-  }
-  if (action === "remove-from-album") {
-    const albumContext = currentFolderMenuAlbumRemovalContext();
-    if (!albumContext || !p) return true;
-    if (!metaSetAlbumForPath(p, "")) {
-      showStatusMessage("No folders updated.");
-      return true;
-    }
-    metaScheduleSave();
-    refreshAfterTagMetadataChange();
-    showStatusMessage(
-      `Removed folder from album '${displayTagFolderLabel(albumContext.album)}'.`,
-    );
-    return true;
-  }
-  if (action === "remove-from-gallery") {
-    const galleryContext = currentFolderMenuGalleryRemovalContext();
-    if (!galleryContext || !p) return true;
-    const gallery = normalizeGalleryName(galleryContext.gallery || "");
-    const next = metaGetGalleriesForPath(p).filter((item) => item !== gallery);
-    if (!metaSetGalleriesForPath(p, next)) {
-      showStatusMessage("No folders updated.");
-      return true;
-    }
-    metaScheduleSave();
-    refreshAfterTagMetadataChange();
-    showStatusMessage(
-      `Removed folder from gallery '${displayTagFolderLabel(gallery)}'.`,
     );
     return true;
   }

@@ -584,7 +584,6 @@ function syncDirectoriesSelectionToFileRecord(rec, opts = null) {
   ) {
     WS.view.tagFolderActiveMode = "";
     WS.view.tagFolderActiveTag = "";
-    WS.view.tagFolderActiveAlbum = "";
     WS.view.tagFolderOriginPath = "";
   }
 
@@ -673,7 +672,7 @@ function setDirectoriesSelection(idx, opts = null) {
   );
   WS.nav.selectedIndex = i;
   if (currentViewNeedsResponsiveNavigationPriority())
-    noteResponsiveNavigationInteraction(isViewingTagFolder() ? "tag-album-selection" : "media-selection");
+    noteResponsiveNavigationInteraction(isViewingTagFolder() ? "tag-selection" : "media-selection");
   if (directoriesPaneOpenEnabled()) setActivePane("directories");
   saveGridSelectionForCurrentContext();
   deferThumbnailDemandForSelection();
@@ -684,7 +683,6 @@ function setDirectoriesSelection(idx, opts = null) {
   const heavySelectionContext =
     isViewingTagFolder() ||
     entry?.kind === "tag" ||
-    entry?.kind === "album" ||
     entryCount >= 180;
   const warmDelayMs = heavySelectionContext ? 340 : 180;
   scheduleNearbyDirectoryRamWarm(snapshot, warmDelayMs);

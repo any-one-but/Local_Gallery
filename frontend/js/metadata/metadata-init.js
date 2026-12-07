@@ -46,7 +46,6 @@ async function metaInitForCurrentWorkspaceFs(opts = null) {
     META_DOC_IDS.scoreHistory,
     META_DOC_IDS.dailyJournals,
     META_DOC_IDS.tags,
-    META_DOC_IDS.tagAlbums,
     META_DOC_IDS.trash,
     META_DOC_IDS.thumbnails,
     META_DOC_IDS.aspectRatios,

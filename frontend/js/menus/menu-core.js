@@ -399,7 +399,6 @@ async function restoreDirHistoryEntry(entry) {
   clearTagNavigationStack();
   WS.view.tagFolderActiveMode = "";
   WS.view.tagFolderActiveTag = "";
-  WS.view.tagFolderActiveAlbum = "";
   WS.view.tagFolderOriginPath = "";
   const node = WS.dirByPath.get(String(entry.path || "")) || WS.root;
   WS.nav.dirNode = node;

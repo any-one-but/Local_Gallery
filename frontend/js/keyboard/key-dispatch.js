@@ -228,7 +228,6 @@ function handlePreviewPaneAction(action, inFilePreview) {
         aboveRoot: !!WS.view.aboveRootView,
         tagMode: String(WS.view.tagFolderActiveMode || ""),
         tagTag: String(WS.view.tagFolderActiveTag || ""),
-        tagAlbum: String(WS.view.tagFolderActiveAlbum || ""),
         tagOriginPath: String(WS.view.tagFolderOriginPath || ""),
         searchRootActive: !!WS.view.searchRootActive,
         favoritesRootActive: !!WS.view.favoritesRootActive,
@@ -257,7 +256,6 @@ function handlePreviewPaneAction(action, inFilePreview) {
         beforeState.aboveRoot === !!WS.view.aboveRootView &&
         beforeState.tagMode === String(WS.view.tagFolderActiveMode || "") &&
         beforeState.tagTag === String(WS.view.tagFolderActiveTag || "") &&
-        beforeState.tagAlbum === String(WS.view.tagFolderActiveAlbum || "") &&
         beforeState.tagOriginPath ===
           String(WS.view.tagFolderOriginPath || "") &&
         beforeState.searchRootActive === !!WS.view.searchRootActive &&

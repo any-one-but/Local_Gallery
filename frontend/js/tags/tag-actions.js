@@ -35,470 +35,26 @@ function removeUserTagFromPathsBulk(paths, tagName) {
   return { changed, changedCount, tag };
 }
 
-function removeTagsFromAlbumBulk(tags, albumName, scopePath = null) {
-  const album = normalizeTagAlbumName(albumName || "");
-  if (!album) return { changed: false, changedCount: 0, album: "" };
-  const uniqueTags = normalizeTagList(tags);
-  let changed = false;
-  let changedCount = 0;
-  for (let i = 0; i < uniqueTags.length; i++) {
-    const tag = uniqueTags[i];
-    if (!tag) continue;
-    if (metaSetTagAlbumForTag(tag, "", scopePath)) {
-      changed = true;
-      changedCount++;
-    }
-  }
-  return { changed, changedCount, album };
-}
-
-function addUserTagsToGalleryBulk(galleries, tagsToAdd) {
-  const add = normalizeTagList(tagsToAdd).filter(
-    (tag) => !isReservedFolderTag(tag),
-  );
-  if (!add.length) return false;
-  const names = Array.from(
-    new Set((galleries || []).map(normalizeGalleryName).filter(Boolean)),
-  );
-  let changed = false;
-  for (let i = 0; i < names.length; i++) {
-    const gallery = names[i];
-    const next = normalizeTagList(metaGetUserTagsForGallery(gallery).concat(add));
-    if (metaSetUserTagsForGallery(gallery, next)) changed = true;
-  }
-  if (!changed) return false;
-  metaScheduleSave();
-  refreshAfterTagMetadataChange();
-  showStatusMessage(`Tagged ${names.length} gallery${names.length === 1 ? "" : "s"}.`);
-  return true;
-}
-
-function assignAlbumForGalleriesBulk(galleries, albumName) {
-  const album = normalizeTagAlbumName(albumName);
-  if (!album) return false;
-  const names = Array.from(
-    new Set((galleries || []).map(normalizeGalleryName).filter(Boolean)),
-  );
-  let changed = false;
-  for (let i = 0; i < names.length; i++) {
-    if (metaSetAlbumForGallery(names[i], album)) changed = true;
-  }
-  if (!changed) return false;
-  metaScheduleSave();
-  refreshAfterTagMetadataChange();
-  showStatusMessage(`Assigned ${names.length} gallery${names.length === 1 ? "" : "s"} to album '${album}'.`);
-  return true;
-}
-
 function beginTagRenameForEntry(entry, preferPane = "directories") {
   if (!entry || entry.kind !== "tag" || entry.special || entry.placeholder)
     return false;
   const tag = String(entry.tag || "").trim();
-  const album = normalizeTagAlbumName(entry.album || "");
-  const gallery = normalizeGalleryName(entry.gallery || "");
-  const isAlbumEntry = !!album && !tag;
-  const isGalleryEntry = !!gallery && !tag && !album;
-  if (!tag && !isAlbumEntry && !isGalleryEntry) return false;
-  const label = String(entry.label || entry.tag || album || gallery || tag);
+  if (!tag) return false;
+  const label = String(entry.label || entry.tag || tag);
   const paths = gatherTagPathsForDirs(getDirsForTagEntry(entry));
-  const baseNode =
-    WS.dirByPath.get(String(entry.originPath || "")) || WS.nav.dirNode || WS.root;
-  const taggedAlbums =
-    tag && !isAlbumEntry ? getAlbumEntriesForTagForBaseNode(baseNode, tag) : [];
-  if (!paths.length && !taggedAlbums.length && !isAlbumEntry && !isGalleryEntry) {
+  if (!paths.length) {
     showStatusMessage("No items contain that tag.");
     return false;
   }
   return beginTagEntryRename(
     {
       tag,
-      album,
-      gallery,
       label,
       paths,
       originPath: String(entry.originPath || ""),
-      isAlbumEntry,
-      isGalleryEntry,
     },
     preferPane,
   );
-}
-
-function renameTagAlbumByName(albumName, newName, scopePath = null) {
-  const normalizedOld = normalizeTagAlbumName(albumName || "");
-  const normalizedNew = normalizeTagAlbumName(newName || "");
-  if (!normalizedOld || !normalizedNew || normalizedOld === normalizedNew)
-    return false;
-  const normalizedScope = normalizeTagAlbumScopePath(scopePath);
-  let changed = false;
-  if (WS.meta && WS.meta.tagAlbumByTag instanceof Map) {
-    for (const [tagKeyRaw, albumRaw] of WS.meta.tagAlbumByTag.entries()) {
-      const parsed = parseTagAlbumMembershipKey(tagKeyRaw);
-      const assignedAlbum = normalizeTagAlbumName(albumRaw);
-      if (!parsed || assignedAlbum !== normalizedOld) continue;
-      if (
-        scopePath != null &&
-        String(parsed.scopePath || "") !== String(scopePath || "")
-      )
-        continue;
-      if (metaSetTagAlbumForTag(parsed.tag, normalizedNew, parsed.scopePath))
-        changed = true;
-    }
-  }
-  if (WS.meta && WS.meta.folderAlbumByPath instanceof Map) {
-    for (const [pathRaw, albumRaw] of Array.from(
-      WS.meta.folderAlbumByPath.entries(),
-    )) {
-      const assignedAlbum = normalizeTagAlbumName(albumRaw);
-      if (assignedAlbum !== normalizedOld) continue;
-      if (
-        scopePath != null &&
-        hiddenTagScopePathForDirPath(pathRaw) !== normalizedScope
-      )
-        continue;
-      if (metaSetAlbumForPath(pathRaw, normalizedNew)) changed = true;
-    }
-  }
-  if (WS.meta && WS.meta.albumTagsByAlbum instanceof Map) {
-    for (const [albumKeyRaw, tagsRaw] of Array.from(
-      WS.meta.albumTagsByAlbum.entries(),
-    )) {
-      const parsed = parseAlbumTagMembershipKey(albumKeyRaw);
-      if (!parsed || parsed.album !== normalizedOld) continue;
-      if (
-        scopePath != null &&
-        String(parsed.scopePath || "") !== String(scopePath || "")
-      )
-        continue;
-      const existing = metaGetUserTagsForAlbum(normalizedNew, parsed.scopePath);
-      const next = normalizeTagList(existing.concat(normalizeTagList(tagsRaw)));
-      if (metaSetUserTagsForAlbum(normalizedNew, parsed.scopePath, next))
-        changed = true;
-      if (metaSetUserTagsForAlbum(parsed.album, parsed.scopePath, []))
-        changed = true;
-    }
-  }
-  if (WS.meta && WS.meta.galleryMemberAlbumsByGallery instanceof Map) {
-    for (const galleryRaw of Array.from(
-      WS.meta.galleryMemberAlbumsByGallery.keys(),
-    )) {
-      const targets = metaGetMemberAlbumTargetsForGallery(galleryRaw);
-      const next = targets.map((target) =>
-        target.album === normalizedOld &&
-        (scopePath == null || target.originPath === normalizedScope)
-          ? Object.assign({}, target, { album: normalizedNew })
-          : target,
-      );
-      if (JSON.stringify(next) === JSON.stringify(targets)) continue;
-      if (metaSetMemberAlbumTargetsForGallery(galleryRaw, next)) changed = true;
-    }
-  }
-  if (WS.meta && WS.meta.galleryAlbumByGallery instanceof Map) {
-    for (const [galleryRaw, albumRaw] of Array.from(
-      WS.meta.galleryAlbumByGallery.entries(),
-    )) {
-      if (normalizeTagAlbumName(albumRaw) !== normalizedOld) continue;
-      if (metaSetAlbumForGallery(galleryRaw, normalizedNew)) changed = true;
-    }
-  }
-  const rekeyAlbumScopedState = (keys, buildKey, rekeyFn) => {
-    for (let i = 0; i < keys.length; i++) {
-      const oldKey = keys[i];
-      const parsed = parseTagThumbnailStructuredKey(oldKey);
-      if (
-        !parsed ||
-        parsed.kind !== "album" ||
-        String(parsed.value || "") !== normalizedOld
-      )
-        continue;
-      if (
-        scopePath != null &&
-        String(parsed.scopePath || "") !== String(scopePath || "")
-      )
-        continue;
-      const newKey = buildKey(normalizedNew, parsed.scopePath);
-      if (newKey && rekeyFn(oldKey, newKey)) changed = true;
-    }
-  };
-  rekeyAlbumScopedState(
-    getAllTagThumbnailStateKeys(),
-    tagThumbnailKeyForAlbum,
-    rekeyTagThumbnailState,
-  );
-  rekeyAlbumScopedState(
-    getAllTagAppearancePresetStateKeys(),
-    tagThumbnailKeyForAlbum,
-    rekeyTagAppearancePresetState,
-  );
-  rekeyAlbumScopedState(
-    getAllTagMediaFilterStateKeys(),
-    tagThumbnailKeyForAlbum,
-    rekeyTagMediaFilterState,
-  );
-  rekeyAlbumScopedState(
-    getAllHiddenTagStateKeys(),
-    hiddenTagKeyForAlbum,
-    rekeyHiddenTagState,
-  );
-  return changed;
-}
-
-function renameGalleryByName(galleryName, newName) {
-  const oldGallery = normalizeGalleryName(galleryName);
-  const newGallery = normalizeGalleryName(newName);
-  if (!oldGallery || !newGallery || oldGallery === newGallery) return false;
-  let changed = false;
-  if (WS.meta && WS.meta.folderGalleriesByPath instanceof Map) {
-    for (const [pathRaw, galleriesRaw] of Array.from(
-      WS.meta.folderGalleriesByPath.entries(),
-    )) {
-      const galleries = normalizeTagList(galleriesRaw).map((gallery) =>
-        gallery === oldGallery ? newGallery : gallery,
-      );
-      if (metaSetGalleriesForPath(pathRaw, galleries)) changed = true;
-    }
-  }
-  const mergeListMapEntry = (map, normalizeValues) => {
-    if (!(map instanceof Map) || !map.has(oldGallery)) return false;
-    const source = normalizeValues(map.get(oldGallery));
-    const target = normalizeValues(map.get(newGallery));
-    const merged = normalizeValues(target.concat(source));
-    if (merged.length) map.set(newGallery, merged);
-    else map.delete(newGallery);
-    map.delete(oldGallery);
-    return true;
-  };
-  if (
-    mergeListMapEntry(
-      WS.meta.galleryMemberTagsByGallery,
-      (values) => normalizeGalleryMemberTargets(values, "tag"),
-    )
-  )
-    changed = true;
-  if (
-    mergeListMapEntry(
-      WS.meta.galleryMemberAlbumsByGallery,
-      (values) => normalizeGalleryMemberTargets(values, "album"),
-    )
-  )
-    changed = true;
-  if (
-    mergeListMapEntry(
-      WS.meta.galleryUserTagsByGallery,
-      (values) =>
-        normalizeTagList(values)
-          .filter((tag) => !isReservedFolderTag(tag))
-          .filter((tag) => tag !== newGallery),
-    )
-  )
-    changed = true;
-  if (
-    WS.meta.galleryAlbumByGallery instanceof Map &&
-    WS.meta.galleryAlbumByGallery.has(oldGallery)
-  ) {
-    const sourceAlbum = normalizeTagAlbumName(
-      WS.meta.galleryAlbumByGallery.get(oldGallery),
-    );
-    const targetAlbum = normalizeTagAlbumName(
-      WS.meta.galleryAlbumByGallery.get(newGallery),
-    );
-    if (!targetAlbum && sourceAlbum && sourceAlbum !== newGallery) {
-      WS.meta.galleryAlbumByGallery.set(newGallery, sourceAlbum);
-    }
-    WS.meta.galleryAlbumByGallery.delete(oldGallery);
-    changed = true;
-  }
-  const oldKey = tagThumbnailKeyForGallery(oldGallery);
-  const newKey = tagThumbnailKeyForGallery(newGallery);
-  if (rekeyTagThumbnailState(oldKey, newKey)) changed = true;
-  if (rekeyTagAppearancePresetState(oldKey, newKey)) changed = true;
-  if (rekeyTagMediaFilterState(oldKey, newKey)) changed = true;
-  if (rekeyHiddenTagState(oldKey, newKey)) changed = true;
-  if (changed) {
-    metaTrackDirtyDocIds([META_DOC_IDS.tagAlbums]);
-    invalidateDirMetricsCaches();
-  }
-  return changed;
-}
-
-function deleteTagAlbumByName(albumName, scopePath = null) {
-  const album = normalizeTagAlbumName(albumName || "");
-  if (!album) return { changed: false, clearedTags: 0, album: "" };
-  let changed = false;
-  let clearedTags = 0;
-  const normalizedScope = normalizeTagAlbumScopePath(scopePath);
-  const hasScopedAssignments =
-    scopePath != null && tagAlbumHasScopedAssignmentsForScope(scopePath);
-  if (WS.meta && WS.meta.tagAlbumByTag) {
-    const entries = Array.from(WS.meta.tagAlbumByTag.entries());
-    for (let i = 0; i < entries.length; i++) {
-      const parsed = parseTagAlbumMembershipKey(entries[i][0]);
-      const assignedAlbum = normalizeTagAlbumName(entries[i][1] || "");
-      if (!parsed || assignedAlbum !== album) continue;
-      if (scopePath != null) {
-        if (parsed.scoped) {
-          if (parsed.scopePath !== normalizedScope) continue;
-        } else if (hasScopedAssignments) {
-          continue;
-        }
-      }
-      if (
-        metaSetTagAlbumForTag(
-          parsed.tag,
-          "",
-          parsed.scoped ? parsed.scopePath : null,
-        )
-      ) {
-        changed = true;
-        clearedTags++;
-      }
-    }
-  }
-  if (WS.meta && WS.meta.folderAlbumByPath instanceof Map) {
-    for (const [pathRaw, albumRaw] of Array.from(
-      WS.meta.folderAlbumByPath.entries(),
-    )) {
-      if (normalizeTagAlbumName(albumRaw) !== album) continue;
-      if (metaSetAlbumForPath(pathRaw, "")) changed = true;
-    }
-  }
-  if (WS.meta && WS.meta.albumTagsByAlbum instanceof Map) {
-    for (const [albumKeyRaw] of Array.from(WS.meta.albumTagsByAlbum.entries())) {
-      const parsed = parseAlbumTagMembershipKey(albumKeyRaw);
-      if (!parsed || parsed.album !== album) continue;
-      if (scopePath != null) {
-        if (parsed.scoped) {
-          if (parsed.scopePath !== normalizedScope) continue;
-        } else if (hasScopedAssignments) {
-          continue;
-        }
-      }
-      if (metaSetUserTagsForAlbum(parsed.album, parsed.scopePath, []))
-        changed = true;
-    }
-  }
-  if (WS.meta && WS.meta.galleryMemberAlbumsByGallery instanceof Map) {
-    for (const galleryRaw of Array.from(
-      WS.meta.galleryMemberAlbumsByGallery.keys(),
-    )) {
-      const targets = metaGetMemberAlbumTargetsForGallery(galleryRaw);
-      const next = targets.filter(
-        (target) =>
-          target.album !== album ||
-          (scopePath != null && target.originPath !== normalizedScope),
-      );
-      if (next.length === targets.length) continue;
-      if (
-        metaSetMemberAlbumTargetsForGallery(galleryRaw, next)
-      )
-        changed = true;
-    }
-  }
-  if (WS.meta && WS.meta.galleryAlbumByGallery instanceof Map) {
-    for (const [galleryRaw, albumRaw] of Array.from(
-      WS.meta.galleryAlbumByGallery.entries(),
-    )) {
-      if (normalizeTagAlbumName(albumRaw) !== album) continue;
-      if (metaSetAlbumForGallery(galleryRaw, "")) changed = true;
-    }
-  }
-  if (
-    clearTagThumbnailStateByMatch((key) => {
-      const parsed = parseTagThumbnailStructuredKey(key);
-      if (
-        !parsed ||
-        parsed.kind !== "album" ||
-        String(parsed.value || "") !== album
-      )
-        return false;
-      if (scopePath == null) return true;
-      return parsed.scoped
-        ? parsed.scopePath === normalizedScope
-        : !hasScopedAssignments;
-    })
-  )
-    changed = true;
-  if (
-    clearTagAppearancePresetStateByMatch((key) => {
-      const parsed = parseTagThumbnailStructuredKey(key);
-      if (
-        !parsed ||
-        parsed.kind !== "album" ||
-        String(parsed.value || "") !== album
-      )
-        return false;
-      if (scopePath == null) return true;
-      return parsed.scoped
-        ? parsed.scopePath === normalizedScope
-        : !hasScopedAssignments;
-    })
-  )
-    changed = true;
-  if (
-    clearTagMediaFilterStateByMatch((key) => {
-      const parsed = parseTagThumbnailStructuredKey(key);
-      if (
-        !parsed ||
-        parsed.kind !== "album" ||
-        String(parsed.value || "") !== album
-      )
-        return false;
-      if (scopePath == null) return true;
-      return parsed.scoped
-        ? parsed.scopePath === normalizedScope
-        : !hasScopedAssignments;
-    })
-  )
-    changed = true;
-  if (
-    clearHiddenTagStateByMatch((key) => {
-      const parsed = parseTagThumbnailStructuredKey(key);
-      if (
-        !parsed ||
-        parsed.kind !== "album" ||
-        String(parsed.value || "") !== album
-      )
-        return false;
-      if (scopePath == null) return true;
-      return parsed.scoped
-        ? parsed.scopePath === normalizedScope
-        : !hasScopedAssignments;
-    })
-  )
-    changed = true;
-  return { changed, clearedTags, album };
-}
-
-function deleteGalleryByName(galleryName) {
-  const gallery = normalizeGalleryName(galleryName);
-  if (!gallery) return false;
-  let changed = false;
-  if (WS.meta && WS.meta.folderGalleriesByPath instanceof Map) {
-    for (const [pathRaw, galleriesRaw] of Array.from(
-      WS.meta.folderGalleriesByPath.entries(),
-    )) {
-      const next = normalizeTagList(galleriesRaw).filter((item) => item !== gallery);
-      if (metaSetGalleriesForPath(pathRaw, next)) changed = true;
-    }
-  }
-  [
-    WS.meta.galleryMemberTagsByGallery,
-    WS.meta.galleryMemberAlbumsByGallery,
-    WS.meta.galleryUserTagsByGallery,
-    WS.meta.galleryAlbumByGallery,
-  ].forEach((map) => {
-    if (map && map.delete(gallery)) changed = true;
-  });
-  const galleryKey = tagThumbnailKeyForGallery(gallery);
-  if (clearTagThumbnailStateByMatch((key) => key === galleryKey)) changed = true;
-  if (clearTagAppearancePresetStateByMatch((key) => key === galleryKey)) changed = true;
-  if (clearTagMediaFilterStateByMatch((key) => key === galleryKey)) changed = true;
-  if (clearHiddenTagStateByMatch((key) => key === galleryKey)) changed = true;
-  if (changed) {
-    metaTrackDirtyDocIds([META_DOC_IDS.tagAlbums]);
-    invalidateDirMetricsCaches();
-  }
-  return changed;
 }
 
 function tagMediaFilterAxisCycleOptions(axis, allLabel = "All") {
@@ -584,86 +140,25 @@ async function handleTagMenuAction(action) {
   if (!ctx) return;
   closeTagContextMenu();
   const tag = ctx.tag || "";
-  const album = normalizeTagAlbumName(ctx.album || "");
-  const gallery = normalizeGalleryName(ctx.gallery || "");
-  const isAlbumEntry = !!ctx.isAlbumEntry && !!album;
-  const isGalleryEntry = !!ctx.isGalleryEntry && !!gallery;
   const tagKey = String(ctx.tagKey || "");
-  const label = ctx.label || tag || album || gallery;
+  const label = ctx.label || tag;
   const paths = ctx.paths || [];
   if (action === "rename") {
     if (!ctx.canRename) return;
-    // A tag may hold only albums (albumTagsByAlbum) and no folders; renaming still
-    // has to work since renameTagForPaths re-keys the tag inside albums too.
-    if (!isAlbumEntry && !isGalleryEntry && !tagNameExists(tag)) {
+    if (!tagNameExists(tag)) {
       showStatusMessage("No items contain that tag.");
       return;
     }
     beginTagEntryRename(
       {
         tag,
-        album,
-        gallery,
         label,
         paths,
         originPath: String(ctx.originPath || ""),
-        isAlbumEntry,
-        isGalleryEntry,
       },
       ctx.anchor && ctx.anchor.closest && ctx.anchor.closest("#previewBody")
         ? "preview"
         : "directories",
-    );
-    return;
-  }
-  if (action === "remove-from-album") {
-    if (!ctx.canRemoveFromAlbum) return;
-    const albumContext = currentTagMenuAlbumRemovalContext();
-    if (!albumContext) return;
-    const result = removeTagsFromAlbumBulk(
-      [tag],
-      albumContext.album,
-      albumContext.originPath,
-    );
-    if (!result.changed) {
-      showStatusMessage("No tags updated.");
-      return;
-    }
-    metaScheduleSave();
-    refreshAfterTagMetadataChange();
-    showStatusMessage(
-      `Removed tag '${displayTagFolderLabel(label)}' from album '${displayTagFolderLabel(albumContext.album)}'.`,
-    );
-    return;
-  }
-  if (action === "remove-from-gallery") {
-    if (!ctx.canRemoveFromGallery) return;
-    const galleryContext = currentTagMenuGalleryRemovalContext();
-    const galleryName = normalizeGalleryName(galleryContext && galleryContext.gallery);
-    if (!galleryName) return;
-    let changed = false;
-    const memberOriginPath = normalizeTagAlbumScopePath(ctx.originPath || "");
-    if (tag) {
-      const next = metaGetMemberTagTargetsForGallery(galleryName).filter(
-        (item) =>
-          item.tag !== tag || item.originPath !== memberOriginPath,
-      );
-      changed = metaSetMemberTagTargetsForGallery(galleryName, next);
-    } else if (isAlbumEntry) {
-      const next = metaGetMemberAlbumTargetsForGallery(galleryName).filter(
-        (item) =>
-          item.album !== album || item.originPath !== memberOriginPath,
-      );
-      changed = metaSetMemberAlbumTargetsForGallery(galleryName, next);
-    }
-    if (!changed) {
-      showStatusMessage("Nothing changed.");
-      return;
-    }
-    metaScheduleSave();
-    refreshAfterTagMetadataChange();
-    showStatusMessage(
-      `Removed '${displayTagFolderLabel(label)}' from gallery '${displayTagFolderLabel(galleryName)}'.`,
     );
     return;
   }
@@ -683,43 +178,6 @@ async function handleTagMenuAction(action) {
       }
       metaScheduleSave();
       showStatusMessage("Cleared Favorites.");
-      return;
-    }
-    if (isGalleryEntry) {
-      const confirmed = await showAppMenuConfirm(
-        `Delete gallery '${label}'? Nothing inside is deleted. Its folders, tags, and albums just return to their normal place.`,
-        { danger: true },
-      );
-      if (!confirmed) return;
-      const changed = deleteGalleryByName(gallery);
-      if (!changed) {
-        showStatusMessage("Nothing changed.");
-        return;
-      }
-      metaScheduleSave();
-      refreshAfterTagMetadataChange();
-      showStatusMessage(`Deleted gallery '${label}'.`);
-      return;
-    }
-    if (isAlbumEntry) {
-      const confirmed = await showAppMenuConfirm(
-        `Delete album '${label}'? Nothing inside is deleted. Its tags and folders just return to their normal place.`,
-        { danger: true },
-      );
-      if (!confirmed) return;
-      const result = deleteTagAlbumByName(album, ctx.originPath);
-      if (!result.changed) {
-        showStatusMessage("Nothing changed.");
-        return;
-      }
-      metaScheduleSave();
-      refreshAfterTagMetadataChange();
-      const ungroupedCount = Number(result.clearedTags) || 0;
-      showStatusMessage(
-        ungroupedCount
-          ? `Deleted album '${label}' and ungrouped ${ungroupedCount} tag${ungroupedCount === 1 ? "" : "s"}.`
-          : `Deleted album '${label}'.`,
-      );
       return;
     }
     if (!tagNameExists(tag)) {
@@ -781,9 +239,8 @@ async function handleTagMenuAction(action) {
         : {
             kind: "tag",
             tag: String(ctx.tag || ""),
-            album: normalizeTagAlbumName(ctx.album || ""),
             special: String(ctx.special || ""),
-            label: String(ctx.label || ctx.tag || ctx.album || "Tag"),
+            label: String(ctx.label || ctx.tag || "Tag"),
             originPath: String(ctx.originPath || WS.nav?.dirNode?.path || ""),
             placeholder: false,
           },
@@ -796,7 +253,7 @@ async function handleTagMenuAction(action) {
     metaScheduleSave();
     refreshAfterTagMetadataChange();
     showStatusMessage(
-      `${ctx.isHidden ? "Unhid" : "Hid"} ${isGalleryEntry ? "gallery" : isAlbumEntry ? "album" : "tag"} '${label}'.`,
+      `${ctx.isHidden ? "Unhid" : "Hid"} tag '${label}'.`,
     );
     return;
   }
@@ -805,7 +262,7 @@ async function handleTagMenuAction(action) {
     if (!metaClearTagAppearancePresetByKey(tagKey)) return;
     refreshAfterProcessingMetadataChange();
     showStatusMessage(
-      `${isGalleryEntry ? "Gallery" : isAlbumEntry ? "Tag album" : "Tag"} media preset reset.`,
+      `Tag media preset reset.`,
     );
     return;
   }
@@ -815,7 +272,7 @@ async function handleTagMenuAction(action) {
     metaScheduleSave();
     refreshAfterTagMetadataChange();
     showStatusMessage(
-      `${isGalleryEntry ? "Gallery" : isAlbumEntry ? "Tag album" : "Tag"} content filter cleared.`,
+      `Tag content filter cleared.`,
     );
     return;
   }
@@ -824,7 +281,7 @@ async function handleTagMenuAction(action) {
     if (resetTagThumbnailToDefaultByKey(tagKey)) {
       refreshThumbnailUiAfterMetadataChange();
       showStatusMessage(
-        `${isGalleryEntry ? "Gallery" : isAlbumEntry ? "Tag album" : "Tag"} thumbnail reset to default.`,
+        `Tag thumbnail reset to default.`,
       );
     }
     return;
@@ -834,7 +291,7 @@ async function handleTagMenuAction(action) {
     if (metaSetTagThumbnailModeByKey(tagKey, "none")) {
       refreshThumbnailUiAfterMetadataChange();
       showStatusMessage(
-        `${isGalleryEntry ? "Gallery" : isAlbumEntry ? "Tag album" : "Tag"} thumbnail blanked.`,
+        `Tag thumbnail blanked.`,
       );
     }
     return;
@@ -844,7 +301,7 @@ async function handleTagMenuAction(action) {
     if (metaSetTagThumbnailRotateByKey(tagKey)) {
       refreshThumbnailUiAfterMetadataChange();
       showStatusMessage(
-        `${isGalleryEntry ? "Gallery" : isAlbumEntry ? "Tag album" : "Tag"} thumbnail set to shuffle.`,
+        `Tag thumbnail set to shuffle.`,
       );
     }
     return;

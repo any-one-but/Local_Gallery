@@ -475,7 +475,7 @@ naming field on the item's own card** any more (the old press on Add tag
 opened one in the title's place, seeded with the shared Tags), **no Remove
 tag** (a Tag every selected item is in is always listed, ticked, and pressing
 it takes them out -- `addToTagChoiceNames` keeps it even when a lock would
-refuse adding) and **no Add tag to all contents** (see "Contents rules").
+refuse adding) and **no Add tag to all contents**.
 Every way that used to open the card's field -- the bindable tag key
 (`startTagSelectionEdit`), the old item menus -- goes to
 `startPreviewFolderTagEdit`, which opens the new-tag card instead, so
@@ -499,10 +499,8 @@ from under the cursor. If a toggle moves the item off the screen (taking it out
 of the Tag it is viewed through, or into an Exclusive one) the menu closes,
 since it would otherwise be about whatever is selected next
 (`selectMenuTargetIdentity`). **No Tag name has a comma**, since commas
-separate names: `renameTagEverywhere` refuses one (`reason: "comma"`), and a
-library that has some is renamed as it opens, each comma made a space and a
-clash given " 2" (`metaRemoveCommasFromTagNames`, in both
-`metaInitForCurrentWorkspace*`). Favoriting shows
+separate names: `renameTagEverywhere` refuses one (`reason: "comma"`).
+Favoriting shows
 "<name> added to Favorites in <parent>" (or "N items ...") from
 `announceFavoritesAdded`, called by both favorite writers.
 
@@ -769,9 +767,7 @@ Hidden is a state of a **folder only**, never of a file or a Tag
 (`TAGS_CAN_BE_HIDDEN = false` in `tags/container-settings.js`; old hidden-Tag
 entries in `hiddenTagByKey` are kept on disk and ignored). It replaced both the
 old Hidden and Storage (2026-12); the code still says "storage"/"stored" for
-it. The mark is the folder's own `STORAGE_TAG`; an old `HIDDEN_TAG` mark is
-converted once on load (`convertLegacyHiddenFolders`, `HIDDEN_FOLDERS_VERSION`,
-after backing the tags doc up to `tags.before-hidden-merge.log.json`). Only a
+it. The mark is the folder's own `STORAGE_TAG`. Only a
 folder's own mark hides it; `setStorageStateForFolderPaths` is the one writer.
 
 - **It keeps its place.** A hidden folder is left out of the scan
@@ -1085,7 +1081,7 @@ Thumbnail submenu, is never listed as a place ("Set root thumbnail" is gone),
 and `bulkThumbnailTargetsFromSelection` leaves it out. A container showing
 nothing (Blank) lists only its own tab. One walk builds every list, file or container
 (`thumbnailMenuTargetsFromFolder`): the folders up to the root, their Tags
-(tagged by hand or through a contents rule), the Tags holding those Tags, and
+, the Tags holding those Tags, and
 Favorites. A Tag's own list starts with the Tags that hold it, then its
 placement folder upward (`thumbnailMenuTargetsForTagEntry`).
 `applyContainerThumbnailToTarget` runs the chosen row through the same setters
@@ -1883,7 +1879,7 @@ tools that change files on disk are Rename, Move to Trash / Put Back, Hidden
 
 ### Inline edits (rename / tag) and the two rules that keep them unstuck
 
-Every inline edit — folder rename, file rename, tag/album rename, bulk tag — is
+Every inline edit — folder rename, file rename, tag rename, bulk tag — is
 a piece of module state (`RENAME_EDIT_PATH`, `RENAME_EDIT_FILE_ID`,
 `TAG_EDIT_PATH`, `TAG_ENTRY_RENAME_STATE`, `BULK_TAG_PLACEHOLDER`) that makes
 the next render draw an `<input>` on the matching row or card, plus a
@@ -2303,20 +2299,18 @@ ignored.
 
 ### Tags (the only simulated folder)
 
-Tags, albums and galleries used to be three things; they are one now, **Tags**,
-plus the special buckets (Favorites, Untagged, and Hidden, which holds hidden
+**Tags** are the one simulated folder, alongside the special buckets (Favorites, Untagged, and Hidden, which holds hidden
 folders), which stay per folder. The storage is deliberately small:
 
 - `WS.meta.dirTags` still maps folder -> Tag names (the reserved `__favorite__` and
-  `__storage__` markers live in the same list; `__storage__` is the Hidden mark,
-  and an old `__hidden__` is converted on load, see "Hidden folders"). **Names are
+  `__storage__` markers live in the same list; `__storage__` is the Hidden
+  mark, see "Hidden folders"). **Names are
   library-wide**: one Tag per name, wherever its folders are.
 - `WS.meta.tagParents` maps a Tag to the Tags that hold it (Tags can hold Tags).
 - `WS.meta.exclusiveTags` is the Exclusive switch.
 - All three live in `tags.log.json`, schema 3 (`tagParents`, `exclusiveTags`).
-  `tag-albums.log.json` is only a `{ convertedToTags: true }` marker now; its
-  writer keeps the old shape while any legacy map is non-empty, so nothing is
-  ever written away before it has been converted.
+  `tag-albums.log.json`, where a library from before Tags has one, is no
+  longer read or written.
 - Every tag-keyed setting (thumbnail, sort, filter preset, media type, hidden)
   is keyed `tag:<name>` — `tagThumbnailKeyForTag` ignores its scope argument.
 
@@ -2433,9 +2427,6 @@ of a folder's Tags.
   was `""` -- the root -- so a Tag view left in the back-history imposed its sort
   on the root, and "Sort: Score" came out alphabetical there.
 
-The album and gallery code paths are still in the file but unreachable: nothing
-produces an album or gallery entry after conversion.
-
 #### All tags (a utility container)
 
 The All tags utility container adds an
@@ -2455,7 +2446,7 @@ The All Models / All Sets utility containers are two more root cards built the s
 reserved names `ALL_MODELS_NAME` / `ALL_SETS_NAME`, but holding **folders**:
 `tagMemberPaths` answers them from `libraryShapeViewMemberPaths` -- every Model,
 or every Set, read off the tree (Trash and hidden folders left out), memoized on the tag
-model. Tags, Exclusive and contents rules play no part, so a folder an Exclusive
+model. Tags and Exclusive play no part, so a folder an Exclusive
 Tag took out of its Model is still listed, and `recordIsHeldByExclusiveFileTag`
 lets their views see files an Exclusive Tag claimed. Like All tags they have no
 select menu (`VIEW_ONLY_TAG_NAMES`).
@@ -2495,7 +2486,7 @@ with in `tagStorage` (absent means `"sources"`), and a document written under
 an older one has its links moved across once at load (`metaApplyTagsDocLog`),
 leaving the old name an ordinary Tag name. Two differences: **it holds only Tags** -- Edit tags offers it only when
 every selected item is a Tag (`addToTagChoiceNames`), and `getTagModel` ignores
-any folder membership or contents rule naming it -- and **it is always
+any folder membership naming it -- and **it is always
 Exclusive** (forced in `getTagModel`, whatever `exclusiveTags` says), which
 moves only the Tags in it, never the Models they hold. Its card is built with
 the utility containers in `getTagFolderEntriesForDir` (shown when it holds
@@ -2505,48 +2496,16 @@ leaves it out). Hiding the utility containers hides
 the Tags in it too; they never fall back into the root. `tagDisplayName` shows
 it by its label in the menus.
 
-#### Contents rules (retired)
+#### Libraries from before Tags
 
-`Add tag to all contents` used to save a **rule**: "the contents of this
-folder (or Tag) are in these Tags", live, so a folder added later was in the
-Tag too. It was removed on 2026-10-25 (Jo: you add individual things, not an
-evolving mass). `WS.meta.contentTags` (`dir:<path>` / `tag:<name>` -> Tag
-names, `contentTags` in `tags.log.json`) is still read, and `getTagModel`
-still folds what is there into membership, but nothing makes a rule any more:
-as a library opens, `metaMaterializeContentRules` gives every folder a rule
-holds right now the Tag directly and drops the rule. A folder rule whose
-folder is not in the tree is left alone (what it holds cannot be read), and
-keeps counting through `getTagModel`. Rename and move still re-key `dir:`
-rules, and `contentTagsForDirPath` still keeps such a folder out of Untagged.
-
-#### The conversion
-
-`convertLegacyTagMetadata` runs **once**, on the raw documents, before any is
-applied (`convertLoadedTagDocs` in `metaInitForCurrentWorkspaceFs`, the
-synchronous twin in the local-storage path, and on metadata-archive import). It
-is pure and refuses data it already converted (`legacyTagMetadataNeedsConversion`
-is false once the tags doc is schema 3 and the albums doc is marked).
-
-- A tag or album that lived in a folder becomes `folder - name`; a root-level
-  tag and every gallery keep their names. The same name in two folders is two
-  Tags, which is the point.
-- Old albums become Exclusive Tags (they already hid their folders and tags);
-  galleries do not. Album-holds-tag, tag-on-album, gallery members and
-  gallery-in-album all become `tagParents` links, with any loop dropped and
-  reported.
-- A clash is settled shallowest folder first, then gallery < tag < album; the
-  loser gets ` 2`, ` 3`. A name equal to one of `INTERNAL_TAG_NAMES` gets ` (tag)`.
-- A folder inside the Trash is named for where it came from (`trash.log.json`
-  `originalPath`), so putting it back finds its Tag. The folder itself is mapped
-  out of the Trash *before* its parent is taken — the other order named a
-  top-level trashed folder's tags as if it had lived at the root.
-- Settings move from the scoped keys to `tag:<name>`. A setting for a tag no
-  folder carries any more goes to the name that tag would have had, unless a
-  different Tag owns that name.
-- Before replacing anything, the originals are written once to
-  `tags.before-tag-conversion.log.json` and
-  `tag-albums.before-tag-conversion.log.json` beside them (never overwritten);
-  if the backup cannot be written the conversion does not run.
+Albums, galleries, folder-scoped tags, contents rules ("Add tag to all
+contents"), the old `__hidden__` mark and comma Tag names are gone, and so are
+the converters that turned them into Tags on open (removed 2026-12-07, once
+Jo's library was confirmed fully converted). A library that still holds them
+opens without them. The backups the conversions wrote
+(`*.before-tag-conversion.log.json`, `tags.before-hidden-merge.log.json`) and
+`tag-albums.log.json` stay on disk untouched. Saved shortcut keys are taken as
+they are, with no rewriting of old defaults.
 
 ### ALT folders (two versions of one collection)
 

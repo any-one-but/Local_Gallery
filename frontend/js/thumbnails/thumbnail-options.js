@@ -68,7 +68,7 @@ function applyNaturalAspectThumbnailModeFromOptions() {
    Infrastructure shared by the passive-thumbnail loader, navigation entry
    points, and the lead-preview discovery. Two concerns live here:
 
-     1. PREVIEW_THUMB_TARGET_CACHE — remembers which file a folder/tag/album
+     1. PREVIEW_THUMB_TARGET_CACHE — remembers which file a folder/tag
         resolves to for its thumbnail, so repeated renders during navigation
         don't re-walk the subtree. Stores ids only, never media data.
      2. FAST_NAV — detects rapid repeated navigation so the loader can cancel
@@ -81,7 +81,7 @@ function navNow() {
 }
 
 // Resolved thumbnail-target decisions, keyed by "<thumbFilterKey>|<scope>"
-// where scope is a folder path, tag key, or album key. Values are file-id
+// where scope is a folder path, or tag key. Values are file-id
 // strings (or "" meaning "resolved to nothing"). Cleared on workspace reset
 // and whenever thumbnail metadata changes.
 let PREVIEW_THUMB_TARGET_CACHE = new Map();

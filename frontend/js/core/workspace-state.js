@@ -19,14 +19,6 @@ const WS = {
     // Tags that take anything from anywhere (Tag options -> Use anywhere);
     // every other Tag is held to the place its content is in.
     useAnywhereTags: new Set(),
-    tagAlbumByTag: new Map(),
-    folderAlbumByPath: new Map(),
-    albumTagsByAlbum: new Map(),
-    folderGalleriesByPath: new Map(),
-    galleryMemberTagsByGallery: new Map(),
-    galleryMemberAlbumsByGallery: new Map(),
-    galleryUserTagsByGallery: new Map(),
-    galleryAlbumByGallery: new Map(),
     trashItemsByPath: new Map(),
     hiddenTagKeys: new Set(),
     tagMediaFilterByKey: new Map(),
@@ -99,7 +91,6 @@ const WS = {
     aboveRootView: false,
     tagFolderActiveMode: "",
     tagFolderActiveTag: "",
-    tagFolderActiveAlbum: "",
     tagFolderOriginPath: "",
     tagNavStack: [],
     dirSearchPinned: false,
@@ -300,14 +291,6 @@ function resetWorkspace() {
   WS.meta.tagParents.clear();
   WS.meta.exclusiveTags.clear();
   if (WS.meta.useAnywhereTags instanceof Set) WS.meta.useAnywhereTags.clear();
-  WS.meta.tagAlbumByTag.clear();
-  WS.meta.folderAlbumByPath.clear();
-  WS.meta.albumTagsByAlbum.clear();
-  WS.meta.folderGalleriesByPath.clear();
-  WS.meta.galleryMemberTagsByGallery.clear();
-  WS.meta.galleryMemberAlbumsByGallery.clear();
-  WS.meta.galleryUserTagsByGallery.clear();
-  WS.meta.galleryAlbumByGallery.clear();
   WS.meta.trashItemsByPath.clear();
   WS.meta.hiddenTagKeys.clear();
   WS.meta.tagMediaFilterByKey.clear();
@@ -376,7 +359,6 @@ function resetWorkspace() {
   WS.view.aboveRootView = false;
   WS.view.tagFolderActiveMode = "";
   WS.view.tagFolderActiveTag = "";
-  WS.view.tagFolderActiveAlbum = "";
   WS.view.tagFolderOriginPath = "";
   WS.view.tagNavStack = [];
   WS.view.dirSearchPinned = false;

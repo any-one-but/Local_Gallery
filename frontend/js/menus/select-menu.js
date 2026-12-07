@@ -79,7 +79,7 @@ function appMenuSelectionSummary() {
     name = displayName(target.rec.name) || String(target.rec.name || "");
   else if (target.kind === "tag")
     name =
-      String(target.entry.label || target.entry.tag || target.entry.album || target.entry.gallery || "") ||
+      String(target.entry.label || target.entry.tag || "") ||
       "Tag";
   return { target, title: name || "Selected Item", label: "Selected Item" };
 }
@@ -385,9 +385,7 @@ function buildSelectMenuRemovalButton(target) {
     const deletable =
       entry.special === "favorites" ||
       (!entry.special &&
-        (String(entry.tag || "").trim() ||
-          normalizeTagAlbumName(entry.album || "") ||
-          normalizeGalleryName(entry.gallery || "")));
+        String(entry.tag || "").trim());
     if (!deletable) return null;
     label = selectMenuDeleteLabelForTagEntry(entry);
     onClick = () => handleTagMenuAction("delete");
@@ -449,7 +447,7 @@ function buildSelectMenuRemovalButton(target) {
       const regularEntries = deletableEntries.filter((entry) => !entry.special);
       if (regularEntries.length)
         changed =
-          (await deleteSelectedTagAlbumEntries(regularEntries, false, {
+          (await deleteSelectedTagEntries(regularEntries, false, {
             skipConfirm: true,
           })) || changed;
       if (changed) {
@@ -615,11 +613,9 @@ function selectedItemMenuSectionItems(summary) {
     openTagContextMenu({
       entry,
       tag: String(entry.tag || ""),
-      album: String(entry.album || ""),
-      gallery: String(entry.gallery || ""),
       tagKey: tagThumbnailKeyForEntry(entry),
       special: entry.special || "",
-      label: String(entry.label || entry.tag || entry.album || entry.gallery || ""),
+      label: String(entry.label || entry.tag || ""),
       anchor: target.card || selectedItemMenuAnchor(),
       paths: gatherTagPathsForDirs(
         getUnfilteredMembershipDirsForTagEntry(entry),
@@ -640,16 +636,6 @@ function selectedItemMenuSectionItems(summary) {
       openPreviewBulkTagActionMenu(target.entries, "", { container: host });
     }
   }
-
-  // The old view-context removals exposed only the album/gallery currently
-  // being viewed. The membership submenu below supersedes them with every
-  // label shared by the selection.
-  Array.from(host.children).forEach((child) => {
-    if (child.tagName !== "BUTTON") return;
-    const label = String(child.textContent || "").trim().toLowerCase();
-    if (label === "remove from album" || label === "remove from gallery")
-      child.remove();
-  });
 
 
   const infoBlock = promoteItemInfoDropdownToHeader(host);
@@ -699,7 +685,7 @@ function withAppMenuSectionIcon(item) {
 
 /* The select menu's first page gets the same treatment. Most rows are matched
    by label; the red removal row is matched by what it does, because its label
-   names the selection ("Delete album", "Move 3 folders to trash"). */
+   names the selection ("Delete tag", "Move 3 folders to trash"). */
 const SELECT_MENU_ITEM_ICON_KEYS = Object.freeze({
   "Edit tags": "tag",
   Rename: "selectRename",

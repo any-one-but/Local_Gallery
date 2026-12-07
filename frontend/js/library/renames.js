@@ -399,16 +399,6 @@ function updateMetaPathsForRename(oldPrefix, newPrefix) {
     oldPrefix,
     newPrefix,
   );
-  WS.meta.folderGalleriesByPath = remapPathMapKeys(
-    WS.meta.folderGalleriesByPath,
-    oldPrefix,
-    newPrefix,
-  );
-  WS.meta.folderAlbumByPath = remapPathMapKeys(
-    WS.meta.folderAlbumByPath,
-    oldPrefix,
-    newPrefix,
-  );
   WS.meta.folderMediaFilterByPath = remapPathMapKeys(
     WS.meta.folderMediaFilterByPath,
     oldPrefix,
@@ -547,7 +537,6 @@ function updateMetaPathsForRename(oldPrefix, newPrefix) {
     META_DOC_IDS.scores,
     META_DOC_IDS.scoreHistory,
     META_DOC_IDS.tags,
-    META_DOC_IDS.tagAlbums,
     META_DOC_IDS.thumbnails,
     META_DOC_IDS.aspectRatios,
     META_DOC_IDS.appearanceAssignments,

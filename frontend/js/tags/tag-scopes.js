@@ -1,5 +1,5 @@
 /* Tag scopes
-   What a Tag view lists, and the legacy album/gallery scopes. */
+   What a Tag view lists. */
 
 function getUntaggedDirsForNode(dirNode) {
   if (!dirNode) return [];
@@ -10,15 +10,15 @@ function isViewingTagFolder() {
   return !!WS.view.tagFolderActiveMode;
 }
 
-function tagAlbumPerformanceModeValue(mode) {
+function tagPerformanceModeValue(mode) {
   const value = String(mode || "").trim().toLowerCase();
-  return value === "tag" || value === "album";
+  return value === "tag";
 }
 
-function isViewingPerformanceSensitiveTagAlbumFolder() {
+function isViewingPerformanceSensitiveTagFolder() {
   return !!(
     isViewingTagFolder() &&
-    tagAlbumPerformanceModeValue(WS.view && WS.view.tagFolderActiveMode)
+    tagPerformanceModeValue(WS.view && WS.view.tagFolderActiveMode)
   );
 }
 
@@ -118,14 +118,7 @@ function filterTagEntryDirsByVisibleRecords(nodes, entry) {
 }
 
 function tagContainerSortModeForEntry(entry) {
-  const direct = metaGetTagContainerSortMode(tagThumbnailKeyForEntry(entry));
-  if (direct) return direct;
-  if (entry?.tag && entry?.album) {
-    return metaGetTagContainerSortMode(
-      tagThumbnailKeyForAlbum(entry.album, entry.originPath || ""),
-    );
-  }
-  return "";
+  return metaGetTagContainerSortMode(tagThumbnailKeyForEntry(entry)) || "";
 }
 
 function sortDirsForTagEntryContainer(dirs, entry) {
@@ -234,8 +227,8 @@ function getUnfilteredMembershipDirsForTagEntry(entry) {
     return tag ? tagMemberDirNodes(tag) : [];
   }
   if (entry.special === "storage")
-    return getAllStorageDirNodes(normalizeTagAlbumScopePath(entry.originPath || ""));
-  const originPath = normalizeTagAlbumScopePath(entry.originPath || "");
+    return getAllStorageDirNodes(normalizeDirPathValue(entry.originPath || ""));
+  const originPath = normalizeDirPathValue(entry.originPath || "");
   const baseNode = WS.dirByPath.get(originPath) || WS.root;
   if (!baseNode) return [];
   const children = getRawTagScopeChildren(baseNode);
@@ -271,15 +264,6 @@ function dirHasUnfilteredIndexedMedia(dirNode, visited = null) {
   return false;
 }
 
-function visibleRawTagScopeChildren(scopePath) {
-  const scope = normalizeTagAlbumScopePath(scopePath);
-  const baseNode = WS.dirByPath.get(scope) || WS.root;
-  if (!baseNode) return [];
-  const children = getRawTagScopeChildren(baseNode);
-  if (hiddenContentVisibleInCurrentView()) return children;
-  return children.filter((child) => !isDirOrAncestorHidden(child));
-}
-
 function tagHasUnfilteredContent(tagName, scopePath = "", ancestry = null) {
   const tag = normalizeTag(tagName);
   if (!tag) return false;
@@ -303,36 +287,6 @@ function tagHasUnfilteredContent(tagName, scopePath = "", ancestry = null) {
   return false;
 }
 
-function albumHasUnfilteredContent(
-  albumName,
-  scopePath = "",
-  ancestry = null,
-) {
-  const album = normalizeTagAlbumName(albumName);
-  const scope = normalizeTagAlbumScopePath(scopePath);
-  if (!album) return false;
-  const key = `album\n${scope}\n${album}`;
-  const visited = ancestry instanceof Set ? ancestry : new Set();
-  if (visited.has(key)) return false;
-  const nextVisited = new Set(visited);
-  nextVisited.add(key);
-
-  const children = visibleRawTagScopeChildren(scope);
-  if (
-    children.some((child) => {
-      const path = String(child.path || "");
-      const isMember =
-        metaGetAlbumForPath(path) === album ||
-        metaGetUserTags(path).some(
-          (tag) => metaGetTagAlbumForTag(tag, scope) === album,
-        );
-      return isMember && dirHasUnfilteredIndexedMedia(child);
-    })
-  )
-    return true;
-  return false;
-}
-
 function getFastTagScopeModel(dirNode) {
   const path = String(dirNode?.path || "__root__");
   const cacheKey = [
@@ -348,7 +302,6 @@ function getFastTagScopeModel(dirNode) {
       favorites: [],
       untagged: [],
       hidden: [],
-      albumStats: new Map(),
       groupScores: new Map(),
       favoritesScore: 0,
       untaggedScore: 0,
@@ -361,9 +314,7 @@ function getFastTagScopeModel(dirNode) {
   const favorites = [];
   const untagged = [];
   const hidden = [];
-  const albumStats = new Map();
-  const scopePath = String(dirNode?.path || "");
-  // Aggregate scores accumulated in this same pass so tag/album rows can show a
+  // Aggregate scores accumulated in this same pass so tag rows can show a
   // score equal to the sum of their content's scores without a second sweep.
   const groupScores = new Map();
   let favoritesScore = 0;
@@ -375,7 +326,6 @@ function getFastTagScopeModel(dirNode) {
     const childPath = String(child?.path || "");
     if (!childPath) continue;
     const childScore = Number(metaGetScore(childPath)) || 0;
-    const directAlbum = metaGetAlbumForPath(childPath);
     if (metaHasFavorite(childPath)) {
       favorites.push(child);
       favoritesScore += childScore;
@@ -385,10 +335,7 @@ function getFastTagScopeModel(dirNode) {
       hiddenScore += childScore;
     }
     const tags = metaGetUserTags(childPath);
-    // A folder that lives inside an album is contained there, not loose in the
-    // parent, so it must not surface in the parent's "Untagged" bucket. It stays
-    // discoverable through its own tags/Favorites, which are cross-cutting refs.
-    if (!tags.length && !directAlbum) {
+    if (!tags.length) {
       untagged.push(child);
       untaggedScore += childScore;
     }
@@ -404,45 +351,6 @@ function getFastTagScopeModel(dirNode) {
       }
       list.push(child);
       groupScores.set(tag, (groupScores.get(tag) || 0) + childScore);
-      const album = metaGetTagAlbumForTag(tag, scopePath);
-      if (album) {
-        let bucket = albumStats.get(album);
-        if (!bucket) {
-          bucket = {
-            tags: new Set(),
-            folderPaths: new Set(),
-            directFolderPaths: new Set(),
-            dirs: [],
-            score: 0,
-          };
-          albumStats.set(album, bucket);
-        }
-        bucket.tags.add(tag);
-        if (!bucket.folderPaths.has(childPath)) {
-          bucket.folderPaths.add(childPath);
-          bucket.dirs.push(child);
-          bucket.score += childScore;
-        }
-      }
-    }
-    if (directAlbum) {
-      let bucket = albumStats.get(directAlbum);
-      if (!bucket) {
-        bucket = {
-          tags: new Set(),
-          folderPaths: new Set(),
-          directFolderPaths: new Set(),
-          dirs: [],
-          score: 0,
-        };
-        albumStats.set(directAlbum, bucket);
-      }
-      bucket.directFolderPaths.add(childPath);
-      if (!bucket.folderPaths.has(childPath)) {
-        bucket.folderPaths.add(childPath);
-        bucket.dirs.push(child);
-        bucket.score += childScore;
-      }
     }
   }
 
@@ -452,7 +360,6 @@ function getFastTagScopeModel(dirNode) {
     favorites,
     untagged,
     hidden,
-    albumStats,
     groupScores,
     favoritesScore,
     untaggedScore,
@@ -463,121 +370,13 @@ function getFastTagScopeModel(dirNode) {
 }
 
 
-function gatherTagGroupsForDir(dirNode) {
-  return getFastTagScopeModel(dirNode).groups;
-}
-
-function collectAlbumTagGroupsForScope(scopePath = "") {
-  const out = new Map();
-  if (!WS.meta || !WS.meta.albumTagsByAlbum) return out;
-  const normalizedScope = normalizeTagAlbumScopePath(scopePath);
-  for (const [albumKeyRaw, tagsRaw] of WS.meta.albumTagsByAlbum.entries()) {
-    const parsed = parseAlbumTagMembershipKey(albumKeyRaw);
-    if (!parsed || parsed.scopePath !== normalizedScope) continue;
-    const album = normalizeTagAlbumName(parsed.album || "");
-    if (!album) continue;
-    const tags = normalizeTagList(tagsRaw)
-      .filter((tag) => !isReservedFolderTag(tag))
-      .filter((tag) => tag !== album);
-    for (let i = 0; i < tags.length; i++) {
-      const tag = tags[i];
-      if (!tag) continue;
-      let list = out.get(tag);
-      if (!list) {
-        list = [];
-        out.set(tag, list);
-      }
-      list.push({
-        kind: "tag",
-        album,
-        label: album,
-        originPath: normalizedScope,
-        taggedAlbum: true,
-      });
-    }
-  }
-  return out;
-}
-
-function getAlbumEntriesForTagForBaseNode(baseNode, tagName, opts = null) {
-  const tag = normalizeTag(tagName || "");
-  if (!baseNode || !tag) return [];
-  const basePath = String(baseNode.path || "");
-  const albumGroups = collectAlbumTagGroupsForScope(basePath);
-  const entries = albumGroups.get(tag) || [];
-  const skipContentCheck = !!(opts && opts.skipContentCheck);
-  return entries
-    .filter(
-      (entry) =>
-        skipContentCheck ||
-        albumHasUnfilteredContent(entry.album, entry.originPath),
-    )
-    .slice()
-    .sort((a, b) =>
-      compareIndexedNames(String(a.album || ""), String(b.album || "")),
-    );
-}
-
-function getDirectDirsForAlbumForBaseNode(baseNode, albumName) {
-  const album = normalizeTagAlbumName(albumName || "");
-  if (!baseNode || !album) return [];
-  const stats = getFastTagScopeModel(baseNode).albumStats.get(album);
-  if (!stats || !stats.directFolderPaths || !stats.directFolderPaths.size)
-    return [];
-  const out = [];
-  stats.directFolderPaths.forEach((path) => {
-    const node = WS.dirByPath.get(String(path || ""));
-    if (node) out.push(node);
-  });
-  return sortDirCollectionForDisplay(out, `album-direct:${String(baseNode.path || "")}:${album}`);
-}
-
-function getDirectDirsForGallery(galleryName) {
-  const gallery = normalizeGalleryName(galleryName);
-  if (!gallery || !WS.meta || !WS.meta.folderGalleriesByPath) return [];
-  if (galleryIsHiddenFromCurrentView(gallery)) return [];
-  const out = [];
-  for (const [pathRaw, galleriesRaw] of WS.meta.folderGalleriesByPath.entries()) {
-    const path = normalizeDirPathValue(pathRaw);
-    if (!path) continue;
-    const galleries = normalizeTagList(galleriesRaw).map(normalizeGalleryName);
-    if (!galleries.includes(gallery)) continue;
-    const node = WS.dirByPath.get(path);
-    if (
-      node &&
-      (hiddenContentVisibleInCurrentView() || !isDirOrAncestorHidden(node))
-    )
-      out.push(node);
-  }
-  return sortDirCollectionForDisplay(out, `gallery-direct:${gallery}`);
-}
-
 function buildBulkTagPlaceholderEntry() {
   if (!BULK_TAG_PLACEHOLDER) return null;
-  const rawType = String(BULK_TAG_PLACEHOLDER.type || "tag");
   const type =
-    rawType === "album" ||
-    rawType === "folderAlbum" ||
-    rawType === "albumTag" ||
-    rawType === "gallery" ||
-    rawType === "galleryTag" ||
-    rawType === "galleryAlbum" ||
-    rawType === "tagInTag"
-      ? rawType
-      : "tag";
-  const fallbackLabel =
-    type === "album"
-      ? "New tag"
-      : type === "folderAlbum"
-        ? "New tag"
-        : type === "gallery"
-          ? "New tag"
-          : type === "galleryAlbum"
-            ? "New tag"
-          : "New tag";
+    String(BULK_TAG_PLACEHOLDER.type || "") === "tagInTag" ? "tagInTag" : "tag";
   return {
     kind: "tag",
-    label: BULK_TAG_PLACEHOLDER.label || fallbackLabel,
+    label: BULK_TAG_PLACEHOLDER.label || "New tag",
     tag: "",
     count: BULK_TAG_PLACEHOLDER.count || 0,
     placeholder: true,

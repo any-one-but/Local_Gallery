@@ -307,111 +307,6 @@ function metaMakeTagsDocObject() {
   };
 }
 
-function metaMakeTagAlbumsDocObject() {
-  const legacyMaps = [
-    WS.meta && WS.meta.tagAlbumByTag,
-    WS.meta && WS.meta.folderAlbumByPath,
-    WS.meta && WS.meta.albumTagsByAlbum,
-    WS.meta && WS.meta.folderGalleriesByPath,
-    WS.meta && WS.meta.galleryMemberTagsByGallery,
-    WS.meta && WS.meta.galleryMemberAlbumsByGallery,
-    WS.meta && WS.meta.galleryUserTagsByGallery,
-    WS.meta && WS.meta.galleryAlbumByGallery,
-  ];
-  if (!legacyMaps.some((map) => map instanceof Map && map.size)) {
-    return { schema: 5, updatedAt: Date.now(), convertedToTags: true };
-  }
-  const tagAlbumByTag = {};
-  const folderAlbumByPath = {};
-  const albumTagsByAlbum = {};
-  const folderGalleriesByPath = {};
-  const galleryMemberTagsByGallery = {};
-  const galleryMemberAlbumsByGallery = {};
-  const galleryUserTagsByGallery = {};
-  const galleryAlbumByGallery = {};
-  if (WS.meta && WS.meta.tagAlbumByTag) {
-    for (const [tagKeyRaw, albumRaw] of WS.meta.tagAlbumByTag.entries()) {
-      const parsed = parseTagAlbumMembershipKey(tagKeyRaw);
-      const album = normalizeTagAlbumName(albumRaw);
-      if (!parsed || !album) continue;
-      tagAlbumByTag[parsed.key] = album;
-    }
-  }
-  if (WS.meta && WS.meta.folderAlbumByPath) {
-    for (const [pathRaw, albumRaw] of WS.meta.folderAlbumByPath.entries()) {
-      const path = normalizeDirPathValue(pathRaw);
-      const album = normalizeTagAlbumName(albumRaw);
-      if (!path || !album) continue;
-      folderAlbumByPath[path] = album;
-    }
-  }
-  if (WS.meta && WS.meta.albumTagsByAlbum) {
-    for (const [albumKeyRaw, tagsRaw] of WS.meta.albumTagsByAlbum.entries()) {
-      const parsed = parseAlbumTagMembershipKey(albumKeyRaw);
-      if (!parsed) continue;
-      const tags = normalizeTagList(tagsRaw)
-        .filter((tag) => !isReservedFolderTag(tag))
-        .filter((tag) => tag !== parsed.album);
-      if (!tags.length) continue;
-      albumTagsByAlbum[parsed.key] = tags;
-    }
-  }
-  if (WS.meta && WS.meta.folderGalleriesByPath) {
-    for (const [pathRaw, galleriesRaw] of WS.meta.folderGalleriesByPath.entries()) {
-      const path = normalizeDirPathValue(pathRaw);
-      const galleries = normalizeTagList(galleriesRaw).map(normalizeGalleryName).filter(Boolean);
-      if (!path || !galleries.length) continue;
-      folderGalleriesByPath[path] = galleries;
-    }
-  }
-  if (WS.meta && WS.meta.galleryMemberTagsByGallery) {
-    for (const [galleryRaw, tagsRaw] of WS.meta.galleryMemberTagsByGallery.entries()) {
-      const gallery = normalizeGalleryName(galleryRaw);
-      const tags = normalizeGalleryMemberTargets(tagsRaw, "tag");
-      if (!gallery || !tags.length) continue;
-      galleryMemberTagsByGallery[gallery] = tags;
-    }
-  }
-  if (WS.meta && WS.meta.galleryMemberAlbumsByGallery) {
-    for (const [galleryRaw, albumsRaw] of WS.meta.galleryMemberAlbumsByGallery.entries()) {
-      const gallery = normalizeGalleryName(galleryRaw);
-      const albums = normalizeGalleryMemberTargets(albumsRaw, "album");
-      if (!gallery || !albums.length) continue;
-      galleryMemberAlbumsByGallery[gallery] = albums;
-    }
-  }
-  if (WS.meta && WS.meta.galleryUserTagsByGallery) {
-    for (const [galleryRaw, tagsRaw] of WS.meta.galleryUserTagsByGallery.entries()) {
-      const gallery = normalizeGalleryName(galleryRaw);
-      const tags = normalizeTagList(tagsRaw)
-        .filter((tag) => !isReservedFolderTag(tag))
-        .filter((tag) => tag !== gallery);
-      if (!gallery || !tags.length) continue;
-      galleryUserTagsByGallery[gallery] = tags;
-    }
-  }
-  if (WS.meta && WS.meta.galleryAlbumByGallery) {
-    for (const [galleryRaw, albumRaw] of WS.meta.galleryAlbumByGallery.entries()) {
-      const gallery = normalizeGalleryName(galleryRaw);
-      const album = normalizeTagAlbumName(albumRaw);
-      if (!gallery || !album || album === gallery) continue;
-      galleryAlbumByGallery[gallery] = album;
-    }
-  }
-  return {
-    schema: 4,
-    updatedAt: Date.now(),
-    tagAlbumByTag,
-    folderAlbumByPath,
-    albumTagsByAlbum,
-    folderGalleriesByPath,
-    galleryMemberTagsByGallery,
-    galleryMemberAlbumsByGallery,
-    galleryUserTagsByGallery,
-    galleryAlbumByGallery,
-  };
-}
-
 
 function metaMakeAspectRatiosDocObject() {
   const filesByPath = {};
@@ -576,8 +471,6 @@ function metaDocObjectForId(docId) {
       return metaMakeDailyJournalsDocObject();
     case META_DOC_IDS.tags:
       return metaMakeTagsDocObject();
-    case META_DOC_IDS.tagAlbums:
-      return metaMakeTagAlbumsDocObject();
     case META_DOC_IDS.trash:
       return metaMakeTrashDocObject();
     case META_DOC_IDS.thumbnails:

@@ -339,7 +339,6 @@ function navigateToTopLevelRootAfterSystemPortalDisappears() {
   clearTagNavigationStack();
   WS.view.tagFolderActiveMode = "";
   WS.view.tagFolderActiveTag = "";
-  WS.view.tagFolderActiveAlbum = "";
   WS.view.tagFolderOriginPath = "";
   WS.view.favoritesRootActive = false;
   WS.view.hiddenRootActive = false;

@@ -308,7 +308,6 @@ function enterSelectedDirectory() {
   if (pushSimulatedTagViewContextForPath(entry.node?.path || "")) {
     WS.view.tagFolderActiveMode = "";
     WS.view.tagFolderActiveTag = "";
-    WS.view.tagFolderActiveAlbum = "";
     WS.view.tagFolderOriginPath = "";
   }
 
@@ -657,7 +656,6 @@ function toggleFavoritesMode() {
   WS.view.aboveRootView = false;
   WS.view.tagFolderActiveMode = "";
   WS.view.tagFolderActiveTag = "";
-  WS.view.tagFolderActiveAlbum = "";
   WS.view.tagFolderOriginPath = "";
 
   if (!WS.view.favoritesMode) {
@@ -739,7 +737,6 @@ function toggleHiddenMode() {
   WS.view.aboveRootView = false;
   WS.view.tagFolderActiveMode = "";
   WS.view.tagFolderActiveTag = "";
-  WS.view.tagFolderActiveAlbum = "";
   WS.view.tagFolderOriginPath = "";
 
   if (!WS.view.hiddenMode) {

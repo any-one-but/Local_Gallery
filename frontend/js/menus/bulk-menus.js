@@ -47,23 +47,6 @@ function openPreviewBulkFolderActionMenu(paths, anchorPath, opts = {}) {
     metaHasStorage(path) ||
     isStorageStubDirNode(resolveDirNodeForPathOrStorageStub(path));
   const anyStorage = selectedPaths.some(isStoredPath);
-  const activeAlbumRemovalContext = currentFolderMenuAlbumRemovalContext();
-  const canRemoveSelectedFromAlbum =
-    !!activeAlbumRemovalContext &&
-    selectedPaths.some(
-      (p) =>
-        metaGetAlbumForPath(p) ===
-        normalizeTagAlbumName(activeAlbumRemovalContext.album || ""),
-    );
-  const activeGalleryRemovalContext = currentFolderMenuGalleryRemovalContext();
-  const activeGalleryRemovalName = normalizeGalleryName(
-    activeGalleryRemovalContext && activeGalleryRemovalContext.gallery,
-  );
-  const canRemoveSelectedFromGallery =
-    !!activeGalleryRemovalName &&
-    selectedPaths.some((p) =>
-      metaGetGalleriesForPath(p).includes(activeGalleryRemovalName),
-    );
   const quarantineTrashPaths = new Set();
   selectedPaths.forEach((path) => {
     const trashPath = trashTopLevelItemPathForPath(path);
@@ -145,45 +128,6 @@ function openPreviewBulkFolderActionMenu(paths, anchorPath, opts = {}) {
   const folderOptionsSlot = document.createElement("div");
   menu.appendChild(folderOptionsSlot);
 
-  if (canRemoveSelectedFromAlbum) {
-    menu.appendChild(
-      makeBtn("Remove from album", () => {
-        let changed = false;
-        for (let i = 0; i < selectedPaths.length; i++) {
-          if (metaSetAlbumForPath(selectedPaths[i], "")) changed = true;
-        }
-        if (!changed) {
-          showStatusMessage("No folders updated.");
-          return;
-        }
-        metaScheduleSave();
-        refreshAfterTagMetadataChange();
-        showStatusMessage("Took the selected folders out of the Tag.");
-        if (WS.view.bulkSelectMode) finalizeBulkSelectionAction();
-      }),
-    );
-  }
-  if (canRemoveSelectedFromGallery) {
-    menu.appendChild(
-      makeBtn("Remove from gallery", () => {
-        let changed = false;
-        for (let i = 0; i < selectedPaths.length; i++) {
-          const next = metaGetGalleriesForPath(selectedPaths[i]).filter(
-            (item) => item !== activeGalleryRemovalName,
-          );
-          if (metaSetGalleriesForPath(selectedPaths[i], next)) changed = true;
-        }
-        if (!changed) {
-          showStatusMessage("No folders updated.");
-          return;
-        }
-        metaScheduleSave();
-        refreshAfterTagMetadataChange();
-        showStatusMessage("Took the selected folders out of the Tag.");
-        if (WS.view.bulkSelectMode) finalizeBulkSelectionAction();
-      }),
-    );
-  }
   const bulkThumbnailSubmenu = createBulkThumbnailSubmenu(
     bulkThumbnailTargetsFromSelection(selectedPaths, []),
     {
@@ -464,9 +408,7 @@ function openPreviewBulkTagActionMenu(entries, anchorSelectionKey, opts = {}) {
       entry &&
       !entry.special &&
       !entry.placeholder &&
-      (!!String(entry.tag || "").trim() ||
-        !!normalizeTagAlbumName(entry.album || "") ||
-        !!normalizeGalleryName(entry.gallery || "")),
+      !!String(entry.tag || "").trim(),
   );
   const tagAppearancePresetKeys = Array.from(
     new Set(
@@ -481,9 +423,7 @@ function openPreviewBulkTagActionMenu(entries, anchorSelectionKey, opts = {}) {
       entry &&
       !entry.special &&
       !entry.placeholder &&
-      (!!String(entry.tag || "").trim() ||
-        !!normalizeTagAlbumName(entry.album || "") ||
-        !!normalizeGalleryName(entry.gallery || "")),
+      !!String(entry.tag || "").trim(),
   );
   const hideableTagKeys = Array.from(
     new Set(hideableEntries.map((entry) => hiddenTagKeyForEntry(entry)).filter(Boolean)),
@@ -498,16 +438,13 @@ function openPreviewBulkTagActionMenu(entries, anchorSelectionKey, opts = {}) {
     singleRenameEntry &&
     !singleRenameEntry.special &&
     !singleRenameEntry.placeholder &&
-    (String(singleRenameEntry.tag || "").trim() ||
-      normalizeTagAlbumName(singleRenameEntry.album || "") ||
-      normalizeGalleryName(singleRenameEntry.gallery || ""))
+    String(singleRenameEntry.tag || "").trim()
   );
   const singleRegularTagEntry =
     singleRenameEntry &&
     !singleRenameEntry.special &&
     !singleRenameEntry.placeholder &&
-    !!String(singleRenameEntry.tag || "").trim() &&
-    !normalizeTagAlbumName(singleRenameEntry.album || "");
+    !!String(singleRenameEntry.tag || "").trim();
   const nestableTagNames = normalizeTagList(
     selectedEntries
       .filter((entry) => entry && !entry.special && !entry.placeholder)

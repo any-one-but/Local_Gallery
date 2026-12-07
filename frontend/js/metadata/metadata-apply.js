@@ -133,112 +133,6 @@ function metaApplyTagsDocLog(log) {
   invalidateDirMetricsCaches();
 }
 
-function metaApplyTagAlbumsDocLog(log) {
-  if (!log || typeof log !== "object") return;
-  WS.meta.tagAlbumByTag.clear();
-  WS.meta.folderAlbumByPath.clear();
-  WS.meta.albumTagsByAlbum.clear();
-  WS.meta.folderGalleriesByPath.clear();
-  WS.meta.galleryMemberTagsByGallery.clear();
-  WS.meta.galleryMemberAlbumsByGallery.clear();
-  WS.meta.galleryUserTagsByGallery.clear();
-  WS.meta.galleryAlbumByGallery.clear();
-  const tagAlbumByTag =
-    log.tagAlbumByTag && typeof log.tagAlbumByTag === "object"
-      ? log.tagAlbumByTag
-      : {};
-  for (const rawKey of Object.keys(tagAlbumByTag)) {
-    const parsed = parseTagAlbumMembershipKey(rawKey);
-    const album = normalizeTagAlbumName(tagAlbumByTag[rawKey]);
-    if (!parsed || !album) continue;
-    WS.meta.tagAlbumByTag.set(parsed.key, album);
-  }
-  const folderAlbumByPath =
-    log.folderAlbumByPath && typeof log.folderAlbumByPath === "object"
-      ? log.folderAlbumByPath
-      : {};
-  for (const rawPath of Object.keys(folderAlbumByPath)) {
-    const path = normalizeDirPathValue(rawPath);
-    const album = normalizeTagAlbumName(folderAlbumByPath[rawPath]);
-    if (!path || !album) continue;
-    WS.meta.folderAlbumByPath.set(path, album);
-  }
-  const albumTagsByAlbum =
-    log.albumTagsByAlbum && typeof log.albumTagsByAlbum === "object"
-      ? log.albumTagsByAlbum
-      : {};
-  for (const rawKey of Object.keys(albumTagsByAlbum)) {
-    const parsed = parseAlbumTagMembershipKey(rawKey);
-    if (!parsed) continue;
-    const tags = normalizeTagList(albumTagsByAlbum[rawKey])
-      .filter((tag) => !isReservedFolderTag(tag))
-      .filter((tag) => tag !== parsed.album);
-    if (!tags.length) continue;
-    WS.meta.albumTagsByAlbum.set(parsed.key, tags);
-  }
-  const folderGalleriesByPath =
-    log.folderGalleriesByPath && typeof log.folderGalleriesByPath === "object"
-      ? log.folderGalleriesByPath
-      : {};
-  for (const rawPath of Object.keys(folderGalleriesByPath)) {
-    const path = normalizeDirPathValue(rawPath);
-    const galleries = normalizeTagList(folderGalleriesByPath[rawPath])
-      .map(normalizeGalleryName)
-      .filter(Boolean);
-    if (!path || !galleries.length) continue;
-    WS.meta.folderGalleriesByPath.set(path, galleries);
-  }
-  const galleryMemberTagsByGallery =
-    log.galleryMemberTagsByGallery && typeof log.galleryMemberTagsByGallery === "object"
-      ? log.galleryMemberTagsByGallery
-      : {};
-  for (const rawGallery of Object.keys(galleryMemberTagsByGallery)) {
-    const gallery = normalizeGalleryName(rawGallery);
-    const tags = migrateLegacyGalleryMemberTargets(
-      galleryMemberTagsByGallery[rawGallery],
-      "tag",
-    );
-    if (!gallery || !tags.length) continue;
-    WS.meta.galleryMemberTagsByGallery.set(gallery, tags);
-  }
-  const galleryMemberAlbumsByGallery =
-    log.galleryMemberAlbumsByGallery && typeof log.galleryMemberAlbumsByGallery === "object"
-      ? log.galleryMemberAlbumsByGallery
-      : {};
-  for (const rawGallery of Object.keys(galleryMemberAlbumsByGallery)) {
-    const gallery = normalizeGalleryName(rawGallery);
-    const albums = migrateLegacyGalleryMemberTargets(
-      galleryMemberAlbumsByGallery[rawGallery],
-      "album",
-    );
-    if (!gallery || !albums.length) continue;
-    WS.meta.galleryMemberAlbumsByGallery.set(gallery, albums);
-  }
-  const galleryUserTagsByGallery =
-    log.galleryUserTagsByGallery && typeof log.galleryUserTagsByGallery === "object"
-      ? log.galleryUserTagsByGallery
-      : {};
-  for (const rawGallery of Object.keys(galleryUserTagsByGallery)) {
-    const gallery = normalizeGalleryName(rawGallery);
-    const tags = normalizeTagList(galleryUserTagsByGallery[rawGallery])
-      .filter((tag) => !isReservedFolderTag(tag))
-      .filter((tag) => tag !== gallery);
-    if (!gallery || !tags.length) continue;
-    WS.meta.galleryUserTagsByGallery.set(gallery, tags);
-  }
-  const galleryAlbumByGallery =
-    log.galleryAlbumByGallery && typeof log.galleryAlbumByGallery === "object"
-      ? log.galleryAlbumByGallery
-      : {};
-  for (const rawGallery of Object.keys(galleryAlbumByGallery)) {
-    const gallery = normalizeGalleryName(rawGallery);
-    const album = normalizeTagAlbumName(galleryAlbumByGallery[rawGallery]);
-    if (!gallery || !album || album === gallery) continue;
-    WS.meta.galleryAlbumByGallery.set(gallery, album);
-  }
-  invalidateDirMetricsCaches();
-}
-
 function metaApplyTrashDocLog(log) {
   WS.meta.trashItemsByPath.clear();
   if (!log || typeof log !== "object") return;
@@ -402,9 +296,6 @@ function metaApplyDocLogById(docId, log) {
       return;
     case META_DOC_IDS.tags:
       metaApplyTagsDocLog(log);
-      return;
-    case META_DOC_IDS.tagAlbums:
-      metaApplyTagAlbumsDocLog(log);
       return;
     case META_DOC_IDS.trash:
       metaApplyTrashDocLog(log);

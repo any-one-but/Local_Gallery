@@ -655,7 +655,7 @@ function inlineThumbInitClass(src) {
     : "thumbPending";
 }
 
-// Inline thumbnails (.dirInlinePreview — custom folder/tag/album thumbs) set
+// Inline thumbnails (.dirInlinePreview — custom folder/tag thumbs) set
 // their src directly in markup and bypass the passive loader, so they have no
 // per-element load hook. They render with class "thumbPending" (held invisible)
 // and this single delegated, capture-phase listener fades them in once the

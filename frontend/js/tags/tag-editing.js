@@ -72,25 +72,6 @@ function startBulkTagInTag(tags, preferPane = "") {
   return setBulkTagPlaceholder(tags, "New tag", "tagInTag", "", preferPane);
 }
 
-function startBulkFolderAlbuming(paths, preferPane = "") {
-  if (
-    canUseBulkTagPlaceholderUi() &&
-    setBulkTagPlaceholder(paths, "New tag", "folderAlbum", "", preferPane)
-  )
-    return;
-}
-
-function startBulkGallerying(targets, preferPane = "") {
-  if (!canUseBulkTagPlaceholderUi()) return false;
-  return setBulkTagPlaceholder(
-    targets,
-    "New tag",
-    "gallery",
-    "",
-    preferPane,
-  );
-}
-
 function setBulkTagPlaceholder(
   items,
   label = "New tag",
@@ -104,93 +85,24 @@ function setBulkTagPlaceholder(
   // was invoked from; drop the suppression window and close the menu first.
   allowMenuClose();
   closeActionMenus();
-  const rawType = String(placeholderType || "tag");
-  const type =
-    rawType === "album" ||
-    rawType === "folderAlbum" ||
-    rawType === "albumTag" ||
-    rawType === "gallery" ||
-    rawType === "galleryTag" ||
-    rawType === "galleryAlbum" ||
-    rawType === "tagInTag"
-      ? rawType
-      : "tag";
-  let unique = [];
-  if (type === "album" || type === "tagInTag") {
-    unique = normalizeTagList(items).filter((tag) => !isReservedFolderTag(tag));
-  } else if (type === "albumTag") {
-    const seen = new Set();
-    const arr = Array.isArray(items) ? items : [];
-    for (let i = 0; i < arr.length; i++) {
-      const album = normalizeTagAlbumName(arr[i]?.album || "");
-      const targetOriginPath = String(arr[i]?.originPath || "");
-      const key = albumTagMembershipKey(album, targetOriginPath);
-      if (!album || !key || seen.has(key)) continue;
-      seen.add(key);
-      unique.push({ album, originPath: targetOriginPath });
-    }
-  } else if (type === "gallery") {
-    const seen = new Set();
-    const arr = Array.isArray(items) ? items : [];
-    for (let i = 0; i < arr.length; i++) {
-      const item = arr[i];
-      if (typeof item === "string") {
-        const path = normalizeDirPathValue(item);
-        const key = path ? `dir:${path}` : "";
-        if (!key || seen.has(key)) continue;
-        seen.add(key);
-        unique.push({ kind: "dir", path });
-        continue;
-      }
-      const kind = String(item?.kind || "");
-      if (kind === "dir") {
-        const path = normalizeDirPathValue(item.path || "");
-        const key = path ? `dir:${path}` : "";
-        if (!key || seen.has(key)) continue;
-        seen.add(key);
-        unique.push({ kind: "dir", path });
-      } else if (kind === "tag") {
-        const tag = normalizeTag(item.tag || "");
-        const originPath = normalizeTagAlbumScopePath(item.originPath || "");
-        const key = tag ? `tag:${originPath}:${tag}` : "";
-        if (!key || seen.has(key)) continue;
-        seen.add(key);
-        unique.push({ kind: "tag", tag, originPath });
-      } else if (kind === "album") {
-        const album = normalizeTagAlbumName(item.album || "");
-        const originPath = normalizeTagAlbumScopePath(item.originPath || "");
-        const key = album ? `album:${originPath}:${album}` : "";
-        if (!key || seen.has(key)) continue;
-        seen.add(key);
-        unique.push({ kind: "album", album, originPath });
-      }
-    }
-  } else if (type === "galleryTag" || type === "galleryAlbum") {
-    unique = Array.from(
-      new Set((items || []).map(normalizeGalleryName).filter(Boolean)),
-    );
-  } else {
-    unique = Array.from(
-      new Set((items || []).map((p) => String(p || ""))),
-    ).filter((p) => p);
-  }
+  const type = String(placeholderType || "") === "tagInTag" ? "tagInTag" : "tag";
+  const unique =
+    type === "tagInTag"
+      ? normalizeTagList(items).filter((tag) => !isReservedFolderTag(tag))
+      : Array.from(new Set((items || []).map((p) => String(p || "")))).filter(
+          (p) => p,
+        );
   if (!unique.length) return false;
   const prefersPreview = String(preferPane || "").toLowerCase() === "preview";
   // The new-tag card's field starts at "New tag" and carries the settings
-  // chosen under Create new (applyPendingContainerOverrides). Only the old
-  // gallery editor is still seeded with what every selected item shares.
+  // chosen under Create new (applyPendingContainerOverrides).
   const createNew =
-    (type === "tag" || type === "tagInTag") &&
     extra &&
     extra.createNew &&
     typeof extra.createNew === "object"
       ? extra.createNew
       : null;
-  const commonGalleries =
-    type === "gallery" ? commonGalleryNamesForTargets(unique) : [];
-  const effectiveLabel = commonGalleries.length
-      ? commonGalleries.join(", ")
-      : label;
+  const effectiveLabel = label;
   BULK_TAG_PLACEHOLDER = {
     type,
     label: effectiveLabel,
@@ -200,16 +112,10 @@ function setBulkTagPlaceholder(
   TAG_ENTRY_RENAME_STATE = {
     tag: "",
     label: effectiveLabel,
-    paths: type === "tag" || type === "folderAlbum" ? unique.slice() : [],
-    tags: type === "album" || type === "tagInTag" ? unique.slice() : [],
-    albumTargets: type === "albumTag" ? unique.slice() : [],
-    galleryTargets: type === "gallery" ? unique.slice() : [],
-    galleries:
-      type === "galleryTag" || type === "galleryAlbum" ? unique.slice() : [],
-    originPath: type === "album" ? String(originPath || "") : "",
+    paths: type === "tag" ? unique.slice() : [],
+    tags: type === "tagInTag" ? unique.slice() : [],
     placeholder: true,
     placeholderType: type,
-    commonGalleries: type === "gallery" ? commonGalleries : undefined,
     createSingleContainer: !!createNew,
     pendingContainerOverrides: createNew ? { ...createNew } : undefined,
   };
@@ -269,31 +175,9 @@ function beginTagEntryRename(renameState, preferPane = "") {
   return true;
 }
 
-function tagEntryRenameStateIsAlbum(state) {
-  if (!state) return false;
-  const album = normalizeTagAlbumName(state.album || "");
-  const tag = normalizeTag(state.tag || "");
-  // Album entries hosted inside a gallery also carry the containing gallery's
-  // name. The album field identifies the item being renamed; gallery is only
-  // contextual in that case.
-  return !!album && !tag;
-}
-
-function tagEntryRenameStateIsGallery(state) {
-  if (!state) return false;
-  const gallery = normalizeGalleryName(state.gallery || "");
-  const tag = normalizeTag(state.tag || "");
-  const album = normalizeTagAlbumName(state.album || "");
-  return !!gallery && !tag && !album;
-}
-
 function tagEntryRenameValueFromState(state) {
   if (!state) return "";
   if (state.placeholder) return String(state.label || "");
-  if (tagEntryRenameStateIsAlbum(state))
-    return String(state.album || state.label || "");
-  if (tagEntryRenameStateIsGallery(state))
-    return String(state.gallery || state.label || "");
   return String(state.tag || state.label || "");
 }
 
@@ -321,17 +205,10 @@ function pendingContainerOverrideKey(state, containerName) {
   const pending = state?.pendingContainerOverrides;
   const kind = String(pending?.containerType || "");
   if (!kind) return "";
-  if (kind === "gallery") return tagThumbnailKeyForGallery(containerName);
-
   let scopePath = String(state?.originPath || "");
-  if (!scopePath && Array.isArray(state?.albumTargets))
-    scopePath = String(state.albumTargets[0]?.originPath || "");
   if (!scopePath && Array.isArray(state?.paths) && state.paths.length)
     scopePath = hiddenTagScopePathForDirPath(state.paths[0]);
-  scopePath = normalizeTagAlbumScopePath(scopePath);
-  return kind === "album"
-    ? tagThumbnailKeyForAlbum(containerName, scopePath)
-    : tagThumbnailKeyForTag(containerName, scopePath);
+  return tagThumbnailKeyForTag(containerName, normalizeDirPathValue(scopePath));
 }
 
 function applyPendingContainerOverrides(state, containerName) {
@@ -377,42 +254,6 @@ function applyPendingContainerOverrides(state, containerName) {
 function commitTagEntryRename(inputEl) {
   if (!TAG_ENTRY_RENAME_STATE || !inputEl) return;
   const state = TAG_ENTRY_RENAME_STATE;
-  // Gallery membership is also many-to-many. The editor starts with the
-  // galleries shared by all selected folders/tags/albums, then applies only
-  // the removed and added names to every target.
-  if (
-    state.placeholder &&
-    state.placeholderType === "gallery" &&
-    Array.isArray(state.commonGalleries) &&
-    !state.createSingleContainer
-  ) {
-    TAG_ENTRY_RENAME_STATE = null;
-    clearBulkTagPlaceholder();
-    const committed = normalizeTagsFromText(inputEl.value || "").map(
-      normalizeGalleryName,
-    );
-    const committedSet = new Set(committed);
-    const baseline = normalizeTagList(state.commonGalleries).map(
-      normalizeGalleryName,
-    );
-    const baselineSet = new Set(baseline);
-    const removed = baseline.filter((gallery) => !committedSet.has(gallery));
-    const added = committed.filter((gallery) => !baselineSet.has(gallery));
-    const changed = metaApplyBulkGalleryDiff(
-      state.galleryTargets,
-      removed,
-      added,
-    );
-    if (!changed) {
-      showStatusMessage("Nothing changed.");
-      renderDirectoriesPane(true);
-      renderPreviewPane(false, true);
-      syncButtons();
-      return;
-    }
-    finalizeBulkSelectionAction();
-    return;
-  }
   // The new-tag card takes a list: "A, B" puts the selection in both, a name
   // that exists gets it, and a name that does not is made -- with the settings
   // chosen under Create new, which go to the new names only. Commas only ever
@@ -493,265 +334,30 @@ function commitTagEntryRename(inputEl) {
     syncButtons();
     return;
   }
-  const isPlaceholder = !!state.placeholder;
-  const isAlbumRename = tagEntryRenameStateIsAlbum(state);
-  const isGalleryRename = tagEntryRenameStateIsGallery(state);
-  const oldGalleryName = normalizeGalleryName(state.gallery || "");
-  const desiredGalleryName = normalizeGalleryName(desired);
-  const galleryMergeTargetExists =
-    isGalleryRename &&
-    desiredGalleryName !== oldGalleryName &&
-    getAllGalleryNames().includes(desiredGalleryName);
   TAG_ENTRY_RENAME_STATE = null;
-  if (
-    !isPlaceholder &&
-    desired === normalizeTag(tagEntryRenameValueFromState(state))
-  ) {
+  if (desired === normalizeTag(tagEntryRenameValueFromState(state))) {
     showStatusMessage("Tag name unchanged.");
     renderDirectoriesPane(true);
     renderPreviewPane(false, true);
     syncButtons();
     return;
   }
-  if (isPlaceholder) {
-    clearBulkTagPlaceholder();
-    if (state.placeholderType === "album") {
-      const changed = assignTagAlbumForTagsBulk(
-        state.tags,
-        desired,
-        state.originPath,
-      );
-      if (!changed) {
-        showStatusMessage("No tags updated.");
-        renderDirectoriesPane(true);
-        renderPreviewPane(false, true);
-        syncButtons();
-        return;
-      }
-    } else if (state.placeholderType === "folderAlbum") {
-      const changed = assignAlbumForFoldersBulk(state.paths, desired);
-      if (!changed) {
-        showStatusMessage("No folders updated.");
-        renderDirectoriesPane(true);
-        renderPreviewPane(false, true);
-        syncButtons();
-        return;
-      }
-    } else if (state.placeholderType === "albumTag") {
-      const changed = addUserTagsToAlbumsBulk(state.albumTargets, [desired]);
-      if (!changed) {
-        showStatusMessage("Nothing changed.");
-        renderDirectoriesPane(true);
-        renderPreviewPane(false, true);
-        syncButtons();
-        return;
-      }
-    } else if (state.placeholderType === "gallery") {
-      const changed = assignTargetsToGalleryBulk(state.galleryTargets, desired);
-      if (!changed) {
-        showStatusMessage("No items updated.");
-        renderDirectoriesPane(true);
-        renderPreviewPane(false, true);
-        syncButtons();
-        return;
-      }
-    } else if (state.placeholderType === "galleryTag") {
-      const changed = addUserTagsToGalleryBulk(state.galleries, [desired]);
-      if (!changed) {
-        showStatusMessage("Nothing changed.");
-        renderDirectoriesPane(true);
-        renderPreviewPane(false, true);
-        syncButtons();
-        return;
-      }
-    } else if (state.placeholderType === "galleryAlbum") {
-      const changed = assignAlbumForGalleriesBulk(state.galleries, desired);
-      if (!changed) {
-        showStatusMessage("Nothing changed.");
-        renderDirectoriesPane(true);
-        renderPreviewPane(false, true);
-        syncButtons();
-        return;
-      }
-    }
-    applyPendingContainerOverrides(state, desired);
-    finalizeBulkSelectionAction();
-    return;
-  }
-  let changed = false;
-  if (isAlbumRename) {
-    changed = renameTagAlbumByName(state.album, desired, state.originPath);
-  } else if (isGalleryRename) {
-    changed = renameGalleryByName(state.gallery, desired);
-  } else {
-    const result = renameTagEverywhere(state.tag, desired);
-    if (!result.ok) {
-      showStatusMessage(
-        result.reason === "exists"
-          ? `A tag named '${desired}' already exists.`
-          : result.reason === "reserved"
-            ? `'${desired}' is a name Local Gallery uses itself.`
-            : result.reason === "comma"
-              ? "A tag name can't have a comma in it: commas separate tags."
-              : "Tag name unchanged.",
-      );
-      finishTagEntryRenameRender();
-      return;
-    }
-    changed = true;
-  }
-  if (!changed) {
+  const result = renameTagEverywhere(state.tag, desired);
+  if (!result.ok) {
     showStatusMessage(
-      isGalleryRename
-        ? "Gallery could not be renamed."
-        : isAlbumRename
-          ? "No tag albums updated."
-          : "No folders updated.",
+      result.reason === "exists"
+        ? `A tag named '${desired}' already exists.`
+        : result.reason === "reserved"
+          ? `'${desired}' is a name Local Gallery uses itself.`
+          : result.reason === "comma"
+            ? "A tag name can't have a comma in it: commas separate tags."
+            : "Tag name unchanged.",
     );
     finishTagEntryRenameRender();
     return;
   }
   metaScheduleSave();
   refreshAfterTagMetadataChange();
-  if (isGalleryRename) {
-    showStatusMessage(
-      galleryMergeTargetExists
-        ? `Merged gallery '${oldGalleryName}' into '${desiredGalleryName}'.`
-        : `Renamed gallery '${oldGalleryName}' to '${desiredGalleryName}'.`,
-    );
-  }
-}
-
-function assignTagAlbumForTagsBulk(tags, albumName, scopePath = null) {
-  const album = normalizeTagAlbumName(albumName);
-  if (!album) return false;
-  const normalizedTags = normalizeTagList(tags).filter(
-    (tag) => !isReservedFolderTag(tag),
-  );
-  if (!normalizedTags.length) return false;
-  let changed = false;
-  let changedCount = 0;
-  for (let i = 0; i < normalizedTags.length; i++) {
-    if (metaSetTagAlbumForTag(normalizedTags[i], album, scopePath)) {
-      changed = true;
-      changedCount++;
-    }
-  }
-  if (!changed) return false;
-  metaScheduleSave();
-  refreshAfterTagMetadataChange();
-  showStatusMessage(
-    `Assigned ${changedCount} tag${changedCount === 1 ? "" : "s"} to album '${album}'.`,
-  );
-  return true;
-}
-
-function assignAlbumForFoldersBulk(paths, albumName) {
-  const album = normalizeTagAlbumName(albumName);
-  if (!album) return false;
-  const list = Array.isArray(paths) ? paths : Array.from(paths || []);
-  let changed = false;
-  let changedCount = 0;
-  for (let i = 0; i < list.length; i++) {
-    const p = normalizeDirPathValue(list[i]);
-    if (!p) continue;
-    if (metaSetAlbumForPath(p, album)) {
-      changed = true;
-      changedCount++;
-    }
-  }
-  if (!changed) return false;
-  metaScheduleSave();
-  refreshAfterTagMetadataChange();
-  showStatusMessage(
-    `Moved ${changedCount} folder${changedCount === 1 ? "" : "s"} to album '${album}'.`,
-  );
-  return true;
-}
-
-function addUserTagsToAlbumsBulk(albumTargets, tagsToAdd) {
-  const add = normalizeTagList(tagsToAdd).filter(
-    (tag) => !isReservedFolderTag(tag),
-  );
-  if (!add.length) return false;
-  const targets = Array.isArray(albumTargets) ? albumTargets : [];
-  let changed = false;
-  let changedCount = 0;
-  for (let i = 0; i < targets.length; i++) {
-    const album = normalizeTagAlbumName(targets[i]?.album || "");
-    const originPath = String(targets[i]?.originPath || "");
-    if (!album) continue;
-    const existing = metaGetUserTagsForAlbum(album, originPath);
-    const next = normalizeTagList(existing.concat(add)).filter(
-      (tag) => tag !== album,
-    );
-    if (metaSetUserTagsForAlbum(album, originPath, next)) {
-      changed = true;
-      changedCount++;
-    }
-  }
-  if (!changed) return false;
-  metaScheduleSave();
-  refreshAfterTagMetadataChange();
-  showStatusMessage(
-    `Tagged ${changedCount} album${changedCount === 1 ? "" : "s"}.`,
-  );
-  return true;
-}
-
-function assignTargetsToGalleryBulk(targets, galleryName) {
-  const gallery = normalizeGalleryName(galleryName);
-  if (!gallery) return false;
-  const list = Array.isArray(targets) ? targets : [];
-  let changed = false;
-  let changedCount = 0;
-  const addTags = [];
-  const addAlbums = [];
-  for (let i = 0; i < list.length; i++) {
-    const target = list[i] || {};
-    const kind = String(target.kind || "");
-    if (kind === "dir") {
-      if (metaAddGalleryForPath(target.path, gallery)) {
-        changed = true;
-        changedCount++;
-      }
-    } else if (kind === "tag") {
-      const tag = normalizeTag(target.tag || "");
-      if (tag)
-        addTags.push({
-          tag,
-          originPath: normalizeTagAlbumScopePath(target.originPath || ""),
-        });
-    } else if (kind === "album") {
-      const album = normalizeTagAlbumName(target.album || "");
-      if (album)
-        addAlbums.push({
-          album,
-          originPath: normalizeTagAlbumScopePath(target.originPath || ""),
-        });
-    }
-  }
-  if (addTags.length) {
-    const next = metaGetMemberTagTargetsForGallery(gallery).concat(addTags);
-    if (metaSetMemberTagTargetsForGallery(gallery, next)) {
-      changed = true;
-      changedCount += addTags.length;
-    }
-  }
-  if (addAlbums.length) {
-    const next = metaGetMemberAlbumTargetsForGallery(gallery).concat(addAlbums);
-    if (metaSetMemberAlbumTargetsForGallery(gallery, next)) {
-      changed = true;
-      changedCount += addAlbums.length;
-    }
-  }
-  if (!changed) return false;
-  metaScheduleSave();
-  refreshAfterTagMetadataChange();
-  showStatusMessage(
-    `Added ${changedCount} item${changedCount === 1 ? "" : "s"} to gallery '${gallery}'.`,
-  );
-  return true;
 }
 
 function metaToggleFavorite(path) {
@@ -818,72 +424,12 @@ function metaAddUserTagsBulk(paths, tagsToAdd) {
   announceTagLockRefusals(refused);
 }
 
-function galleryNamesForTarget(target, galleryNames = null) {
-  const item = target && typeof target === "object" ? target : null;
-  if (!item) return [];
-  const names = Array.isArray(galleryNames)
-    ? galleryNames
-    : getAllGalleryNames();
-  const kind = String(item.kind || "");
-  if (kind === "dir") {
-    const memberships = new Set(metaGetGalleriesForPath(item.path));
-    return names.filter((gallery) => memberships.has(gallery));
-  }
-  if (kind === "tag") {
-    const tag = normalizeTag(item.tag || "");
-    const originPath = normalizeTagAlbumScopePath(item.originPath || "");
-    if (!tag) return [];
-    return names.filter((gallery) =>
-      metaGetMemberTagTargetsForGallery(gallery).some(
-        (target) =>
-          target.tag === tag && target.originPath === originPath,
-      ),
-    );
-  }
-  if (kind === "album") {
-    const album = normalizeTagAlbumName(item.album || "");
-    const originPath = normalizeTagAlbumScopePath(item.originPath || "");
-    if (!album) return [];
-    return names.filter((gallery) =>
-      metaGetMemberAlbumTargetsForGallery(gallery).some(
-        (target) =>
-          target.album === album && target.originPath === originPath,
-      ),
-    );
-  }
-  return [];
-}
-
-// The galleries shared by every selected target. Gallery membership supports
-// real folders plus virtual tags and albums, so resolve each target through its
-// own metadata relation before intersecting the names.
-function commonGalleryNamesForTargets(targets) {
-  const list = Array.isArray(targets) ? targets.filter(Boolean) : [];
-  if (!list.length) return [];
-  const galleryNames = getAllGalleryNames();
-  let common = null;
-  for (let i = 0; i < list.length; i++) {
-    const memberships = new Set(
-      galleryNamesForTarget(list[i], galleryNames),
-    );
-    if (common === null) {
-      common = memberships;
-    } else {
-      for (const gallery of Array.from(common)) {
-        if (!memberships.has(gallery)) common.delete(gallery);
-      }
-    }
-    if (!common.size) return [];
-  }
-  return common ? Array.from(common) : [];
-}
-
 function labelTargetForTagEntry(entry) {
   if (!entry || entry.kind !== "tag" || entry.special || entry.placeholder)
     return null;
   const tag = normalizeTag(entry.tag || "");
   return tag
-    ? { kind: "tag", tag, originPath: normalizeTagAlbumScopePath(entry.originPath || "") }
+    ? { kind: "tag", tag, originPath: normalizeDirPathValue(entry.originPath || "") }
     : null;
 }
 
@@ -918,115 +464,6 @@ function labelTargetsForSelectionTarget(selectionTarget) {
     out.push(item);
   }
   return out;
-}
-
-function metaApplyBulkGalleryDiff(targets, removeGalleries, addGalleries) {
-  const remove = new Set(
-    normalizeTagList(removeGalleries).map(normalizeGalleryName),
-  );
-  const add = normalizeTagList(addGalleries).map(normalizeGalleryName);
-  const list = Array.isArray(targets) ? targets.filter(Boolean) : [];
-  if (!list.length || (!remove.size && !add.length)) return false;
-
-  let changed = false;
-  let changedCount = 0;
-  for (let i = 0; i < list.length; i++) {
-    const target = list[i] || {};
-    const kind = String(target.kind || "");
-    let targetChanged = false;
-    if (kind === "dir") {
-      const current = metaGetGalleriesForPath(target.path);
-      const next = normalizeTagList(
-        current.filter((gallery) => !remove.has(gallery)).concat(add),
-      ).map(normalizeGalleryName);
-      targetChanged = metaSetGalleriesForPath(target.path, next);
-    } else if (kind === "tag") {
-      const tag = normalizeTag(target.tag || "");
-      const originPath = normalizeTagAlbumScopePath(target.originPath || "");
-      if (!tag) continue;
-      for (const gallery of remove) {
-        const current = metaGetMemberTagTargetsForGallery(gallery);
-        if (
-          !current.some(
-            (item) => item.tag === tag && item.originPath === originPath,
-          )
-        )
-          continue;
-        if (
-          metaSetMemberTagTargetsForGallery(
-            gallery,
-            current.filter(
-              (item) =>
-                item.tag !== tag || item.originPath !== originPath,
-            ),
-          )
-        )
-          targetChanged = true;
-      }
-      for (let j = 0; j < add.length; j++) {
-        const gallery = add[j];
-        const current = metaGetMemberTagTargetsForGallery(gallery);
-        if (
-          !current.some(
-            (item) => item.tag === tag && item.originPath === originPath,
-          ) &&
-          metaSetMemberTagTargetsForGallery(
-            gallery,
-            current.concat([{ tag, originPath }]),
-          )
-        )
-          targetChanged = true;
-      }
-    } else if (kind === "album") {
-      const album = normalizeTagAlbumName(target.album || "");
-      const originPath = normalizeTagAlbumScopePath(target.originPath || "");
-      if (!album) continue;
-      for (const gallery of remove) {
-        const current = metaGetMemberAlbumTargetsForGallery(gallery);
-        if (
-          !current.some(
-            (item) => item.album === album && item.originPath === originPath,
-          )
-        )
-          continue;
-        if (
-          metaSetMemberAlbumTargetsForGallery(
-            gallery,
-            current.filter(
-              (item) =>
-                item.album !== album || item.originPath !== originPath,
-            ),
-          )
-        )
-          targetChanged = true;
-      }
-      for (let j = 0; j < add.length; j++) {
-        const gallery = add[j];
-        const current = metaGetMemberAlbumTargetsForGallery(gallery);
-        if (
-          !current.some(
-            (item) => item.album === album && item.originPath === originPath,
-          ) &&
-          metaSetMemberAlbumTargetsForGallery(
-            gallery,
-            current.concat([{ album, originPath }]),
-          )
-        )
-          targetChanged = true;
-      }
-    }
-    if (!targetChanged) continue;
-    changed = true;
-    changedCount++;
-  }
-  if (!changed) return false;
-
-  metaScheduleSave();
-  refreshAfterTagMetadataChange();
-  showStatusMessage(
-    `Updated galleries for ${changedCount} item${changedCount === 1 ? "" : "s"}.`,
-  );
-  return true;
 }
 
 // Apply a tag delta to many folders at once: strip `removeTags`, add `addTags`,

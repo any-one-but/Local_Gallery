@@ -21,7 +21,6 @@ function snapshotRefreshState() {
       aboveRootView: !!WS.view.aboveRootView,
       tagFolderActiveMode: WS.view.tagFolderActiveMode,
       tagFolderActiveTag: WS.view.tagFolderActiveTag,
-      tagFolderActiveAlbum: WS.view.tagFolderActiveAlbum,
       tagFolderOriginPath: WS.view.tagFolderOriginPath,
       favoritesMode: WS.view.favoritesMode,
       favoritesRootActive: !!WS.view.favoritesRootActive,
@@ -57,7 +56,6 @@ function restoreRefreshViewState(viewState) {
   WS.view.aboveRootView = !!viewState.aboveRootView && showRootViewEnabled();
   WS.view.tagFolderActiveMode = String(viewState.tagFolderActiveMode || "");
   WS.view.tagFolderActiveTag = String(viewState.tagFolderActiveTag || "");
-  WS.view.tagFolderActiveAlbum = String(viewState.tagFolderActiveAlbum || "");
   WS.view.tagFolderOriginPath = String(viewState.tagFolderOriginPath || "");
   WS.view.favoritesMode = !!viewState.favoritesMode;
   WS.view.favoritesRootActive = !!viewState.favoritesRootActive;
@@ -145,7 +143,6 @@ function capturePreviewRestoreState(previewState = null) {
         kind: "tag-dir",
         mode: String(src.dirNode._tagPreviewMode || ""),
         tag: String(src.dirNode._tagPreviewTag || ""),
-        album: String(src.dirNode._tagPreviewAlbum || ""),
         originPath: String(
           src.dirNode._tagPreviewOriginPath || src.dirNode.parent?.path || "",
         ),
@@ -174,7 +171,6 @@ function clonePreviewRestoreState(state) {
       kind,
       mode: String(state.mode || ""),
       tag: String(state.tag || ""),
-      album: String(state.album || ""),
       originPath: String(state.originPath || ""),
     };
   }
@@ -209,7 +205,6 @@ function applyCapturedPreviewStateAfterRebuild(previewState) {
       st.mode || "",
       st.tag || "",
       st.originPath || "",
-      st.album || "",
     );
     if (!node) return false;
     applyPreviewState({ kind: "dir", dirNode: node, fileId: null });
@@ -523,7 +518,6 @@ function restoreViewerCloseState(state, opts = null) {
         previewState.mode || "",
         previewState.tag || "",
         previewState.originPath || "",
-        previewState.album || "",
       );
       if (previewNode) {
         applyPreviewState({ kind: "dir", dirNode: previewNode, fileId: null });
@@ -643,7 +637,6 @@ function plainLocationViewState(view) {
     aboveRootView: false,
     tagFolderActiveMode: "",
     tagFolderActiveTag: "",
-    tagFolderActiveAlbum: "",
     tagFolderOriginPath: "",
     favoritesMode: false,
     favoritesRootActive: false,
@@ -721,7 +714,7 @@ function makeLocationState(target, baseView = null) {
     previewState = { kind: "dir", path: String(node.path || "") };
   } else if (target.kind === "tag") {
     // A portal is anchored to a real folder, so the view sits in that folder with
-    // the album/tag entry selected and the portal in the preview. The
+    // the tag entry selected and the portal in the preview. The
     // previewState is produced by capturePreviewRestoreState() rather than
     // hand-rolled, so it matches the "tag-dir" shape the restore expects.
     const node = makeTagPreviewNode(target.entry);

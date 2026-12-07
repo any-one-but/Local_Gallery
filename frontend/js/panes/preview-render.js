@@ -190,15 +190,8 @@ function tagEntryForPreviewPlaceholderNode(dirNode) {
   };
   if (mode === "favorites" || mode === "hidden" || mode === "untagged" || mode === "storage") {
     entry.special = mode;
-  } else if (mode === "album") {
-    entry.album = String(dirNode._tagPreviewAlbum || dirNode.name || "");
-  } else if (mode === "gallery") {
-    entry.gallery = String(
-      dirNode._tagPreviewGallery || dirNode._tagPreviewTag || dirNode.name || "",
-    );
   } else {
     entry.tag = String(dirNode._tagPreviewTag || dirNode.name || "");
-    entry.album = String(dirNode._tagPreviewAlbum || "");
   }
   return entry;
 }
@@ -229,7 +222,7 @@ function previewPlaceholderInfoForCurrentSelection() {
     const tagEntry = tagEntryForPreviewPlaceholderNode(entry.node);
     const tagLabel = tagEntry
       ? displayTagFolderLabel(
-          String(tagEntry.label || tagEntry.tag || tagEntry.album || "Tag"),
+          String(tagEntry.label || tagEntry.tag || "Tag"),
         )
       : "";
     return {
@@ -254,7 +247,7 @@ function previewPlaceholderInfoForCurrentSelection() {
     const tagEntry = tagEntryForPreviewPlaceholderNode(dirNode);
     const tagLabel = tagEntry
       ? displayTagFolderLabel(
-          String(tagEntry.label || tagEntry.tag || tagEntry.album || "Tag"),
+          String(tagEntry.label || tagEntry.tag || "Tag"),
         )
       : "";
     return {

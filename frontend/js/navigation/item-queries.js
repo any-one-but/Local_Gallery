@@ -68,21 +68,9 @@ function getSelectedPathsInCurrentDir() {
 function tagEntrySelectionKey(entry) {
   if (!entry || entry.kind !== "tag") return "";
   if (entry.placeholder) return "";
-  // Same-named albums/tags/specials that live in different folders are distinct
-  // items, so the selection identity must include the entry's scope (originPath).
-  // Without this, a bulk action on one folder's "Albums" would also hit an
-  // identically named album/tag/bucket in another folder, e.g. tagging a child
-  // folder's album would also tag a same-named album in the parent, because the
-  // parent's entry sits in WS.nav.entries and matched the name-only key.
-  const scope = encodeURIComponent(normalizeTagAlbumScopePath(entry.originPath || ""));
-  if (entry.album && !entry.tag) {
-    const album = normalizeTagAlbumName(entry.album);
-    return album ? `tag-album:${scope}:${album}` : "";
-  }
-  if (entry.gallery && !entry.tag && !entry.album) {
-    const gallery = normalizeGalleryName(entry.gallery);
-    return gallery ? `tag-gallery:${gallery}` : "";
-  }
+  // Same-named special buckets in different folders are distinct items, so
+  // their selection identity includes the entry's scope (originPath).
+  const scope = encodeURIComponent(normalizeDirPathValue(entry.originPath || ""));
   if (entry.special) {
     if (entry.special === "favorites") {
       return tagThumbnailKeyForEntry(entry);
@@ -98,23 +86,6 @@ function tagEntrySelectionKey(entry) {
 function isTagEntryRenameActive(entry, state = TAG_ENTRY_RENAME_STATE) {
   if (!entry || entry.kind !== "tag" || entry.special || !state) return false;
   if (entry.placeholder) return !!state.placeholder;
-  if (tagEntryRenameStateIsAlbum(state)) {
-    return (
-      !!entry.album &&
-      !entry.tag &&
-      normalizeTagAlbumName(entry.album || "") ===
-        normalizeTagAlbumName(state.album || state.label || "")
-    );
-  }
-  if (tagEntryRenameStateIsGallery(state)) {
-    return (
-      !!entry.gallery &&
-      !entry.tag &&
-      !entry.album &&
-      normalizeGalleryName(entry.gallery || "") ===
-        normalizeGalleryName(state.gallery || state.label || "")
-    );
-  }
   return !!entry.tag && String(entry.tag || "") === String(state.tag || "");
 }
 
@@ -262,10 +233,7 @@ function currentFilePreviewContextDir() {
         mode === "favorites" || mode === "hidden" || mode === "untagged"
           ? mode
           : "",
-      album: mode === "album" ? String(WS.view.tagFolderActiveAlbum || "") : "",
       tag: mode === "tag" ? String(WS.view.tagFolderActiveTag || "") : "",
-      gallery:
-        mode === "gallery" ? String(WS.view.tagFolderActiveTag || "") : "",
       label:
         mode === "favorites"
           ? "Favorites"
@@ -273,11 +241,7 @@ function currentFilePreviewContextDir() {
             ? "Hidden"
             : mode === "untagged"
               ? "Untagged"
-              : mode === "album"
-                ? String(WS.view.tagFolderActiveAlbum || "Album")
-                : mode === "gallery"
-                  ? String(WS.view.tagFolderActiveTag || "Gallery")
-                : String(WS.view.tagFolderActiveTag || "Tag"),
+              : String(WS.view.tagFolderActiveTag || "Tag"),
     };
     return makeTagPreviewNode(entry) || WS.nav.dirNode || WS.root || null;
   }
@@ -298,15 +262,16 @@ function navigationEntriesContainOnlyMediaFiles() {
   return mediaCount > 0;
 }
 
-function tagAlbumContentFilterActiveForCurrentView() {
+function tagContentFilterActiveForCurrentView() {
   if (!isViewingTagFolder()) return false;
   const contextual = currentContextualTagMediaFilterValue();
   if (contextual && contextual.length) return true;
   const mode = String((WS.view && WS.view.tagFolderActiveMode) || "");
-  if (mode === "tag" || mode === "album") {
-    const key = mode === "album"
-      ? tagThumbnailKeyForAlbum(WS.view.tagFolderActiveAlbum || "", WS.view.tagFolderOriginPath || "")
-      : tagThumbnailKeyForTag(WS.view.tagFolderActiveTag || "", WS.view.tagFolderOriginPath || "");
+  if (mode === "tag") {
+    const key = tagThumbnailKeyForTag(
+      WS.view.tagFolderActiveTag || "",
+      WS.view.tagFolderOriginPath || "",
+    );
     return !!(key && metaHasTagMediaFilterByKey(key));
   }
   return false;
@@ -319,10 +284,10 @@ function currentViewNeedsResponsiveNavigationPriority() {
 function noteResponsiveNavigationInteraction(reason = "", durationMs = null) {
   if (!WS || !WS.view) return;
   const reasonText = String(reason || "");
-  const tagLike = isViewingTagFolder() || reasonText.indexOf("tag") >= 0 || reasonText.indexOf("album") >= 0;
+  const tagLike = isViewingTagFolder() || reasonText.indexOf("tag") >= 0;
   const mediaLike = navigationEntriesContainOnlyMediaFiles() || reasonText.indexOf("media") >= 0;
   const fallback = tagLike
-    ? RESPONSIVE_NAV_TAG_ALBUM_MS
+    ? RESPONSIVE_NAV_TAG_MS
     : mediaLike
       ? RESPONSIVE_NAV_MEDIA_MS
       : RESPONSIVE_NAV_DEFAULT_MS;
@@ -366,9 +331,9 @@ function shouldDeferNonEssentialNavigationWork() {
 
 function previewRenderDelayForCurrentSelection() {
   if (!isViewingTagFolder()) return 0;
-  return tagAlbumContentFilterActiveForCurrentView()
-    ? RESPONSIVE_PREVIEW_FILTERED_TAG_ALBUM_DELAY_MS
-    : RESPONSIVE_PREVIEW_TAG_ALBUM_DELAY_MS;
+  return tagContentFilterActiveForCurrentView()
+    ? RESPONSIVE_PREVIEW_FILTERED_TAG_DELAY_MS
+    : RESPONSIVE_PREVIEW_TAG_DELAY_MS;
 }
 
 function shouldDeferPreviewRenderForCurrentSelection() {

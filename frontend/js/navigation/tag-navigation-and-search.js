@@ -104,7 +104,7 @@ function pushTagNavFrame(frame) {
   ensureTagNavStack().push(frame);
 }
 
-function pushTagEntryContext(mode, tag, album = "", opts = null) {
+function pushTagEntryContext(mode, tag, opts = null) {
   const options = opts && typeof opts === "object" ? opts : null;
   pushTagNavFrame({
     type: "tag-entry",
@@ -115,7 +115,6 @@ function pushTagEntryContext(mode, tag, album = "", opts = null) {
     ),
     entryMode: mode || "",
     entryTag: tag || "",
-    entryAlbum: String(album || ""),
     prevMode: String(
       options && options.prevMode !== undefined
         ? options.prevMode
@@ -125,11 +124,6 @@ function pushTagEntryContext(mode, tag, album = "", opts = null) {
       options && options.prevTag !== undefined
         ? options.prevTag
         : WS.view.tagFolderActiveTag || "",
-    ),
-    prevAlbum: String(
-      options && options.prevAlbum !== undefined
-        ? options.prevAlbum
-        : WS.view.tagFolderActiveAlbum || "",
     ),
     prevOriginPath: String(
       options && options.prevOriginPath !== undefined
@@ -161,7 +155,6 @@ function pushTagViewContext(selectedDirPath) {
     type: "tag-view",
     mode: WS.view.tagFolderActiveMode,
     tag: WS.view.tagFolderActiveTag,
-    album: WS.view.tagFolderActiveAlbum,
     originPath: String(WS.view.tagFolderOriginPath || ""),
     selectedDirPath: String(selectedDirPath || ""),
     scrollTop: getDirectoriesScrollTop(),
@@ -182,8 +175,6 @@ function tagViewFrameForVirtualTagNode(tagNode, selectedDirPath) {
   const modeRaw = String(tagNode._tagPreviewMode || "");
   const validModes = [
     "tag",
-    "album",
-    "gallery",
     "favorites",
     "hidden",
     "untagged",
@@ -191,14 +182,7 @@ function tagViewFrameForVirtualTagNode(tagNode, selectedDirPath) {
   ];
   const mode = validModes.includes(modeRaw) ? modeRaw : "";
   if (!mode) return null;
-  const tag =
-    mode === "tag" || mode === "gallery"
-      ? String(tagNode._tagPreviewTag || tagNode._tagPreviewGallery || "")
-      : "";
-  const album =
-    mode === "album" || mode === "tag"
-      ? String(tagNode._tagPreviewAlbum || "")
-      : "";
+  const tag = mode === "tag" ? String(tagNode._tagPreviewTag || "") : "";
   const entry = {
     kind: "tag",
     originPath: String(baseNode.path || ""),
@@ -211,13 +195,8 @@ function tagViewFrameForVirtualTagNode(tagNode, selectedDirPath) {
     mode === "storage"
   ) {
     entry.special = mode;
-  } else if (mode === "album") {
-    entry.album = album;
-  } else if (mode === "gallery") {
-    entry.gallery = tag;
   } else {
     entry.tag = tag;
-    entry.album = album;
   }
   const orderedPaths = getDirsForTagEntry(entry)
     .map((node) => String(node?.path || ""))
@@ -227,7 +206,6 @@ function tagViewFrameForVirtualTagNode(tagNode, selectedDirPath) {
     type: "tag-view",
     mode,
     tag,
-    album,
     originPath: String(baseNode.path || ""),
     selectedDirPath: selectedPath,
     scrollTop: getDirectoriesScrollTop(),
@@ -239,15 +217,9 @@ function tagViewFrameForVirtualTagNode(tagNode, selectedDirPath) {
 function pushSimulatedTagViewContextForPath(selectedDirPath, sourceDir = null) {
   const selectedPath = String(selectedDirPath || "");
   if (!selectedPath) return false;
-  // Prefer the preview portal's own tag context when descending from a tag/album
-  // preview grid. A tag reached *through an album* leaves the file pane at the
-  // album level (tagFolderActiveMode === "album") while the preview grid shows
-  // one specific tag's folders. Capturing the simulated frame from the file-pane
-  // state would record mode "album", which resolves to zero sibling dirs, so
-  // sliding/jumping inside the entered folder falls through to the real parent's
-  // children (the long-standing "jumps into the parent folders, not the tag"
-  // bug). The portal node carries the actual tag + album the grid represents, so
-  // build the frame from it whenever one is the navigation source.
+  // Prefer the preview portal's own tag context when descending from a tag
+  // preview grid: the portal node carries the actual tag the grid represents,
+  // which the file-pane state may not.
   const tagNode = sourceDir || getPreviewTargetDir();
   if (tagNode && tagNode._skipTagFilters) {
     const frame = tagViewFrameForVirtualTagNode(tagNode, selectedPath);
@@ -275,7 +247,6 @@ function restoreTagViewFromFrame(frame, opts = null) {
     frame.mode || "",
     frame.tag || "",
     frame.originPath,
-    frame.album || "",
   );
   const idx = frame.selectedDirPath
     ? findDirEntryIndexByPath(frame.selectedDirPath)
@@ -286,7 +257,6 @@ function restoreTagViewFromFrame(frame, opts = null) {
       frame.mode || "",
       frame.tag || "",
       frame.originPath || "",
-      frame.album || "",
     );
     const selectedDirPath = String(frame.selectedDirPath || "");
     WS.view.pendingPreviewSelectionKey = selectedDirPath
@@ -318,15 +288,10 @@ function restoreDirectoriesFromTagEntryFrame(frame) {
   WS.nav.dirNode = baseNode;
   WS.view.tagFolderActiveMode = String(frame.prevMode || "");
   WS.view.tagFolderActiveTag = String(frame.prevTag || "");
-  WS.view.tagFolderActiveAlbum = String(frame.prevAlbum || "");
   WS.view.tagFolderOriginPath = String(frame.prevOriginPath || "");
   closeActionMenus();
   rebuildDirectoriesEntries();
-  const idx = findTagEntryIndex(
-    frame.entryMode,
-    frame.entryTag,
-    frame.entryAlbum,
-  );
+  const idx = findTagEntryIndex(frame.entryMode, frame.entryTag);
   const targetIndex =
     idx >= 0
       ? idx
@@ -385,16 +350,15 @@ function tryRestoreTagEntryContext() {
 
 function exitTagFolderView() {
   if (!isViewingTagFolder()) return;
-  noteResponsiveNavigationInteraction("tag-album-exit", RESPONSIVE_NAV_TAG_ALBUM_MS);
+  noteResponsiveNavigationInteraction("tag-exit", RESPONSIVE_NAV_TAG_MS);
   if (tryRestoreTagEntryContext()) return;
   const ctx = {
     mode: WS.view.tagFolderActiveMode,
     tag: WS.view.tagFolderActiveTag,
-    album: WS.view.tagFolderActiveAlbum,
     originPath: WS.view.tagFolderOriginPath,
   };
   if (!restoreTagFolderEntrySelection(ctx)) {
-    setTagFolderViewState("", "", "", "");
+    setTagFolderViewState("", "", "");
   }
 }
 
@@ -413,7 +377,7 @@ function resolveTagEntryBaseNode(entry) {
 function openTagFolderEntry(entry) {
   if (!entry) return;
   FAST_NAV.mark();
-  noteResponsiveNavigationInteraction("tag-album-open", RESPONSIVE_NAV_TAG_ALBUM_MS);
+  noteResponsiveNavigationInteraction("tag-open", RESPONSIVE_NAV_TAG_MS);
   if (entry.placeholder) return;
   const baseNode = resolveTagEntryBaseNode(entry);
   if (!baseNode) return;
@@ -425,18 +389,8 @@ function openTagFolderEntry(entry) {
   // replaced outer portal context and caused bad exits back to the real tree.
   pruneStaleVirtualPortalFramesForPath(basePath);
   pruneStaleTagEntryFramesForPath(basePath);
-  const album = String(entry.album || "");
-  const isAlbumEntry = !!album && !entry.tag && !entry.special;
-  const gallery = normalizeGalleryName(entry.gallery || "");
-  const isGalleryEntry = !!gallery && !entry.tag && !album && !entry.special;
-  const mode = entry.special
-    ? entry.special
-    : isAlbumEntry
-      ? "album"
-      : isGalleryEntry
-        ? "gallery"
-        : "tag";
-  const tag = mode === "tag" ? entry.tag || "" : mode === "gallery" ? gallery : "";
+  const mode = entry.special ? entry.special : "tag";
+  const tag = mode === "tag" ? entry.tag || "" : "";
   const selectedIndexSourceEntries =
     !rebaseToDifferentDir && Array.isArray(WS.nav.entries) && WS.nav.entries.length
       ? WS.nav.entries
@@ -445,7 +399,6 @@ function openTagFolderEntry(entry) {
     selectedIndexSourceEntries,
     mode,
     tag,
-    album,
   );
   WS.nav.dirNode = baseNode;
   WS.view.aboveRootView = false;
@@ -453,12 +406,12 @@ function openTagFolderEntry(entry) {
   syncFavoritesUi();
   syncHiddenUi();
   syncTagUiForCurrentDir();
-  pushTagEntryContext(mode, tag, album, {
+  pushTagEntryContext(mode, tag, {
     baseDirPath: basePath,
     selectedIndex: selectedIndex >= 0 ? selectedIndex : 0,
     scrollTop: rebaseToDifferentDir ? 0 : getDirectoriesScrollTop(),
   });
-  setTagFolderViewState(mode, tag, basePath, album);
+  setTagFolderViewState(mode, tag, basePath);
 }
 
 // A folder held by an Exclusive Tag lives in that Tag, not in its real parent.
@@ -550,12 +503,8 @@ function getVisibleSiblingDirsForSlide(dirNode) {
 
   const p = dirNode?.parent;
   if (!p) return [];
-  // Plain-folder browsing: album-member folders live in their album, not the
-  // parent directory, so they must not appear as siblings here. Excluding them
-  // keeps every special nav action (slides, next/prev folder, random set/file
-  // jumps) from teleporting into a folder that is only reachable via its album.
-  // When actually browsing an album, the tag-view branches above return the
-  // album's members directly, so they still slide/jump within the album.
+  // A folder held by an Exclusive Tag lives in that Tag, not among these
+  // siblings (getChildDirsForNode leaves it out).
   return getChildDirsForNode(p);
 }
 

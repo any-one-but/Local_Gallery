@@ -171,7 +171,7 @@ function addToTagCreateOverrides(draft) {
 }
 
 // Folders and Tags can go in a Tag; anything else in the selection (a special
-// bucket, an album, a file) means no Tag can take all of it.
+// bucket, a file) means no Tag can take all of it.
 function addToTagEligibleTargets(selectionTarget) {
   const targets = labelTargetsForSelectionTarget(selectionTarget);
   if (!targets.length) return [];

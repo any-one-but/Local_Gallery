@@ -77,9 +77,7 @@ function renderDirectoriesActionHeader() {
       entry.kind === "tag" &&
       !entry.special &&
       !entry.placeholder &&
-      (!!String(entry.tag || "").trim() ||
-        !!normalizeTagAlbumName(entry.album || "") ||
-        !!normalizeGalleryName(entry.gallery || "")),
+      !!String(entry.tag || "").trim(),
   );
   const tagAppearancePresetKeys = (() => {
     const out = [];
@@ -103,8 +101,7 @@ function renderDirectoriesActionHeader() {
     singleSelectedTagEntry &&
     !singleSelectedTagEntry.special &&
     !singleSelectedTagEntry.placeholder &&
-    !!String(singleSelectedTagEntry.tag || "").trim() &&
-    !normalizeTagAlbumName(singleSelectedTagEntry.album || "");
+    !!String(singleSelectedTagEntry.tag || "").trim();
   const makeActionBtn = (
     label,
     onClick,
@@ -130,7 +127,7 @@ function renderDirectoriesActionHeader() {
   };
 
   if (selectedTagEntries.length) {
-    // Tag, album, rename, delete, and hide stay out of item menus. The same
+    // Tag, rename, delete, and hide stay out of item menus. The same
     // bindable actions handle both individual and multi-selected tag entries.
     if (singleRegularSelectedTagEntry) {
       directoriesActionMenuEl.appendChild(
@@ -347,7 +344,7 @@ function renderDirectoriesActionHeader() {
         );
       }
     } else {
-      // Tag / Album / Rename / Favorite / Store / Hide / Move to trash are all
+      // Tag / Rename / Favorite / Store / Hide / Move to trash are all
       // keybound now (the *Selection actions) and intentionally omitted from the
       // multiselect menu. Only Filters (below) remains.
       const dirFolderFiltersSubmenu = buildAppearancePresetSubmenu({
@@ -458,7 +455,7 @@ function directoriesScrollContextKey() {
   if (!WS.root) return "none";
   if (WS.view.aboveRootView) return "above-root";
   if (isViewingTagFolder()) {
-    return `tag:${String(WS.view.tagFolderActiveMode || "")}:${String(WS.view.tagFolderActiveTag || "")}:${String(WS.view.tagFolderActiveAlbum || "")}:${String(WS.view.tagFolderOriginPath || "")}`;
+    return `tag:${String(WS.view.tagFolderActiveMode || "")}:${String(WS.view.tagFolderActiveTag || "")}:${String(WS.view.tagFolderOriginPath || "")}`;
   }
   if (searchResultsVisibleInDirectoriesPane()) {
     return `search:${String(WS.view.searchRootPath || "")}`;
@@ -541,7 +538,7 @@ function navigationThumbWorkerLimit(kind = "blocking") {
 }
 
 function shouldVirtualizeDirectoriesPane(gridModeActive) {
-  // The tag/album file-pane virtualizer can strand the list after the first
+  // The tag file-pane virtualizer can strand the list after the first
   // mounted window when users scroll quickly through many folders. Keep tag
   // folders fully mounted until this path is replaced with a measured virtual
   // list that cannot produce a blank spacer-only wall.

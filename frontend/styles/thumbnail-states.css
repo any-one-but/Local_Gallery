@@ -62,7 +62,7 @@
   to { opacity: 1; }
 }
 
-/* Calm "thumbnail pending" square. When a container (folder/tag/album) has
+/* Calm "thumbnail pending" square. When a container (folder/tag) has
    media and is in a thumbnail mode but its lead thumbnail isn't resolved yet
    (record/URL still loading), we render this instead of the type-icon fallback.
    It is a quiet reserved slot with no icon, so the card no longer flashes the

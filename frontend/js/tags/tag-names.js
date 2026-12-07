@@ -2,27 +2,6 @@
    Reserved and internal Tag names: All tags, All Models/Sets, Certified fresh,
    Tag storage, model media views. */
 
-/* ---------------------------------------------------------------------------
-   One-time conversion to the Tag model
-   ---------------------------------------------------------------------------
-   Tags used to belong to a folder (the same name in two folders was two tags),
-   albums likewise held folders and tags and hid them from their parent, and
-   galleries collected from the whole library. They are all Tags now: one
-   library-wide name each, able to hold other Tags, with an Exclusive switch.
-
-   This runs on the raw documents before any is applied, so nothing in the live
-   model ever has to understand the old shape. It is pure -- inputs are never
-   modified -- and it refuses to run on data it has already converted, since a
-   second pass would add another bracket to every name.
-
-   Naming: a tag or album that lived in a folder becomes "folder - name"; one at
-   the root, and every gallery, keeps its name. A clash is settled shallowest
-   folder first, then gallery < tag < album, and the loser gets " 2", " 3"...
-   A name that would be one of INTERNAL_TAG_NAMES gets " (tag)". A scope inside the
-   Trash is named for where its folder came from, so putting it back finds its
-   Tag. Settings keyed by the old scoped keys move to `tag:<name>`; a bare key
-   that names no folder moves only when exactly one container could own it. */
-
 const TAGS_SCHEMA_VERSION = 3;
 // The utility containers that are Tag-shaped are keyed by an internal name in
 // the `__name__` form the folder markers use (FAVORITE_TAG), which no one would
