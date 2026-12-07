@@ -310,12 +310,7 @@ async function metaSaveFsNow(docIds = null) {
     const fh = metaFsHandleForDocId(docId);
     const obj = metaDocObjectForId(docId);
     if (!fh || !obj) continue;
-    // The tags file can also be changed from outside the app (Outside edits).
-    const watched =
-      docId === META_DOC_IDS.tags && typeof outsideEditsGuardTagsSave === "function";
-    if (watched) await outsideEditsGuardTagsSave();
-    const txt = await metaSaveFsDoc(fh, obj);
-    if (watched && txt) outsideEditsNoteTagsDocWritten(txt);
+    await metaSaveFsDoc(fh, obj);
   }
   metaClearSavedDocIds(ids);
 }

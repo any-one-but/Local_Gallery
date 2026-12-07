@@ -299,7 +299,7 @@ function buildFolderActionMenuDom(
         createCopyFolderPathButton(state.dirNode),
         createCopyFolderButton(state.dirNode),
       ],
-      after: [overridesSubmenu, thumbnailSubmenu, createCollageMenuButton(state.dirNode)],
+      after: [overridesSubmenu, thumbnailSubmenu],
     },
   );
   if (folderOptionsSubmenu) menuEl.appendChild(folderOptionsSubmenu);

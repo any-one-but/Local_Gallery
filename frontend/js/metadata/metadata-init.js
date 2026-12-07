@@ -159,8 +159,6 @@ async function metaInitForCurrentWorkspaceFs(opts = null) {
     if (!loadHeavyLogs && docId === META_DOC_IDS.aspectRatios) continue;
     if (!metadataDocEnabled(docId)) continue;
     const log = await metaLoadFsDoc(metaFsHandleForDocId(docId));
-    if (docId === META_DOC_IDS.tags && typeof outsideEditsNoteTagsDocRead === "function")
-      outsideEditsNoteTagsDocRead(log);
     if (!log) continue;
     splitDocs.push([docId, log]);
   }
@@ -243,6 +241,17 @@ async function metaInitForCurrentWorkspaceFs(opts = null) {
   if (dirtyDocs.size) metaMarkDirty(...Array.from(dirtyDocs));
   syncMetaButtons();
   applyLoadedOptionsToDocument();
+  retireLibraryAiFiles();
+}
+
+// Earlier versions wrote AI instructions and a tool into the library's data
+// folder; the app takes its own copies out again (electron/library-cleanup.js).
+function retireLibraryAiFiles() {
+  const fh = metaFsHandleForDocId(META_DOC_IDS.tags);
+  const core = window.__TAURI__ && window.__TAURI__.core;
+  if (!fh || !fh._path || !core || typeof core.invoke !== "function") return;
+  const root = String(fh._path).replace(/\/[^/]+\/[^/]+$/, "");
+  core.invoke("retire_library_ai", { root }).catch(() => {});
 }
 
 function collectStorageTaggedFolderPathsFromTagsLog(log) {

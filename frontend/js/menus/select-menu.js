@@ -758,8 +758,6 @@ const SELECT_MENU_NESTED_ICON_KEYS = Object.freeze({
     Hidden: "hidden",
     Overrides: "selectOverrides",
     Thumbnail: "selectThumbnail",
-    "Create collage": "luGrid3x3",
-    "Create collages for all sets": "luGrid3x3",
   }),
   "Tag options": Object.freeze({
     Rename: "selectRename",

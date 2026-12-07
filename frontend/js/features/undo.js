@@ -23,11 +23,9 @@
 //   from disk (`metaApplyDocLogById`), marks them to be saved, and redraws.
 //
 // Only what is described by these documents is covered. Anything that moves
-// files or folders on disk -- rename, Trash, Put Back, merge, index, a
-// refresh -- calls `undoBarrier()`, which forgets every step: a step from
-// before would put metadata back under paths that no longer exist. A change
-// made by an AI tool outside the app arrives the same way as one of the
-// app's own and can be undone like one.
+// files or folders on disk -- rename, Trash, Put Back, a refresh -- calls
+// `undoBarrier()`, which forgets every step: a step from before would put
+// metadata back under paths that no longer exist.
 //
 // Hiding is the one change here that also reloads the library (a hidden
 // folder is left out of the scan). It is a step like any other: the reload
