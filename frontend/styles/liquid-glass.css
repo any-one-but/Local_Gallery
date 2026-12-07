@@ -516,8 +516,7 @@ html input.renameEditInput,
 html input.dirSquareRenameInput,
 html input.tagEntryRenameInput,
 html input.previewFolderTagInput,
-html #appActionMenu .appMenuPresetRenameInput,
-html input.filterPresetRenameInput {
+html #appActionMenu .appMenuPresetRenameInput {
   background: var(--tint-base) !important;
   background-image: none !important;
   color: var(--color0-primary) !important;

@@ -259,7 +259,6 @@ function addEntrySelection(entry) {
 function togglePreviewCardBulkSelection(card) {
   if (!card) return;
   const kind = String(card.dataset.previewItemKind || "");
-  const key = String(card.dataset.previewItemKey || "");
   if (kind === "dir") {
     const p = previewDirPathForCard(card);
     if (!p) return;
@@ -284,7 +283,6 @@ function togglePreviewCardBulkSelection(card) {
 function addPreviewCardBulkSelection(card) {
   if (!card) return;
   const kind = String(card.dataset.previewItemKind || "");
-  const key = String(card.dataset.previewItemKey || "");
   if (kind === "dir") {
     const p = previewDirPathForCard(card);
     if (p) WS.view.bulkTagSelectedPaths.add(p);

@@ -52,17 +52,6 @@ function removeTagsFromAlbumBulk(tags, albumName, scopePath = null) {
   return { changed, changedCount, album };
 }
 
-function galleryTargetForTagEntry(entry) {
-  if (!entry || entry.kind !== "tag" || entry.special || entry.placeholder)
-    return null;
-  const tag = normalizeTag(entry.tag || "");
-  const originPath = normalizeTagAlbumScopePath(entry.originPath || "");
-  if (tag) return { kind: "tag", tag, originPath };
-  const album = normalizeTagAlbumName(entry.album || "");
-  if (album) return { kind: "album", album, originPath };
-  return null;
-}
-
 function addUserTagsToGalleryBulk(galleries, tagsToAdd) {
   const add = normalizeTagList(tagsToAdd).filter(
     (tag) => !isReservedFolderTag(tag),

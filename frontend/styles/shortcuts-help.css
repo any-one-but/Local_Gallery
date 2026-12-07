@@ -120,11 +120,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.keybindHelpKey.unassigned {
-  color: var(--color0-secondary);
-  font-family: inherit;
-  font-style: italic;
-}
 @media (max-width: 620px) {
   #keybindHelpOverlay {
     padding: 12px;

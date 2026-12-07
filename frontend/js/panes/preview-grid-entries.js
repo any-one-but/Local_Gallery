@@ -444,7 +444,6 @@ function buildPreviewTagCardMarkup(entry) {
   const showFolderCount = visibility.showFolderCount;
   const showFileCount = visibility.showFileCount;
   const showSize = visibility.showSize;
-  const showItemTypeLabel = visibility.showItemTypeLabel;
   const showTagThumbnailTitles = visibility.showTitle;
   const naturalThumbCards = naturalAspectThumbnailCardsEnabled();
   const label = String(entry.label || entry.tag || entry.album || entry.gallery || "Tag");
@@ -452,7 +451,6 @@ function buildPreviewTagCardMarkup(entry) {
   const countText = getTagEntryCountText(entry);
   const iconHtml = getTagEntryDisplayIcon(entry);
   const isStoragePortalEntry = entry.special === "storage";
-  const tagTypeLabel = tagItemTypeLabelForEntry(entry);
   const isHiddenTag = metaHasHiddenTagByKey(hiddenTagKeyForEntry(entry));
   const lightweightTagMetrics =
     !tortoiseNavigationEnabled() &&

@@ -135,9 +135,6 @@ function makePreviewFileCard(
 ) {
   const options = opts && typeof opts === "object" ? opts : {};
   const visibility = previewThumbnailVisibilityForKind("file");
-  const showSize = visibility.showSize;
-  const showItemCount = visibility.showItemCount;
-  const showItemTypeLabel = visibility.showItemTypeLabel;
   const showFileThumbnailTitles = visibility.showTitle;
   const card = document.createElement("div");
   card.className = "fileCard";

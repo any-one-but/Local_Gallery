@@ -445,7 +445,6 @@ function updatePreviewSelectionClasses() {
   for (let i = 0; i < cards.length; i++) {
     const card = cards[i];
     const kind = String(card?.dataset?.previewItemKind || "");
-    const key = String(card?.dataset?.previewItemKey || "");
     const selected = String(card?.dataset?.previewItemKey || "") === activeKey;
     let bulkSelected = false;
     if (!canBulk) {

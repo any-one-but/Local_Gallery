@@ -242,7 +242,6 @@ function makeFolderPreviewCard(dirNode, sizeMemo = null, displayPosition = null)
     shouldUseLightweightTagAlbumThumbnailsForNode(dirNode) &&
     !folderPreviewMediaThumbnailsEnabled();
   const sc = metaGetScore(dirNode?.path || "");
-  const scoreMode = "hidden";
   const isFavorite = metaHasFavorite(p);
   const isHidden = metaHasHidden(p);
   const totalFolderCount = lightweightFolderThumb
@@ -424,7 +423,6 @@ function makeFolderPreviewCard(dirNode, sizeMemo = null, displayPosition = null)
       : "topLine";
     const showFolderThumbnailTitle =
       visibility.showTitle || isRenameEditing || isTagEditing;
-    const showStatusIcons = false;
     // The title always gets its own row -- there is no longer an "inline with
     // the badge" variant to fall into.
     if (
@@ -518,7 +516,6 @@ function makeFolderPreviewCard(dirNode, sizeMemo = null, displayPosition = null)
       if (e.key === "Escape") {
         e.preventDefault();
         RENAME_EDIT_PATH = null;
-        PREVIEW_BULK_TAG_EDIT = null;
         closeActionMenus();
         renderDirectoriesPane(true);
         renderPreviewPane(false, true);
@@ -535,7 +532,6 @@ function makeFolderPreviewCard(dirNode, sizeMemo = null, displayPosition = null)
     renameInput.addEventListener("blur", () => {
       if (commitRequested || RENAME_BUSY) return;
       RENAME_EDIT_PATH = null;
-      PREVIEW_BULK_TAG_EDIT = null;
       closeActionMenus();
       renderDirectoriesPane(true);
       renderPreviewPane(false, true);
@@ -553,7 +549,6 @@ function makeFolderPreviewCard(dirNode, sizeMemo = null, displayPosition = null)
       if (e.key === "Escape") {
         e.preventDefault();
         TAG_EDIT_PATH = null;
-        PREVIEW_BULK_TAG_EDIT = null;
         closeActionMenus();
         renderDirectoriesPane(true);
         renderPreviewPane(false, true);
@@ -577,7 +572,6 @@ function makeFolderPreviewCard(dirNode, sizeMemo = null, displayPosition = null)
         return;
       }
       TAG_EDIT_PATH = null;
-      PREVIEW_BULK_TAG_EDIT = null;
       closeActionMenus();
       renderDirectoriesPane(true);
       renderPreviewPane(false, true);

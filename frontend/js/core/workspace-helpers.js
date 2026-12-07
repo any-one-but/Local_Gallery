@@ -198,20 +198,6 @@ function shuffleWithSeed(arr, seed) {
 }
 
 function computeWorkspaceSeed() {
-  if (
-    WS.catalog &&
-    WS.catalog.enabled &&
-    WS.catalog.fileLocationsById &&
-    WS.catalog.fileLocationsById.size
-  ) {
-    const keys = Array.from(WS.catalog.fileLocationsById.keys()).slice().sort();
-    let h = 2166136261 >>> 0;
-    for (let i = 0; i < keys.length; i++) {
-      h ^= hash32(keys[i]);
-      h = Math.imul(h, 16777619);
-    }
-    return h >>> 0;
-  }
   const keys = Array.from(WS.fileById.keys()).slice().sort();
   let h = 2166136261 >>> 0;
   for (let i = 0; i < keys.length; i++) {

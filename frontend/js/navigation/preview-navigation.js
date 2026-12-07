@@ -100,13 +100,6 @@ async function navigateToDirectory(node) {
     refuseOrCheckOutHiddenFolder(node);
     return;
   }
-  if (WS.catalog && WS.catalog.enabled && node.loadState !== "loaded") {
-    const loaded = await ensureDirectoryHydratedForOpen(node, { label: "Opening folder..." });
-    if (!loaded) {
-      showStatusMessage("Couldn't open that folder. It may have been moved or renamed in Finder. Refresh the app (Tab menu, last row) and try again.");
-      return;
-    }
-  }
   // Quick navigation: opening a media-only folder from the grid dives straight
   // in (first file selected, panes auto-closed = instant fullscreen), matching
   // how opening a media folder from the file pane behaves.

@@ -129,27 +129,3 @@
   display: block;
 }
 
-.thumbCropEditorOverlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(4, 6, 9, 0.68);
-  z-index: 16000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-}
-
-.thumbCropEditorPanel {
-  width: min(560px, calc(100vw - 24px));
-  background: var(--color1-secondary);
-  border: 0;
-  border-radius: var(--radius-lg);
-  box-shadow: none;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  color: var(--color0-primary);
-}
-

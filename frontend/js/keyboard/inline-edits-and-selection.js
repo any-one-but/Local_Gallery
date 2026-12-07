@@ -73,7 +73,6 @@ function clearPendingInlineEdit(opts = null) {
   RENAME_EDIT_FILE_ID = null;
   TAG_EDIT_PATH = null;
   TAG_EDIT_IN_PREVIEW = false;
-  PREVIEW_BULK_TAG_EDIT = null;
   TAG_ENTRY_RENAME_STATE = null;
   BULK_TAG_PLACEHOLDER = null;
   if (!silent) {
@@ -177,7 +176,6 @@ function startPreviewFolderTagEdit(paths) {
   RENAME_EDIT_PATH = null;
   RENAME_EDIT_FILE_ID = null;
   TAG_EDIT_PATH = null;
-  PREVIEW_BULK_TAG_EDIT = null;
   return setBulkTagPlaceholder(unique, "New tag", "tag", "", "preview", {
     createNew: addToTagCreateOverrides(null),
   });
@@ -192,7 +190,6 @@ function startPreviewFolderRenameEdit(path) {
   }
   clearBulkTagPlaceholder();
   closeActionMenus();
-  PREVIEW_BULK_TAG_EDIT = null;
   TAG_EDIT_PATH = null;
   RENAME_EDIT_FILE_ID = null;
   RENAME_EDIT_PATH = p;
@@ -223,7 +220,6 @@ function startPreviewFileRenameEdit(fileId) {
   }
   clearBulkTagPlaceholder();
   closeActionMenus();
-  PREVIEW_BULK_TAG_EDIT = null;
   TAG_EDIT_PATH = null;
   RENAME_EDIT_PATH = null;
   RENAME_EDIT_FILE_ID = id;

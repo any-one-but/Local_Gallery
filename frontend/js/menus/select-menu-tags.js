@@ -343,7 +343,6 @@ function startAddToTagCreation(selectionTarget, draft = null) {
   TAG_EDIT_PATH = null;
   RENAME_EDIT_PATH = null;
   RENAME_EDIT_FILE_ID = null;
-  PREVIEW_BULK_TAG_EDIT = null;
   resetAddToTagCreateDraft();
   if (dirs.length) {
     if (WS.view && WS.view.bulkSelectMode) finalizeBulkSelectionAction();

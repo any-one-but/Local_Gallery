@@ -81,52 +81,6 @@ function isPathOrAncestorHidden(path, hiddenContext = null) {
   return false;
 }
 
-function calendarPathHasKnownHiddenDescendant(path, hiddenContext = null) {
-  const base = normalizeDirPathValue(path);
-  if (
-    hiddenContext &&
-    hiddenContext.descendantMemo &&
-    hiddenContext.descendantMemo.has(base)
-  )
-    return hiddenContext.descendantMemo.get(base);
-  const isDescendant = (candidate) => {
-    const p = normalizeDirPathValue(candidate);
-    if (!p) return false;
-    if (!base) return !!p;
-    return p !== base && p.startsWith(`${base}/`);
-  };
-  if (hiddenContext && hiddenContext.hiddenAncestorSet) {
-    const hasDescendant = base
-      ? hiddenContext.hiddenAncestorSet.has(base)
-      : !!(
-          Array.isArray(hiddenContext.hiddenPaths) &&
-          hiddenContext.hiddenPaths.length
-        );
-    hiddenContext.descendantMemo.set(base, hasDescendant);
-    return hasDescendant;
-  }
-  const scanMap = (mapLike) => {
-    if (!mapLike || typeof mapLike.keys !== "function") return false;
-    for (const rawPath of mapLike.keys()) {
-      if (!isDescendant(rawPath)) continue;
-      if (metaHasHidden(rawPath)) return true;
-    }
-    return false;
-  };
-  return scanMap(WS.meta && WS.meta.dirTags) || scanMap(WS.meta && WS.meta.pendingTagsByPath);
-}
-
-function calendarSummaryDirectSizeBytes(summary, childDirs) {
-  if (!summary) return 0;
-  let childSize = 0;
-  const children = Array.isArray(childDirs) ? childDirs : [];
-  for (let i = 0; i < children.length; i++) {
-    const childSummary = getCatalogSummaryForNode(children[i]);
-    childSize += Math.max(0, Number(childSummary && childSummary.recursiveSizeBytes) || 0);
-  }
-  return Math.max(0, Math.max(0, Number(summary.recursiveSizeBytes) || 0) - childSize);
-}
-
 function calendarEfficiencyForStats(score, itemCount) {
   const count = Math.max(0, Number(itemCount) || 0);
   if (!count) return 0;
@@ -150,25 +104,8 @@ function getCalendarVisibleMetricsForDir(
     return hiddenMetrics;
   }
 
-  const summary = getCatalogSummaryForNode(dirNode);
-  const hasKnownHiddenDescendant = !includeHidden && calendarPathHasKnownHiddenDescendant(path, hiddenContext);
-  if (summary && !hasKnownHiddenDescendant) {
-    const score = Number(metaGetScore(path)) || 0;
-    const itemCount = Math.max(0, Number(summary.recursiveItemCount) || 0);
-    const metrics = {
-      score,
-      sizeBytes: Math.max(0, Number(summary.recursiveSizeBytes) || 0),
-      itemCount,
-    };
-    memo.set(key, metrics);
-    return metrics;
-  }
-
-  const children = (summary
-    ? ensureDirectoryChildNodesFromCatalog(dirNode)
-    : Array.isArray(dirNode.childrenDirs)
-      ? dirNode.childrenDirs
-      : []
+  const children = (
+    Array.isArray(dirNode.childrenDirs) ? dirNode.childrenDirs : []
   ).filter((child) => child && child.type === "dir");
 
   let childStoredScoreSum = 0;
@@ -193,27 +130,22 @@ function getCalendarVisibleMetricsForDir(
 
   let directFileSizeSum = 0;
   let directItemCount = 0;
-  if (summary) {
-    directItemCount = Math.max(0, Number(summary.directFileCount) || 0);
-    directFileSizeSum = calendarSummaryDirectSizeBytes(summary, children);
-  } else {
-    const directFiles = Array.isArray(dirNode.childrenFiles)
-      ? dirNode.childrenFiles
-      : [];
-    for (let i = 0; i < directFiles.length; i++) {
-      const rec = WS.fileById.get(directFiles[i]);
-      const filePath = normalizeDirPathValue(
-        rec && rec.relPath
-          ? rec.relPath
-          : `${String((rec && rec.dirPath) || "")}${rec && rec.dirPath ? "/" : ""}${String((rec && rec.name) || "")}`,
-      );
-      if (!includeHidden && filePath && isPathOrAncestorHidden(filePath, hiddenContext))
-        continue;
-      directItemCount++;
-      const fileSize = Number(rec && rec.size);
-      if (Number.isFinite(fileSize) && fileSize > 0)
-        directFileSizeSum += fileSize;
-    }
+  const directFiles = Array.isArray(dirNode.childrenFiles)
+    ? dirNode.childrenFiles
+    : [];
+  for (let i = 0; i < directFiles.length; i++) {
+    const rec = WS.fileById.get(directFiles[i]);
+    const filePath = normalizeDirPathValue(
+      rec && rec.relPath
+        ? rec.relPath
+        : `${String((rec && rec.dirPath) || "")}${rec && rec.dirPath ? "/" : ""}${String((rec && rec.name) || "")}`,
+    );
+    if (!includeHidden && filePath && isPathOrAncestorHidden(filePath, hiddenContext))
+      continue;
+    directItemCount++;
+    const fileSize = Number(rec && rec.size);
+    if (Number.isFinite(fileSize) && fileSize > 0)
+      directFileSizeSum += fileSize;
   }
   const directScore = (Number(metaGetScore(path)) || 0) - childStoredScoreSum;
   const metrics = {
@@ -231,7 +163,7 @@ function getVisibleRootFolderScoreRows(
 ) {
   const root = WS.root;
   if (!root) return [];
-  const rootChildren = ensureDirectoryChildNodesFromCatalog(root);
+  const rootChildren = root.childrenDirs;
   if (!Array.isArray(rootChildren)) return [];
   const out = [];
   const metricMemo = new Map();

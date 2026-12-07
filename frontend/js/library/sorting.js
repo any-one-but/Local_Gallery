@@ -12,8 +12,6 @@ let TAG_ENTRY_DIRS_CACHE = new Map();
 let TAG_ENTRY_METRICS_CACHE = new Map();
 let TAG_ENTRY_PREVIEW_POOL_CACHE = new Map();
 let TAG_ENTRY_VISIBLE_RECORD_DIR_CACHE = new Map();
-let TAG_GROUPS_BY_DIR_CACHE = new Map();
-let TAG_ALBUM_STATS_BY_SCOPE_CACHE = new Map();
 let TAG_FOLDER_ENTRIES_CACHE = new Map();
 let TAG_ALBUM_TAG_ENTRIES_CACHE = new Map();
 let TAG_FOLDER_VIEW_DIRS_CACHE = new Map();
@@ -21,7 +19,6 @@ let TAG_SCOPE_MODEL_CACHE = new Map();
 // The library-wide Tag index (members, Tag-in-Tag links, placement, what an
 // Exclusive Tag takes out of its real place). Rebuilt lazily after any change.
 let TAG_MODEL_CACHE = null;
-let EFFECTIVE_HIDDEN_GALLERY_NAMES_CACHE = null;
 let NAV_ENTRY_RESTORE_REVISION = 0;
 
 function clearTagEntryDerivedCaches() {
@@ -29,8 +26,6 @@ function clearTagEntryDerivedCaches() {
   TAG_ENTRY_METRICS_CACHE = new Map();
   TAG_ENTRY_PREVIEW_POOL_CACHE = new Map();
   TAG_ENTRY_VISIBLE_RECORD_DIR_CACHE = new Map();
-  TAG_GROUPS_BY_DIR_CACHE = new Map();
-  TAG_ALBUM_STATS_BY_SCOPE_CACHE = new Map();
   TAG_FOLDER_ENTRIES_CACHE = new Map();
   TAG_ALBUM_TAG_ENTRIES_CACHE = new Map();
   TAG_FOLDER_VIEW_DIRS_CACHE = new Map();
@@ -64,7 +59,6 @@ function invalidateDirMetricsCaches() {
   invalidateDirSortMetricsCache();
   invalidateDirItemCountCache();
   clearTagEntryDerivedCaches();
-  EFFECTIVE_HIDDEN_GALLERY_NAMES_CACHE = null;
   DIR_NAV_MANIFESTS.clear();
   HOT_NAV_DIR_PATHS.clear();
   PINNED_HOT_NAV_DIR_PATHS.clear();

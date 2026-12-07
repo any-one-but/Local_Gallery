@@ -296,8 +296,7 @@
   gap: var(--preview-gutter);
 }
 
-.gridFolders .previewTagSpacerRow,
-.gridFolders .previewSearchSpacerRow {
+.gridFolders .previewTagSpacerRow {
   flex: 0 0 100%;
   grid-column: 1 / -1;
   width: 100%;
@@ -318,13 +317,6 @@
   padding: 0;
   border: 0;
   visibility: hidden;
-}
-
-.gridFolders .previewSearchSpacerRow {
-  height: calc(
-    ((var(--folder-grid-min) * var(--thumb-scale-folder)) * 2) +
-      (var(--preview-gutter) * 2)
-  );
 }
 
 .previewTagFolderCard {

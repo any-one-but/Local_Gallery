@@ -25,7 +25,6 @@ function isViewingPerformanceSensitiveTagAlbumFolder() {
 
 function getVisibleChildDirsForTagEvaluation(dirNode) {
   if (!dirNode) return [];
-  ensureDirectoryChildNodesFromCatalog(dirNode);
   const base = sortDirsForDisplay(
     Array.isArray(dirNode.childrenDirs) ? dirNode.childrenDirs : [],
   )
@@ -54,7 +53,6 @@ function dirHasVisibleRecordForTagEntry(dirNode, entry) {
     return !!TAG_ENTRY_VISIBLE_RECORD_DIR_CACHE.get(cacheKey);
   }
   let visible = false;
-  // The catalog summary cannot tell which files an Exclusive Tag has taken.
   if (
     tagEntryVisibilityNeedsExactAspectScan(entry) ||
     dirPathHasExclusiveFileClaims(dirPath)
@@ -62,23 +60,6 @@ function dirHasVisibleRecordForTagEntry(dirNode, entry) {
     const exactVisible = loadedDirHasVisibleRecordForTagEntry(dirNode, entry);
     if (exactVisible != null) {
       visible = !!exactVisible;
-      if (cacheKey) TAG_ENTRY_VISIBLE_RECORD_DIR_CACHE.set(cacheKey, visible);
-      return visible;
-    }
-  }
-  const summary = getCatalogSummaryForNode(dirNode);
-  // v10: tag/album content filters were recursively walking fully loaded root
-  // children, which made opening tags and moving through filtered albums scale
-  // with the whole folder tree. The catalog summary is the lightweight truth for
-  // media type/aspect availability, so use it even when the node is loaded.
-  if (summary) {
-    const summaryVisible = catalogSummaryHasVisibleRecordForTagEntry(
-      summary,
-      entry,
-      dirNode,
-    );
-    if (summaryVisible != null) {
-      visible = !!summaryVisible;
       if (cacheKey) TAG_ENTRY_VISIBLE_RECORD_DIR_CACHE.set(cacheKey, visible);
       return visible;
     }
@@ -159,14 +140,9 @@ function fastTagScopeSortKey() {
 }
 
 function fastDirSummaryForTagScope(node) {
-  const summary = getCatalogSummaryForNode(node);
   const path = String(node?.path || "");
-  const recursiveFileCount = summary
-    ? Math.max(0, Number(summary.recursiveFileCount) || 0)
-    : Math.max(0, Number(node?.recursiveFileCount) || Number(node?.recursiveItemCount) || 0);
-  const recursiveSizeBytes = summary
-    ? Math.max(0, Number(summary.recursiveSizeBytes) || 0)
-    : Math.max(0, Number(node?.recursiveSizeBytes) || 0);
+  const recursiveFileCount = Math.max(0, Number(node?.recursiveFileCount) || Number(node?.recursiveItemCount) || 0);
+  const recursiveSizeBytes = Math.max(0, Number(node?.recursiveSizeBytes) || 0);
   const score = Number(metaGetScore(path)) || 0;
   return {
     recursiveFileCount,
@@ -220,7 +196,6 @@ function fastSortDirsForTagScope(dirs, key = "tag-scope") {
 
 function getFastTagScopeChildren(dirNode) {
   if (!dirNode) return [];
-  ensureDirectoryChildNodesFromCatalog(dirNode);
   const rawChildren = Array.isArray(dirNode.childrenDirs) ? dirNode.childrenDirs : [];
   const showHidden =
     WS.view.hiddenMode ||
@@ -244,7 +219,6 @@ function getFastTagScopeChildren(dirNode) {
 // deleted. Keep this resolver free of media and hidden-visibility filtering.
 function getRawTagScopeChildren(dirNode) {
   if (!dirNode) return [];
-  ensureDirectoryChildNodesFromCatalog(dirNode);
   return (Array.isArray(dirNode.childrenDirs) ? dirNode.childrenDirs : []).filter(
     (child) =>
       child &&
@@ -283,9 +257,6 @@ function dirHasUnfilteredIndexedMedia(dirNode, visited = null) {
   const seen = visited instanceof Set ? visited : new Set();
   if (path && seen.has(path)) return false;
   if (path) seen.add(path);
-  const summary = getCatalogSummaryForNode(dirNode);
-  if (summary)
-    return Math.max(0, Number(summary.recursiveFileCount) || 0) > 0;
   if (
     Array.isArray(dirNode.childrenFiles) &&
     dirNode.childrenFiles.length > 0
@@ -658,13 +629,7 @@ function tagModelFolderExists(path) {
   const node = WS.dirByPath ? WS.dirByPath.get(p) : null;
   if (node) return !node.isMissingPlaceholder && !dirNodeIsHiddenAlt(node);
   // A hidden folder the last scan found on disk (and left unloaded).
-  if (hiddenFolderIsOnDisk(p)) return true;
-  return !!(
-    WS.catalog &&
-    WS.catalog.enabled &&
-    WS.catalog.folderSummaries instanceof Map &&
-    WS.catalog.folderSummaries.has(p)
-  );
+  return hiddenFolderIsOnDisk(p);
 }
 
 /* Contents rules: "the contents of this folder (or Tag) are in these Tags",
@@ -710,8 +675,6 @@ function metaMaterializeContentRules() {
     const sourcePath = k.slice(4);
     const source = sourcePath ? WS.dirByPath.get(sourcePath) : WS.root;
     if (!source) continue;
-    // A deferred catalog may not have put the folder's children in yet.
-    ensureDirectoryChildNodesFromCatalog(source);
     readable.push(k);
   }
   if (!readable.length) return false;

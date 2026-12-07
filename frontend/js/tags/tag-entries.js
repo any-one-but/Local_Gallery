@@ -573,14 +573,8 @@ function getTagEntryAggregateMetrics(entry, sizeMemo = null) {
     if (!path || seen.has(path)) continue;
     seen.add(path);
     score += Number(metaGetScore(path)) || 0;
-    const summary = getCatalogSummaryForNode(dirNode);
-    if (summary) {
-      fileCount += Math.max(0, Number(summary.recursiveFileCount) || 0);
-      sizeBytes += Math.max(0, Number(summary.recursiveSizeBytes) || 0);
-    } else {
-      fileCount += Math.max(0, Number(dirNode.recursiveFileCount) || 0);
-      sizeBytes += Math.max(0, Number(dirNode.recursiveSizeBytes) || 0);
-    }
+    fileCount += Math.max(0, Number(dirNode.recursiveFileCount) || 0);
+    sizeBytes += Math.max(0, Number(dirNode.recursiveSizeBytes) || 0);
   }
   const result = { dirs, folderCount, fileCount, score, sizeBytes };
   if (cacheKey) TAG_ENTRY_METRICS_CACHE.set(cacheKey, result);

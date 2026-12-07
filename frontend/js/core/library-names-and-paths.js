@@ -308,8 +308,6 @@ function makeDirNode(name, parent) {
     recursiveTextCount: 0,
     recursiveSizeBytes: 0,
     loadState: "loaded",
-    summary: null,
-    catalogPathKey: "",
     altLabel: "",
     altVariants: null,
     isMissingPlaceholder: false,

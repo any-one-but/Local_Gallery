@@ -388,7 +388,6 @@ function collectUniqueTitleMetricNodes(nodes) {
   const out = [];
   for (let i = 0; i < sorted.length; i++) {
     const node = sorted[i];
-    const path = String(node?.path || "");
     if (
       out.some((parentNode) => isDirWithin(parentNode, node))
     )

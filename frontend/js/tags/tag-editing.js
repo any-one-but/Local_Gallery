@@ -25,7 +25,6 @@ function metaSetUserTags(path, userTags) {
   if (!changed) return;
   metaScheduleSave();
   TAG_EDIT_PATH = null;
-  PREVIEW_BULK_TAG_EDIT = null;
   syncFavoritesUi();
   syncHiddenUi();
   syncTagUiForCurrentDir();
@@ -41,7 +40,6 @@ function metaSetUserTags(path, userTags) {
 
 function refreshAfterTagMetadataChange() {
   TAG_EDIT_PATH = null;
-  PREVIEW_BULK_TAG_EDIT = null;
   clearBulkTagPlaceholder();
   syncFavoritesUi();
   syncHiddenUi();

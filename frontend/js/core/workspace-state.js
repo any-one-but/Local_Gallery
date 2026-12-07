@@ -6,20 +6,6 @@ const WS = {
   fileById: new Map(), // id -> FileRecord
   dirByPath: new Map(), // path -> DirNode
   altSourcePaths: new Set(),
-  catalog: {
-    enabled: false,
-    index: null,
-    rootHandle: null,
-    folderShardDirHandle: null,
-    folderSummaries: new Map(),
-    fileLocationsById: new Map(),
-    fileLocationsByRelPath: new Map(),
-    fileDescriptorsById: new Map(),
-    fileDescriptorsByRelPath: new Map(),
-    fileLightIndexById: new Map(),
-    fileLightIndexByRelPath: new Map(),
-    folderShardCache: new Map(),
-  },
   fsStoredPaths: new Set(),
 
   meta: {
@@ -287,21 +273,18 @@ function resetWorkspace() {
     } catch {}
   }
   HOT_NAV_CACHE_TIMER = 0;
-  WORKSPACE_NAV_WARM_TOKEN = 0;
   if (WORKSPACE_NAV_WARM_TIMER) {
     try {
       clearTimeout(WORKSPACE_NAV_WARM_TIMER);
     } catch {}
   }
   WORKSPACE_NAV_WARM_TIMER = 0;
-  THUMBNAIL_DEMAND_RAF = 0;
   if (THUMBNAIL_DEMAND_DEFER_TIMER) {
     try {
       clearTimeout(THUMBNAIL_DEMAND_DEFER_TIMER);
     } catch {}
   }
   THUMBNAIL_DEMAND_DEFER_TIMER = 0;
-  THUMBNAIL_INVALIDATION_RAF = 0;
   if (THUMBNAIL_BACKGROUND_TIMER) {
     try {
       clearTimeout(THUMBNAIL_BACKGROUND_TIMER);
@@ -313,18 +296,6 @@ function resetWorkspace() {
   WS.fileById.clear();
   WS.dirByPath.clear();
   if (WS.altSourcePaths) WS.altSourcePaths.clear();
-  WS.catalog.enabled = false;
-  WS.catalog.index = null;
-  WS.catalog.rootHandle = null;
-  WS.catalog.folderShardDirHandle = null;
-  WS.catalog.folderSummaries.clear();
-  WS.catalog.fileLocationsById.clear();
-  WS.catalog.fileLocationsByRelPath.clear();
-  WS.catalog.fileDescriptorsById.clear();
-  WS.catalog.fileDescriptorsByRelPath.clear();
-  WS.catalog.fileLightIndexById.clear();
-  WS.catalog.fileLightIndexByRelPath.clear();
-  WS.catalog.folderShardCache.clear();
   WS.fsStoredPaths.clear();
   DIR_HANDLE_CACHE = new Map();
 
@@ -492,16 +463,13 @@ function resetWorkspace() {
   WS.thumbnailActiveWorkspaceIds = new Set();
   WS.thumbnailUiDirtyPreview = false;
   WS.thumbnailUiDirtyDirectories = false;
-  THUMBNAIL_DEMAND_RAF = 0;
   if (THUMBNAIL_DEMAND_DEFER_TIMER) {
     try {
       clearTimeout(THUMBNAIL_DEMAND_DEFER_TIMER);
     } catch {}
   }
   THUMBNAIL_DEMAND_DEFER_TIMER = 0;
-  THUMBNAIL_INVALIDATION_RAF = 0;
   PRELOAD_CACHE = new Map();
-  PREVIEW_BULK_TAG_EDIT = null;
 
   clearWorkspaceEmptyState();
   syncButtons();

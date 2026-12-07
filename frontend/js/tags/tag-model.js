@@ -216,7 +216,7 @@ function libraryShapeViewMemberPaths(name) {
     // the grid like any folder a Tag's filter empties.
     const modelNode = WS.dirByPath.get(modelView.modelPath);
     if (modelNode && modelNode.parent === WS.root && usable(modelNode)) {
-      for (const node of ensureDirectoryChildNodesFromCatalog(modelNode)) {
+      for (const node of childDirsOf(modelNode)) {
         if (usable(node)) out.push(String(node.path || ""));
       }
     }
@@ -224,14 +224,14 @@ function libraryShapeViewMemberPaths(name) {
     model.libraryShapeMembers.set(memoKey, paths);
     return paths.slice();
   }
-  const models = ensureDirectoryChildNodesFromCatalog(WS.root).filter(usable);
+  const models = childDirsOf(WS.root).filter(usable);
   if (tag === CERTIFIED_FRESH_NAME) {
     out.push(...certifiedFreshModelPaths());
   } else if (tag === ALL_MODELS_NAME) {
     for (const node of models) out.push(String(node.path || ""));
   } else {
     for (const modelNode of models) {
-      for (const node of ensureDirectoryChildNodesFromCatalog(modelNode)) {
+      for (const node of childDirsOf(modelNode)) {
         if (usable(node)) out.push(String(node.path || ""));
       }
     }
@@ -247,7 +247,7 @@ function modelMediaViewNamesForModel(modelNode) {
   if (!modelNode || modelNode.parent !== WS.root) return [];
   if (!libraryShapeViewNodeIsUsable(modelNode)) return [];
   const counts = { images: 0, videos: 0, text: 0 };
-  for (const node of ensureDirectoryChildNodesFromCatalog(modelNode)) {
+  for (const node of childDirsOf(modelNode)) {
     if (!libraryShapeViewNodeIsUsable(node)) continue;
     counts.images += Number(node.recursiveImageCount) || 0;
     counts.videos += Number(node.recursiveVideoCount) || 0;
@@ -266,9 +266,9 @@ function certifiedFreshModelPaths() {
   if (!WS.root) return [];
   const showHidden = hiddenContentVisibleInCurrentView();
   const out = [];
-  for (const modelNode of ensureDirectoryChildNodesFromCatalog(WS.root)) {
+  for (const modelNode of childDirsOf(WS.root)) {
     if (!libraryShapeViewNodeIsUsable(modelNode)) continue;
-    const fresh = ensureDirectoryChildNodesFromCatalog(modelNode).some(
+    const fresh = childDirsOf(modelNode).some(
       (setNode) =>
         libraryShapeViewNodeIsUsable(setNode) &&
         metaGetScore(setNode.path || "") > 0 &&

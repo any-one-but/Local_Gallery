@@ -380,16 +380,6 @@ function maybeQuickNavigateIntoJumpedFolder(target) {
     if (!dirNodeIsMediaOnlyForQuickNavigation(node)) return;
     enterMediaFolderWithQuickNavigation(node);
   };
-  // A folder the catalog has not hydrated yet reports no children at all, so it
-  // would look media-less and quietly skip the dive.
-  if (WS.catalog && WS.catalog.enabled && node.loadState !== "loaded") {
-    ensureDirectoryHydratedForOpen(node, { label: "Opening folder..." })
-      .then((loaded) => {
-        if (loaded) dive();
-      })
-      .catch(() => {});
-    return;
-  }
   dive();
 }
 

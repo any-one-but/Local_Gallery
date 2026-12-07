@@ -74,9 +74,8 @@ function metaFingerprintForPath(path) {
   return Number.isFinite(remembered) ? remembered >>> 0 : 0;
 }
 
-// A folder that reappears - restored from the Trash, put back on disk, or
-// merely materialized late out of a deferred catalog - takes back whatever was
-// remembered for its path. The getters for scores, tags and appearance presets
+// A folder that reappears - restored from the Trash or put back on disk -
+// takes back whatever was remembered for its path. The getters for scores, tags and appearance presets
 // already fall back to the pending maps, but the folder thumbnail pin does not
 // and the doc writers prefer the live map, so this has to be a real move
 // rather than a read-time fallback. Remembered values only ever fill a blank:

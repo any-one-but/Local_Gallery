@@ -778,7 +778,7 @@ async function refreshMediaFolderHiddenState() {
 
 /* Rename the library, then reopen it. The order matters: pending metadata is
    flushed and the workspace torn down first, because every path the open
-   library holds -- catalog shards, thumbnail cache, asset scopes -- names the
+   library holds -- thumbnail cache, asset scopes -- names the
    old folder, and writing through one of them after the rename would put the
    file back at a path that no longer exists. */
 async function toggleHiddenLibraryFromMenu() {

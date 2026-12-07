@@ -104,153 +104,6 @@ function passesFilter(rec, allowTags = null) {
   return !recordIsHeldByExclusiveFileTag(rec, allowTags);
 }
 
-function catalogAspectFilteredCount(counts, aspect) {
-  if (!counts || typeof counts !== "object") return 0;
-  const wanted = Math.max(0, Number(counts[aspect]) || 0);
-  const unknown = Math.max(0, Number(counts.unknown) || 0);
-  // Record-level filtering deliberately keeps unknown aspect-ratio files visible
-  // until they are measured. Folder/catalog summaries must obey the same rule,
-  // otherwise folders can falsely collapse to "empty" under an aspect filter.
-  return wanted + unknown;
-}
-
-function catalogSummaryFileCountForFilter(summary, filterMode = "all", aspectMode = "all") {
-  if (!summary) return -1;
-  const mode = String(filterMode || "all");
-  const aspect = normalizeAspectRatioFilterMode(aspectMode);
-  if (aspect !== "all") {
-    if (mode === "images" || mode === "videos" || mode === "text") {
-      const mediaAspect =
-        summary.recursiveMediaAspectCounts &&
-        typeof summary.recursiveMediaAspectCounts === "object"
-          ? summary.recursiveMediaAspectCounts[mode]
-          : null;
-      return catalogAspectFilteredCount(mediaAspect, aspect);
-    }
-    const aspectCounts =
-      summary.recursiveAspectCounts && typeof summary.recursiveAspectCounts === "object"
-        ? summary.recursiveAspectCounts
-        : null;
-    return catalogAspectFilteredCount(aspectCounts, aspect);
-  }
-  if (mode === "images")
-    return catalogSummaryMediaBucketCountForTagFilter(summary, "images");
-  if (mode === "videos")
-    return catalogSummaryMediaBucketCountForTagFilter(summary, "videos");
-  if (mode === "text")
-    return catalogSummaryMediaBucketCountForTagFilter(summary, "text");
-  return Math.max(0, Number(summary.recursiveFileCount) || 0);
-}
-
-function catalogSummaryFileCountForCurrentFilters(summary) {
-  if (!summary) return -1;
-  return catalogSummaryFileCountForFilter(
-    summary,
-    WS.view && WS.view.filterMode,
-    WS.view && WS.view.aspectRatioFilterMode,
-  );
-}
-
-function catalogAspectCountsTotal(counts) {
-  if (!counts || typeof counts !== "object") return 0;
-  return ["portrait", "square", "landscape", "unknown"].reduce(
-    (total, key) => total + Math.max(0, Number(counts[key]) || 0),
-    0,
-  );
-}
-
-function catalogSummaryMediaBucketCountForTagFilter(summary, mediaBucket, allowedAspects = null) {
-  if (!summary) return 0;
-  const bucket = normalizeMediaTypeStorageType(mediaBucket);
-  if (!bucket) return 0;
-  if (
-    bucket === "text" &&
-    Object.prototype.hasOwnProperty.call(summary, "recursiveTextCount") &&
-    !(Array.isArray(allowedAspects) && allowedAspects.length)
-  ) {
-    return Math.max(0, Number(summary.recursiveTextCount) || 0);
-  }
-  if (
-    bucket === "text" &&
-    !Object.prototype.hasOwnProperty.call(summary, "recursiveTextCount")
-  ) {
-    // Catalog schema 1 counted Markdown inside recursiveImageCount, but its
-    // media-aspect buckets still separated real images and videos. Derive the
-    // missing text total so existing catalogs gain Text filtering without a
-    // costly full workspace reindex.
-    const mediaCounts = summary.recursiveMediaAspectCounts || {};
-    const imageCount = catalogAspectCountsTotal(mediaCounts.images);
-    const videoCount = catalogAspectCountsTotal(mediaCounts.videos);
-    return Math.max(
-      0,
-      Math.max(0, Number(summary.recursiveFileCount) || 0) -
-        imageCount -
-        videoCount,
-    );
-  }
-  const mediaAspectCounts =
-    summary.recursiveMediaAspectCounts &&
-    typeof summary.recursiveMediaAspectCounts === "object"
-      ? summary.recursiveMediaAspectCounts[bucket]
-      : null;
-  if (mediaAspectCounts && typeof mediaAspectCounts === "object") {
-    const allowed = Array.isArray(allowedAspects) && allowedAspects.length
-      ? allowedAspects
-      : ["portrait", "square", "landscape"];
-    let count = Math.max(0, Number(mediaAspectCounts.unknown) || 0);
-    for (let i = 0; i < allowed.length; i++) {
-      count += Math.max(0, Number(mediaAspectCounts[allowed[i]]) || 0);
-    }
-    return count;
-  }
-  if (bucket === "videos") return Math.max(0, Number(summary.recursiveVideoCount) || 0);
-  if (bucket === "text") return Math.max(0, Number(summary.recursiveTextCount) || 0);
-  return Math.max(0, Number(summary.recursiveImageCount) || 0);
-}
-
-function catalogSummaryMediaBucketsForGlobalFilterMode(filterMode) {
-  const mode = String(filterMode || "all");
-  if (mode === "videos") return ["videos"];
-  if (mode === "images") return ["images"];
-  if (mode === "text") return ["text"];
-  return ["images", "videos", "text"];
-}
-
-function catalogSummaryFileCountForCurrentAndTagMediaFilters(summary, filterValue) {
-  if (!summary) return -1;
-  const hidden = normalizeTagMediaFilterValue(filterValue);
-  if (!hidden.length) return catalogSummaryFileCountForCurrentFilters(summary);
-  const buckets = catalogSummaryMediaBucketsForGlobalFilterMode(
-    WS.view && WS.view.filterMode,
-  ).filter((bucket) => !hidden.includes(bucket));
-  if (!buckets.length) return 0;
-  const aspectMode = WS.view && WS.view.aspectRatioFilterMode;
-  let total = 0;
-  for (let i = 0; i < buckets.length; i++) {
-    const count = catalogSummaryFileCountForFilter(
-      summary,
-      buckets[i],
-      aspectMode,
-    );
-    if (count < 0) return -1;
-    total += count;
-  }
-  return total;
-}
-
-function catalogSummaryHasVisibleRecordForTagEntry(summary, entry, dirNode = null) {
-  if (!summary) return null;
-  return (
-    catalogSummaryFileCountForCurrentAndTagMediaFilters(
-      summary,
-      combineTagMediaFilterValues(
-        nearestFolderMediaFilterForPath(String(dirNode?.path || "")),
-        effectiveTagMediaFilterForEntry(entry),
-      ),
-    ) > 0
-  );
-}
-
 function tagEntryVisibilityNeedsExactAspectScan(entry) {
   return false;
 }
@@ -281,16 +134,8 @@ function dirItemCount(node) {
     String(node.path || ""),
   );
   // Files held by an Exclusive Tag with an override depend on where you are
-  // looking from, which neither the catalog summary nor the cache can know.
+  // looking from, which the cache cannot know.
   const claimed = dirPathHasExclusiveFileClaims(String(node.path || ""));
-  const summary = claimed ? null : getCatalogSummaryForNode(node);
-  const summaryCount = contextualFilter.length
-    ? catalogSummaryFileCountForCurrentAndTagMediaFilters(
-        summary,
-        contextualFilter,
-      )
-    : catalogSummaryFileCountForCurrentFilters(summary);
-  if (summaryCount >= 0) return summaryCount;
   if (
     !claimed &&
     filterKey === "global:all" &&
@@ -348,5 +193,5 @@ function dirCanAppearUnderCurrentContentFilters(dirNode) {
   if (metaHasFolderMediaFilter(dirNode.path || "")) return true;
   if (dirItemCount(dirNode) > 0) return true;
   if (dirNode.fsHandle && dirNode.loadState !== "loaded") return true;
-  return !!(isStorageStubDirNode(dirNode) && !getCatalogSummaryForNode(dirNode));
+  return false;
 }

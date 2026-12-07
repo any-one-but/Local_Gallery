@@ -184,9 +184,6 @@ function syncActiveAppearancePresetSelection(options = null) {
   if (!WS.meta) return "";
   const opt = options || WS.meta.options || normalizeOptions(null);
   const values = currentAppearanceValuesFromOptions(opt);
-  const presets = Array.isArray(WS.meta.appearancePresets)
-    ? WS.meta.appearancePresets
-    : [];
   const currentId = normalizeAppearancePresetIdValue(
     opt.activeAppearancePresetId,
   );

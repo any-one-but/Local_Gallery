@@ -151,7 +151,6 @@ function debugModeState() {
       root: WS.root ? String(WS.root.name || "") : "",
       folders: WS.dirByPath?.size || 0,
       files: WS.fileById?.size || 0,
-      catalog: WS.catalog?.enabled ? "deferred catalog" : "fully loaded",
     },
     thumbnails: {
       loading: `${thumbs.img} images, ${thumbs.video} videos`,

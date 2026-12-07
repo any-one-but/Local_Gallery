@@ -249,7 +249,7 @@ function enterSelectedDirectory() {
   if (
     entry.kind === "dir" &&
     entry.node &&
-    ((WS.catalog && WS.catalog.enabled) || entry.node.fsHandle) &&
+    entry.node.fsHandle &&
     entry.node.loadState !== "loaded"
   ) {
     ensureDirectoryHydratedForOpen(entry.node, { label: "Opening folder..." })

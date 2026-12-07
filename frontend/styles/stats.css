@@ -31,17 +31,6 @@
   background: var(--stats-score-negative-color);
 }
 
-.statsHistoryCard {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-
-.statsHistoryCard h2 {
-  margin: 0;
-}
-
 .scoreHistoryEmpty {
   margin-top: 0;
   padding: 10px;
@@ -49,18 +38,6 @@
   border-radius: var(--radius-md);
   color: var(--color0-secondary);
   background: var(--ui-control-bg);
-}
-
-@media (max-width: 760px) {
-
-  .statsLedgerScoreMetric {
-    grid-template-columns: 1fr;
-    gap: 6px;
-  }
-
-  .statsLedgerNumber {
-    text-align: center;
-  }
 }
 
 .scoreHistoryMonth {
@@ -183,94 +160,6 @@
   transform: translateX(-50%) rotate(45deg);
   box-shadow: none;
   z-index: -1;
-}
-
-.scoreHistoryDayMenu.aboveAnchor::before {
-  top: auto;
-  bottom: -5px;
-  box-shadow: none;
-}
-
-.scoreHistoryDayMenuHeader {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  padding: 4px 4px 5px;
-}
-
-.scoreHistoryDayMenuTitle {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  color: var(--color0-primary);
-  font-size: 13px;
-  font-weight: 800;
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-align: left;
-}
-
-.scoreHistoryTodayIcon {
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-pill);
-  background: var(--palette-accent);
-  box-shadow: none;
-}
-
-.scoreHistoryDayMenuDeleteDay {
-  flex: 0 0 auto;
-  width: auto;
-  justify-self: end;
-}
-
-.scoreHistoryDayMenuList {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.scoreHistoryDayMenuLine {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: var(--ui-control-radius);
-  background: var(--ui-control-bg);
-}
-
-.scoreHistoryDayMenuFolder {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--color0-primary);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.scoreHistoryDayMenuDelta {
-  color: var(--color0-secondary);
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.scoreHistoryDayMenuLine button {
-  width: auto;
-  padding: 4px 7px;
-  text-align: center;
-}
-
-.scoreHistoryDayMenuJournalBtn {
-  width: 100%;
-  min-height: 30px;
-  margin-top: 4px;
-  text-align: center;
 }
 
 .scoreHistoryCalendarDay:not(.isBlank) {

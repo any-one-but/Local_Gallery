@@ -1,5 +1,5 @@
-/* Catalog
-   The on-disk catalog for deferred loading of large libraries. */
+/* Folder loading
+   The busy screen, file descriptors, and on-demand folder and file loading. */
 
 function showBlockingLoaderOverlay(_label, _detail = "") {
   showBusyOverlay();
@@ -40,38 +40,7 @@ function updateBusyProgress(_label, _countText = "", _path = "", force = false, 
   updateBlockingLoaderOverlay();
 }
 
-function catalogAspectEntryMatchesDescriptor(entry, desc) {
-  if (!entry || !desc) return false;
-  const entryPath = normalizeWorkspaceRelPath(entry.relPath);
-  const descPath = normalizeWorkspaceRelPath(desc.relPath);
-  if (!entryPath || entryPath !== descPath) return false;
-  const entrySize = Number(entry.size);
-  const descSize = Number(desc.size);
-  if (Number.isFinite(entrySize) && Number.isFinite(descSize) && entrySize !== descSize)
-    return false;
-  const entryModified = Number(entry.lastModified);
-  const descModified = Number(desc.lastModified);
-  if (
-    Number.isFinite(entryModified) &&
-    Number.isFinite(descModified) &&
-    Math.abs(entryModified - descModified) > ASPECT_RATIO_LOG_MTIME_TOLERANCE_MS
-  ) {
-    return false;
-  }
-  const entryType = String(entry.type || "");
-  if (entryType && desc.type && entryType !== desc.type) return false;
-  return Number(entry.aspectRatio) > 0;
-}
-
-function catalogApplyAspectEntryToDescriptor(desc, entry) {
-  if (!desc || !catalogAspectEntryMatchesDescriptor(entry, desc)) return desc;
-  const aspect = normalizePreviewAspect(Number(entry.aspectRatio), 4 / 3);
-  desc.aspectRatio = aspect;
-  desc.aspectRatioBucket = String(entry.bucket || aspectRatioBucketForValue(aspect) || "");
-  return desc;
-}
-
-function fileDescriptorFromFile(file, relPath, aspectEntriesByPath = null) {
+function fileDescriptorFromFile(file, relPath) {
   const normalizedRelPath = normalizeWorkspaceRelPath(relPath);
   if (!file || !normalizedRelPath) return null;
   const filename = normalizedRelPath.split("/").filter(Boolean).pop() || file.name;
@@ -92,192 +61,12 @@ function fileDescriptorFromFile(file, relPath, aspectEntriesByPath = null) {
     aspectRatio: null,
     aspectRatioBucket: "",
   };
-  const aspectEntry = aspectEntriesByPath && aspectEntriesByPath.get(normalizedRelPath);
-  return catalogApplyAspectEntryToDescriptor(desc, aspectEntry);
+  return desc;
 }
 
-function normalizeCatalogFileDescriptor(raw) {
-  if (!raw || typeof raw !== "object") return null;
-  const relPath = normalizeWorkspaceRelPath(raw.relPath);
-  const name = String(raw.name || relPath.split("/").pop() || "");
-  const type = String(raw.type || "");
-  if (!relPath || !name || (type !== "image" && type !== "video" && type !== "markdown")) return null;
-  const id = String(raw.id || `${name}::${Number(raw.lastModified) || 0}::${Number(raw.size) || 0}::${relPath}`);
-  if (!id) return null;
-  return {
-    id,
-    relPath,
-    name,
-    dirPath: normalizeDirPathValue(raw.dirPath || relPath.split("/").slice(0, -1).join("/")),
-    ext: String(raw.ext || ""),
-    type,
-    size: Math.max(0, Number(raw.size) || 0),
-    lastModified: Math.max(0, Number(raw.lastModified) || 0),
-    aspectRatio: Number(raw.aspectRatio) > 0 ? Number(raw.aspectRatio) : null,
-    aspectRatioBucket: String(raw.aspectRatioBucket || ""),
-  };
-}
-
-function createFileRecordFromDescriptor(desc, file = null) {
-  const d = normalizeCatalogFileDescriptor(desc);
-  if (!d) return null;
-  return {
-    id: d.id,
-    file: file || null,
-    name: d.name,
-    relPath: d.relPath,
-    dirPath: d.dirPath,
-    ext: d.ext,
-    type: d.type,
-    size: d.size,
-    lastModified: d.lastModified,
-    url: null,
-    thumbUrl: null,
-    videoThumbUrl: null,
-    indices: null,
-    thumbMode: null,
-    videoThumbMode: null,
-    nativePath: "",
-    aspectRatio: d.aspectRatio,
-    aspectRatioBucket: d.aspectRatioBucket || "",
-    catalogBacked: true,
-  };
-}
-
-function registerCatalogFileDescriptor(desc, location = null) {
-  const d = normalizeCatalogFileDescriptor(desc);
-  if (!d || !WS.catalog) return null;
-  WS.catalog.fileDescriptorsById.set(d.id, d);
-  WS.catalog.fileDescriptorsByRelPath.set(d.relPath, d);
-  const loc =
-    location && typeof location === "object"
-      ? Object.assign({}, location, {
-          id: d.id,
-          relPath: d.relPath,
-          dirPath: d.dirPath,
-        })
-      : { id: d.id, relPath: d.relPath, dirPath: d.dirPath };
-  WS.catalog.fileLocationsById.set(d.id, loc);
-  WS.catalog.fileLocationsByRelPath.set(d.relPath, loc);
-  return d;
-}
-
-function getFileDescriptorByRelPath(relPath) {
-  const key = normalizeWorkspaceRelPath(relPath);
-  return key && WS.catalog
-    ? WS.catalog.fileDescriptorsByRelPath.get(key) || null
-    : null;
-}
-
-function ensureFileRecordFromDescriptor(desc, file = null) {
-  const d = registerCatalogFileDescriptor(desc);
-  if (!d) return null;
-  let rec = WS.fileById.get(d.id) || null;
-  if (!rec) {
-    rec = createFileRecordFromDescriptor(d, file);
-    if (!rec) return null;
-    WS.fileById.set(rec.id, rec);
-  } else if (file && !rec.file) {
-    rec.file = file;
-    rec.size = Number(file.size) || rec.size;
-    rec.lastModified = Number(file.lastModified) || rec.lastModified;
-  }
-  return rec;
-}
-
-function getCatalogFolderSummary(path) {
-  const p = normalizeDirPathValue(path);
-  if (!WS.catalog || !WS.catalog.folderSummaries) return null;
-  return WS.catalog.folderSummaries.get(p) || null;
-}
-
-function getCatalogSummaryForNode(node) {
-  if (!node) return null;
-  return node.summary || getCatalogFolderSummary(node.path || "");
-}
-
-function applyCatalogSummaryToDirNode(node, summary) {
-  if (!node || !summary) return node;
-  node.summary = summary;
-  node.catalogPathKey = String(summary.path || "");
-  node.directFileCount = Math.max(0, Number(summary.directFileCount) || 0);
-  node.directFolderCount = Math.max(0, Number(summary.directFolderCount) || 0);
-  node.recursiveFileCount = Math.max(0, Number(summary.recursiveFileCount) || 0);
-  node.recursiveFolderCount = Math.max(0, Number(summary.recursiveFolderCount) || 0);
-  node.recursiveItemCount = Math.max(0, Number(summary.recursiveItemCount) || 0);
-  node.recursiveImageCount = catalogSummaryMediaBucketCountForTagFilter(
-    summary,
-    "images",
-  );
-  node.recursiveVideoCount = catalogSummaryMediaBucketCountForTagFilter(
-    summary,
-    "videos",
-  );
-  node.recursiveTextCount = catalogSummaryMediaBucketCountForTagFilter(
-    summary,
-    "text",
-  );
-  node.recursiveSizeBytes = Math.max(0, Number(summary.recursiveSizeBytes) || 0);
-  if (!node.loadState) node.loadState = "summary";
-  if (summary.leadFile) registerCatalogFileDescriptor(summary.leadFile, {
-    shardName: summary.shardName,
-    dirPath: normalizeDirPathValue(summary.leadFile.dirPath),
-  });
-  if (summary.directLeadFile) registerCatalogFileDescriptor(summary.directLeadFile, {
-    shardName: summary.shardName,
-    dirPath: normalizeDirPathValue(summary.directLeadFile.dirPath),
-  });
-  return node;
-}
-
-function ensureCatalogDirNode(path) {
-  const normalized = normalizeDirPathValue(path);
-  if (!normalized) return WS.root;
-  const existing = WS.dirByPath.get(normalized);
-  if (existing) return existing;
-  const parts = normalized.split("/").filter(Boolean);
-  let parent = WS.root;
-  let accum = "";
-  for (let i = 0; i < parts.length; i++) {
-    accum = accum ? `${accum}/${parts[i]}` : parts[i];
-    let node = WS.dirByPath.get(accum);
-    if (!node) {
-      node = makeDirNode(parts[i], parent || null);
-      node.path = accum;
-      node.loadState = "summary";
-      applyCatalogSummaryToDirNode(node, getCatalogFolderSummary(accum));
-      WS.dirByPath.set(accum, node);
-      if (parent && Array.isArray(parent.childrenDirs) && !parent.childrenDirs.includes(node)) {
-        parent.childrenDirs.push(node);
-      }
-    }
-    parent = node;
-  }
-  return parent;
-}
-
-function ensureDirectoryChildNodesFromCatalog(dirNode) {
-  if (!dirNode) return [];
-  const summary = getCatalogSummaryForNode(dirNode);
-  const childPaths = Array.isArray(summary?.childDirPaths)
-    ? summary.childDirPaths
-    : [];
-  if (!childPaths.length) return Array.isArray(dirNode.childrenDirs) ? dirNode.childrenDirs : [];
-  const seen = new Set((dirNode.childrenDirs || []).map((child) => String(child?.path || "")));
-  for (let i = 0; i < childPaths.length; i++) {
-    const childPath = normalizeDirPathValue(childPaths[i]);
-    if (!childPath || seen.has(childPath)) continue;
-    const child = ensureCatalogDirNode(childPath);
-    if (child && !dirNode.childrenDirs.includes(child)) dirNode.childrenDirs.push(child);
-    seen.add(childPath);
-  }
-  foldAltFoldersInNode(dirNode);
-  applySavedFolderAlts(dirNode);
-  // Folders arriving late out of the catalog take back whatever the logs
-  // remembered for their paths, the same way a restored folder does. Cheap
-  // when there is nothing waiting, which is the usual case.
-  metaPromotePendingFolderMetadata();
-  return dirNode.childrenDirs;
+// A folder's child folders, as the scan found them.
+function childDirsOf(dirNode) {
+  return Array.isArray(dirNode?.childrenDirs) ? dirNode.childrenDirs : [];
 }
 
 async function ensureFileObjectForRecord(rec) {

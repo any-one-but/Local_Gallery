@@ -42,7 +42,7 @@ function metaApplyScoresLog(log) {
   WS.meta.dirScores.clear();
   WS.meta.pendingDirScores = new Map();
 
-  for (const [path, node] of WS.dirByPath.entries()) {
+  for (const path of WS.dirByPath.keys()) {
     const fp = WS.meta.dirFingerprints.get(path) || 0;
     if (oldByPath.has(path)) {
       WS.meta.dirScores.set(path, oldByPath.get(path).score | 0);
@@ -143,7 +143,7 @@ function metaApplyTagsLog(log) {
   stashPendingTagsFromLog(oldTagsByPath);
 
   WS.meta.dirTags.clear();
-  for (const [path, node] of WS.dirByPath.entries()) {
+  for (const path of WS.dirByPath.keys()) {
     if (oldTagsByPath.has(path)) {
       WS.meta.dirTags.set(path, oldTagsByPath.get(path).slice());
       if (WS.meta.pendingTagsByPath) WS.meta.pendingTagsByPath.delete(path);
@@ -446,7 +446,7 @@ function metaApplyFromLog(log) {
   WS.meta.dirScores.clear();
   WS.meta.pendingDirScores = new Map();
 
-  for (const [path, node] of WS.dirByPath.entries()) {
+  for (const path of WS.dirByPath.keys()) {
     const fp = WS.meta.dirFingerprints.get(path) || 0;
     if (oldByPath.has(path)) {
       WS.meta.dirScores.set(path, oldByPath.get(path).score | 0);
@@ -477,7 +477,7 @@ function metaApplyFromLog(log) {
   }
 
   WS.meta.dirTags.clear();
-  for (const [path, node] of WS.dirByPath.entries()) {
+  for (const path of WS.dirByPath.keys()) {
     if (oldTagsByPath.has(path)) {
       WS.meta.dirTags.set(path, oldTagsByPath.get(path).slice());
       if (WS.meta.pendingTagsByPath) WS.meta.pendingTagsByPath.delete(path);

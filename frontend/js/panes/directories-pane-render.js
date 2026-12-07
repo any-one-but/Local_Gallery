@@ -35,7 +35,6 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
     if (rowTop < viewTop || rowBottom > viewBottom) return null;
     return rowTop - viewTop + prevSelected.offsetHeight * 0.5;
   })();
-  invalidateGridRowMetricsCache();
   releaseContainerThumbMedia(directoriesListEl);
   directoriesListEl.innerHTML = "";
   directoriesListEl.classList.toggle("gridModeList", gridModeActive);
@@ -59,8 +58,6 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
     return dirSizeByPath;
   };
   const canBulk = WS.view.bulkSelectMode && canUseBulkSelection();
-  const selectedFilesInView = canBulk ? getSelectedFileIdsInCurrentView() : [];
-  const selectedFilesInViewCount = selectedFilesInView.length;
   renderDirectoriesTagsHeader();
   renderDirectoriesBulkHeader();
   renderDirectoriesActionHeader();
@@ -532,7 +529,6 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
       let iconHtml = appIconHtml("folder");
       let name = "";
       let nameHtml = "";
-      let voteHtml = "";
       let thumbHtml = "";
       let rightHtml = "";
       let fileMenuHtml = "";
@@ -910,9 +906,6 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
         );
         const fileMenuOpen =
           WS.view.fileActionMenuId === String(entry.id || "");
-        const bulkFileMenuActive =
-          canBulk && sel && selectedFilesInViewCount > 0;
-        const canLooseSetMerge = !!WS.meta.fsRootHandle;
         const fileTrashTargetPath = trashTopLevelItemPathForFileRecord(rec);
         const fileMenuButtons = fileTrashTargetPath
           ? `
@@ -1472,7 +1465,6 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
   );
 
   directoriesListEl.appendChild(frag);
-  invalidateGridRowMetricsCache();
   if (naturalThumbCards) syncDirectoryInlineAspectForRenderedImages();
   if (tauriThumbnailsActive()) tauriThumbnailizeContainer(directoriesListEl);
   reapplyInlineThumbCropsIn(directoriesListEl);

@@ -1203,9 +1203,6 @@ function normalizeOptions(o) {
   // same pattern as previewMode below.)
   const videoSkipStep = "10";
   const videoEndBehavior = "loop";
-  const previewModeRaw = String(src.previewMode || "")
-    .trim()
-    .toLowerCase();
   const previewMode = "grid";
   const imageThumbSize = normalizeThumbRenderModeValue(
     src.imageThumbSize,
@@ -1228,16 +1225,6 @@ function normalizeOptions(o) {
   const previewSubfolderThumbnailTitleSize = "small";
   const previewTagThumbnailTitleSize = "small";
   const legacyShowFolderThumbnailTitles = true;
-  const __legacyShowFolderThumbnailTitlesDisabled =
-    typeof src.showFolderThumbnailTitles === "boolean"
-      ? src.showFolderThumbnailTitles
-      : typeof src.showThumbnailTitle === "boolean"
-        ? src.showThumbnailTitle
-        : typeof src.showRealItemThumbnailTitles === "boolean"
-          ? src.showRealItemThumbnailTitles
-          : typeof src.hideThumbnailTitle === "boolean"
-            ? !src.hideThumbnailTitle
-            : d.showFolderThumbnailTitles;
   const showScores =
     typeof src.showScores === "boolean"
       ? src.showScores
@@ -1257,55 +1244,13 @@ function normalizeOptions(o) {
       ? src.showItemTypeLabel
       : d.showItemTypeLabel;
   const showRootFolderThumbnailTitles = true;
-  const __showRootFolderThumbnailTitlesDisabled =
-    typeof src.showRootFolderThumbnailTitles === "boolean"
-      ? src.showRootFolderThumbnailTitles
-      : legacyShowFolderThumbnailTitles;
   const showSubfolderThumbnailTitles = true;
-  const __showSubfolderThumbnailTitlesDisabled =
-    typeof src.showSubfolderThumbnailTitles === "boolean"
-      ? src.showSubfolderThumbnailTitles
-      : legacyShowFolderThumbnailTitles;
   const showFileThumbnailTitles = true;
-  const __showFileThumbnailTitlesDisabled =
-    typeof src.showFileThumbnailTitles === "boolean"
-      ? src.showFileThumbnailTitles
-      : typeof src.showThumbnailTitle === "boolean"
-        ? src.showThumbnailTitle
-        : typeof src.showRealItemThumbnailTitles === "boolean"
-          ? src.showRealItemThumbnailTitles
-          : typeof src.hideThumbnailTitle === "boolean"
-            ? !src.hideThumbnailTitle
-            : d.showFileThumbnailTitles;
   const showTagThumbnailTitles = true;
-  const __showTagThumbnailTitlesDisabled =
-    typeof src.showTagThumbnailTitles === "boolean"
-      ? src.showTagThumbnailTitles
-      : typeof src.showThumbnailTitle === "boolean"
-        ? src.showThumbnailTitle
-        : typeof src.hideThumbnailTitle === "boolean"
-          ? !src.hideThumbnailTitle
-          : d.showTagThumbnailTitles;
   const hideRootFolderThumbnailMenuButton = false;
-  const __hideRootFolderThumbnailMenuButtonDisabled =
-    typeof src.hideRootFolderThumbnailMenuButton === "boolean"
-      ? src.hideRootFolderThumbnailMenuButton
-      : d.hideRootFolderThumbnailMenuButton;
   const hideSubfolderThumbnailMenuButton = false;
-  const __hideSubfolderThumbnailMenuButtonDisabled =
-    typeof src.hideSubfolderThumbnailMenuButton === "boolean"
-      ? src.hideSubfolderThumbnailMenuButton
-      : d.hideSubfolderThumbnailMenuButton;
   const hideTagAndRootFolderThumbnailMenuButton = false;
-  const __hideTagAndRootFolderThumbnailMenuButtonDisabled =
-    typeof src.hideTagAndRootFolderThumbnailMenuButton === "boolean"
-      ? src.hideTagAndRootFolderThumbnailMenuButton
-      : d.hideTagAndRootFolderThumbnailMenuButton;
   const hideFileThumbnailMenuButton = false;
-  const __hideFileThumbnailMenuButtonDisabled =
-    typeof src.hideFileThumbnailMenuButton === "boolean"
-      ? src.hideFileThumbnailMenuButton
-      : d.hideFileThumbnailMenuButton;
   const normalizedThumbnailVisibility = normalizeThumbnailVisibilityOptions(
     src,
     {

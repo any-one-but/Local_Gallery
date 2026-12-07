@@ -348,7 +348,6 @@ let SCORE_HISTORY_DAY_MENU_STATE = null;
 let DAILY_JOURNAL_STATE = null;
 let TAG_ENTRY_RENAME_STATE = null;
 let BULK_TAG_PLACEHOLDER = null;
-let PREVIEW_BULK_TAG_EDIT = null;
 let RENAME_EDIT_PATH = null;
 let RENAME_EDIT_FILE_ID = null;
 let RENAME_BUSY = false;

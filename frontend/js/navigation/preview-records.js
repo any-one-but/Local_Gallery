@@ -233,8 +233,6 @@ function findFileRecordByRelPath(relPath) {
     if (!rec) continue;
     if (normalizeWorkspaceRelPath(rec.relPath || "") === needle) return rec;
   }
-  const desc = getFileDescriptorByRelPath(needle);
-  if (desc) return ensureFileRecordFromDescriptor(desc);
   return null;
 }
 
@@ -301,12 +299,6 @@ async function detectRecordPreviewAspect(rec) {
   if (!rec) return null;
   if (hasKnownPreviewAspect(rec)) {
     return normalizePreviewAspect(rec.previewAspect, 4 / 3);
-  }
-
-  if (!rec.file && rec.catalogBacked) {
-    try {
-      await ensureFileObjectForRecord(rec);
-    } catch {}
   }
 
   if (rec.type === "image") {

@@ -46,7 +46,6 @@ function openPreviewBulkFolderActionMenu(paths, anchorPath, opts = {}) {
   const isStoredPath = (path) =>
     metaHasStorage(path) ||
     isStorageStubDirNode(resolveDirNodeForPathOrStorageStub(path));
-  const allStorage = selectedPaths.every(isStoredPath);
   const anyStorage = selectedPaths.some(isStoredPath);
   const activeAlbumRemovalContext = currentFolderMenuAlbumRemovalContext();
   const canRemoveSelectedFromAlbum =
@@ -477,33 +476,6 @@ function openPreviewBulkTagActionMenu(entries, anchorSelectionKey, opts = {}) {
     ),
   );
   const tagMediaFilterTargets = tagAppearancePresetKeys.slice();
-  const albumAssignableTagEntries = selectedEntries.filter(
-    (entry) =>
-      entry &&
-      !entry.special &&
-      !entry.placeholder &&
-      !!String(entry.tag || "").trim(),
-  );
-  const taggableAlbumEntries = selectedEntries.filter(
-    (entry) =>
-      entry &&
-      !entry.special &&
-      !entry.placeholder &&
-      !String(entry.tag || "").trim() &&
-      !!normalizeTagAlbumName(entry.album || ""),
-  );
-  const galleryAssignableEntries = selectedEntries.filter((entry) =>
-    !!galleryTargetForTagEntry(entry),
-  );
-  const deletableGalleryEntries = selectedEntries.filter(
-    (entry) =>
-      entry &&
-      !entry.special &&
-      !entry.placeholder &&
-      !String(entry.tag || "").trim() &&
-      !normalizeTagAlbumName(entry.album || "") &&
-      !!normalizeGalleryName(entry.gallery || ""),
-  );
   const hideableEntries = selectedEntries.filter(
     (entry) =>
       entry &&

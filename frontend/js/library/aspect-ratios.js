@@ -266,8 +266,7 @@ function reconcileFileMetadataExtensions() {
   const isPresetSentinel = (raw) =>
     raw === FOLDER_THUMB_NONE_SENTINEL || raw === FOLDER_THUMB_ROTATE_SENTINEL;
 
-  // Authoritative set of files that currently exist, from every index that may
-  // be populated (loaded records and the deferred catalog location index).
+  // Every file that currently exists.
   const currentRelPaths = new Set();
   const addRel = (rp) => {
     const key = normalizeWorkspaceRelPath(rp);
@@ -275,9 +274,6 @@ function reconcileFileMetadataExtensions() {
   };
   if (WS.fileById instanceof Map) {
     for (const rec of WS.fileById.values()) if (rec) addRel(rec.relPath);
-  }
-  if (WS.catalog && WS.catalog.fileLocationsByRelPath instanceof Map) {
-    for (const rp of WS.catalog.fileLocationsByRelPath.keys()) addRel(rp);
   }
   if (!currentRelPaths.size) return;
 

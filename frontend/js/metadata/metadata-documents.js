@@ -42,14 +42,6 @@ const META_DOC_FILE_NAMES = Object.freeze({
   [META_DOC_IDS.keybinds]: "keyboard-configuration.log.json",
 });
 
-const META_DOC_ID_BY_FILE_NAME = (() => {
-  const out = new Map();
-  Object.keys(META_DOC_FILE_NAMES).forEach((docId) => {
-    out.set(META_DOC_FILE_NAMES[docId], docId);
-  });
-  return out;
-})();
-
 const META_ALL_DOC_IDS = Object.freeze([
   META_DOC_IDS.scores,
   META_DOC_IDS.scoreHistory,

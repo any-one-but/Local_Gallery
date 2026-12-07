@@ -5,7 +5,6 @@ function getChildDirsForNodeBase(dirNode) {
   if (!dirNode) return [];
   // A Stored folder is never opened or walked into.
   if (isStorageStubDirNode(dirNode)) return [];
-  ensureDirectoryChildNodesFromCatalog(dirNode);
   // A Stored folder is never scanned, so it is not among the children: while
   // stored items are revealed it is listed in its own place as a stub.
   const stored = storedStubChildDirsForNode(dirNode);

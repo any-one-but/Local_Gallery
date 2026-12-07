@@ -95,14 +95,12 @@
   gap: 6px;
 }
 
-#directoriesList,
-.statsLedgerTableWrap {
+#directoriesList {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 
-#directoriesList::-webkit-scrollbar,
-.statsLedgerTableWrap::-webkit-scrollbar {
+#directoriesList::-webkit-scrollbar {
   width: 0;
   height: 0;
   display: none;

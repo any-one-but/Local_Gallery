@@ -267,13 +267,6 @@ function restoreGridSelectionForCurrentContext(fallbackIndex = 0) {
   return findNearestSelectableIndex(seed, 1);
 }
 
-let GRID_ROW_METRICS_CACHE_KEY = "";
-let GRID_ROW_METRICS_CACHE = null;
-function invalidateGridRowMetricsCache() {
-  GRID_ROW_METRICS_CACHE_KEY = "";
-  GRID_ROW_METRICS_CACHE = null;
-}
-
 function getDirectorySelectionForKeybindAction() {
   const out = [];
   const seen = new Set();

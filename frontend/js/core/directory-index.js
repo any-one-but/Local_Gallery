@@ -30,10 +30,6 @@ function rebuildDirectoryDerivedIndex(rootNode = null) {
 
   const walk = (node) => {
     if (!node) return resetDirectoryDerivedStatsForNode(node);
-    if (node.loadState !== "loaded" && node.summary) {
-      applyCatalogSummaryToDirNode(node, node.summary);
-      return;
-    }
     const fileIds = Array.isArray(node.childrenFiles)
       ? node.childrenFiles
       : [];

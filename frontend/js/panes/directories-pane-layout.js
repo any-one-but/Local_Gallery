@@ -129,13 +129,6 @@ function renderDirectoriesActionHeader() {
     return btn;
   };
 
-  const makeTwoColRow = (leftBtn, rightBtn) => {
-    const frag = document.createDocumentFragment();
-    if (leftBtn) frag.appendChild(leftBtn);
-    if (rightBtn) frag.appendChild(rightBtn);
-    return frag;
-  };
-
   if (selectedTagEntries.length) {
     // Tag, album, rename, delete, and hide stay out of item menus. The same
     // bindable actions handle both individual and multi-selected tag entries.
@@ -492,7 +485,6 @@ function applyGridModeCardSizing() {
   ) {
     directoriesListEl.style.removeProperty("--grid-card-size");
     directoriesListEl.style.removeProperty("--grid-cols");
-    invalidateGridRowMetricsCache();
     return;
   }
   const cs = getComputedStyle(directoriesListEl);
@@ -525,7 +517,6 @@ function applyGridModeCardSizing() {
     "--grid-card-size",
     `${card.toFixed(3)}px`,
   );
-  invalidateGridRowMetricsCache();
 }
 
 function scheduleGridModeCardSizing() {
