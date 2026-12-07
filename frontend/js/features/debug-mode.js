@@ -120,7 +120,7 @@ function debugModeWatchSlowFrames() {
         debugModeLog(
           "slow",
           `frame took ${Math.round(entry.duration)}ms`,
-          scripts.length ? scripts.join("; ") : `layout/paint ${Math.round(entry.duration - (entry.blockingDuration || 0))}ms`,
+          scripts.length ? scripts.join("; ") : "the browser did not name the script; the warn lines just above say what was drawing",
         );
       }
     });

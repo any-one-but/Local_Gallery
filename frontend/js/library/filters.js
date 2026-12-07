@@ -127,8 +127,54 @@ function loadedDirHasVisibleRecordForTagEntry(dirNode, entry) {
   return false;
 }
 
+/* One drawing pass asks for the same folder counts many times over (a card
+   counts its folder, its parent's card counts it again, the Tag around them
+   counts it a third time). Counts that depend on where you are looking from
+   cannot go in DIR_ITEM_COUNT_CACHE, so they are kept here for the rest of the
+   current task only, keyed by where you are looking from. Any change to the
+   library's metadata clears it (invalidateDirMetricsCaches). */
+const DIR_ITEM_COUNT_PASS_CACHE = new Map();
+let DIR_ITEM_COUNT_PASS_ARMED = false;
+
+function clearDirItemCountPassCache() {
+  DIR_ITEM_COUNT_PASS_CACHE.clear();
+}
+
+function dirItemCountViewKey() {
+  const view = WS.view || {};
+  const stack = Array.isArray(view.tagNavStack) ? view.tagNavStack : [];
+  let key = `${WS.nav?.dirNode?.path || ""}|${view.tagFolderActiveMode || ""}|${
+    view.tagFolderActiveTag || ""
+  }|${view.tagFolderOriginPath || ""}|${view.hiddenMode ? 1 : 0}`;
+  for (let i = 0; i < stack.length; i++) {
+    const f = stack[i];
+    if (f) key += `|${f.type || ""}:${f.mode || ""}:${f.tag || ""}:${f.originPath || ""}:${f.baseDirPath || ""}`;
+  }
+  return key;
+}
+
+function dirItemCountPassCache() {
+  if (!DIR_ITEM_COUNT_PASS_ARMED) {
+    DIR_ITEM_COUNT_PASS_ARMED = true;
+    queueMicrotask(() => {
+      DIR_ITEM_COUNT_PASS_ARMED = false;
+      DIR_ITEM_COUNT_PASS_CACHE.clear();
+    });
+  }
+  return DIR_ITEM_COUNT_PASS_CACHE;
+}
+
 function dirItemCount(node) {
   if (!node) return 0;
+  const pass = dirItemCountPassCache();
+  const passKey = `${effectiveFilterCacheKey()}@@${dirItemCountViewKey()}@@${String(node.path || "")}`;
+  if (pass.has(passKey)) return pass.get(passKey);
+  const count = dirItemCountUncached(node);
+  pass.set(passKey, count);
+  return count;
+}
+
+function dirItemCountUncached(node) {
   const filterKey = effectiveFilterCacheKey();
   const contextualFilter = contextualTagMediaFilterForDirPath(
     String(node.path || ""),

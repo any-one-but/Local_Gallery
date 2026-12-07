@@ -36,6 +36,7 @@ function invalidateDirSortMetricsCache() {
 }
 
 function invalidateDirItemCountCache() {
+  if (typeof clearDirItemCountPassCache === "function") clearDirItemCountPassCache();
   DIR_ITEM_COUNT_CACHE = new Map();
   DIR_ITEM_COUNT_CACHE_FILTER_MODE = "";
 }
@@ -56,6 +57,7 @@ function invalidateDirMetricsCaches() {
   NAV_ENTRY_RESTORE_REVISION++;
   invalidateDirSortMetricsCache();
   invalidateDirItemCountCache();
+  if (typeof clearDirItemCountPassCache === "function") clearDirItemCountPassCache();
   clearTagEntryDerivedCaches();
   DIR_NAV_MANIFESTS.clear();
   HOT_NAV_DIR_PATHS.clear();

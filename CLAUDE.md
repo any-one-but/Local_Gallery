@@ -716,7 +716,9 @@ remembered in `localStorage` (`lgDebugMode`).
   graphics figure includes a little of that.
 - **Slow frames name their code** (`debugModeWatchSlowFrames`): a
   long-animation-frame over 250 ms is logged as `slow` with the four longest
-  scripts in it (function, file, ms).
+  scripts in it (function, file, ms). In the desktop app the browser often
+  names none; the line then points to the `warn` render timings logged just
+  before it, which carry the cause.
 
 It only observes. The render timings work by reassigning the top-level
 function names (`window[name] = wrapper`), which replaces them for every caller;
@@ -2958,6 +2960,18 @@ Linux dev harness:
   (`LAST_LIBRARY_LISTING`, `listingAfterHiddenChange`, `reuseLastReading`):
   hiding drops the folder from the last `scan_tree` answer, unhiding reads only
   that folder. A refresh or a fresh open always reads everything.
+- **Tag views count each folder once.** Inside a Tag (Jo's Tags container,
+  Sources, playboy) every folder's count depends on where you are looking
+  from, so `DIR_ITEM_COUNT_CACHE` cannot hold it and each card recounted its
+  whole subtree; and `getPortalRootPathsForTagContext`, asked once per folder
+  counted, sorted all ~1,300 root folders each time for a list only the
+  Favorites view uses. Both answers are now kept for the rest of the current
+  task (`DIR_ITEM_COUNT_PASS_CACHE` in `filters.js`, keyed by the filter, where
+  you are looking from (`dirItemCountViewKey`) and the folder), and cleared by
+  `invalidateDirMetricsCaches` and `metaScheduleSave`. On the copy: opening the
+  Tags container 11 s → 0.4 s, choosing Sources in it 3.3 s → 0.1 s, switching
+  playboy's Exclusive 20 s → 0.5 s. Every count, list and card text was
+  checked against the old code view by view.
 - **Timings.** Every open records how long each part took
   (`LIBRARY_OPEN_TIMINGS.last`: prepare, scan, savedData, aspectAndAlts,
   counts, navigation, navigationSnapshot, render); the debug report has it

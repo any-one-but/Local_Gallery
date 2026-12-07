@@ -369,26 +369,41 @@ function currentFolderMenuTagRemovalContext() {
   return context;
 }
 
+// Asked once for every folder a Tag view counts, with the same answer each
+// time, so the answer is kept for the rest of the current task (see
+// DIR_ITEM_COUNT_PASS_CACHE). Callers only read the list.
 function getPortalRootPathsForTagContext(mode, tag, originPath) {
-  const contextMode = String(mode || "");
-  const contextTag = normalizeTag(tag || "");
-  const scopePath = normalizeDirPathValue(originPath);
-  const baseNode = WS.dirByPath.get(scopePath) || (!scopePath ? WS.root : null);
-  if (!baseNode) return [];
   const showHidden =
     WS.view.hiddenMode ||
     showHiddenFolderEnabled() ||
     (isViewingTagFolder() && WS.view.tagFolderActiveMode === "hidden");
-  const children = sortDirsForDisplay(baseNode.childrenDirs)
-    .filter((child) => child && child.type === "dir")
-    .filter((child) => (showHidden ? true : !isDirOrAncestorHidden(child)));
+  const pass = dirItemCountPassCache();
+  const key = `portal@@${String(mode || "")}@@${String(tag || "")}@@${String(
+    originPath || "",
+  )}@@${showHidden ? 1 : 0}`;
+  if (pass.has(key)) return pass.get(key);
+  const out = portalRootPathsForTagContextUncached(mode, tag, originPath, showHidden);
+  pass.set(key, out);
+  return out;
+}
+
+function portalRootPathsForTagContextUncached(mode, tag, originPath, showHidden) {
+  const contextMode = String(mode || "");
+  const contextTag = normalizeTag(tag || "");
   if (contextMode === "favorites") {
-    return children
+    const scopePath = normalizeDirPathValue(originPath);
+    const baseNode = WS.dirByPath.get(scopePath) || (!scopePath ? WS.root : null);
+    if (!baseNode) return [];
+    return sortDirsForDisplay(baseNode.childrenDirs)
+      .filter((child) => child && child.type === "dir")
+      .filter((child) => (showHidden ? true : !isDirOrAncestorHidden(child)))
       .filter((child) => metaHasFavorite(child.path || ""))
       .map((child) => String(child.path || ""))
       .filter(Boolean);
   }
   if (contextMode === "tag" && contextTag) {
+    const scopePath = normalizeDirPathValue(originPath);
+    if (!(WS.dirByPath.get(scopePath) || (!scopePath ? WS.root : null))) return [];
     // A Tag's folders can sit anywhere in the library, not just below the
     // folder its card is in.
     return tagMemberDirNodes(contextTag)

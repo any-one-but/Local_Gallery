@@ -209,6 +209,7 @@ function metaScheduleSave(...docIds) {
   if (docIds.length) metaTrackDirtyDocIds(docIds);
   // Every change to what the library knows ends here; undo watches for it.
   if (typeof undoNoteMetadataChange === "function") undoNoteMetadataChange();
+  if (typeof clearDirItemCountPassCache === "function") clearDirItemCountPassCache();
   if (WS.meta.saveTimer) return;
   WS.meta.saveTimer = setTimeout(async () => {
     WS.meta.saveTimer = null;
