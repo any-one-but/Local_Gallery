@@ -310,8 +310,7 @@ function openTagContextMenu(context) {
   });
 }
 
-// The standalone background context menu was folded into the app menu (its Add
-// folders/files and Reverse file order live in the "Add items" submenu and
-// under Miscellaneous). Right-click opens nothing now -- the app menu is reached
-// only through its bindable key.
+// The standalone background context menu was folded into the app menu.
+// Right-click opens nothing now -- the app menu is reached only through its
+// bindable key.
 

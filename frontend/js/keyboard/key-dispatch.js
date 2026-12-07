@@ -65,7 +65,6 @@ async function closeFilePreviewToFolder() {
 }
 
 function handleBackAction() {
-  if (dropGrabReorder(true)) return true;
   /* An inline edit that is on screen but has no caret in it. A focused one
      never reaches here -- its own keydown stops every key -- so this fires
      only for the stranded case, and it is the last line of defence rather than

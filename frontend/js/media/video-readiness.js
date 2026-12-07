@@ -17,10 +17,8 @@ function getPreviewFileIdsForDir(dirNode, includeChildren = false) {
       useCurrentViewEntries: true,
     }).fileIds;
   }
-  applySessionFileOrderForDir(dirNode);
   let ids = dirNode.childrenFiles.slice();
-  if (!dirNode.preserveOrder)
-    ids.sort((a, b) =>
+  ids.sort((a, b) =>
       compareIndexedNames(
         WS.fileById.get(a)?.name || "",
         WS.fileById.get(b)?.name || "",

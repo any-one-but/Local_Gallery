@@ -406,12 +406,6 @@ const KEYBIND_ACTIONS = [
     section: "navigation",
   },
   {
-    id: "grabReorderItem",
-    label: "Grab to reorder",
-    hint: "Pick up the selected file, in the grid or open; the selection keys then move it. Press again (or Esc) to set it down.",
-    section: "navigation",
-  },
-  {
     id: "favoriteSelection",
     label: "Favorite",
     hint: "Favorite or unfavorite the selected item(s).",
@@ -825,7 +819,6 @@ const KEYBIND_DEFAULT_BINDINGS = Object.freeze({
   selectDown: "s",
   selectLeft: "a",
   selectRight: "d",
-  grabReorderItem: "",
   leaveDir: "q",
   enterDir: "e",
   prevFolder: "Cmd+w",

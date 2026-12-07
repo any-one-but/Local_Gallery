@@ -207,10 +207,6 @@
   background: var(--ui-selection-fill);
 }
 
-.dirRow.dragging {
-  opacity: 0.6;
-}
-
 .tagSpacerVisualRow {
   border: 0;
   background: transparent;
@@ -635,31 +631,6 @@ img[data-rotate-key].rotatingThumbFade {
   box-shadow: none;
   outline: none;
   gap: 0;
-}
-
-.dirRow.fileRow.fileThumbCardRow.dragging .dirFileThumbCard {
-  opacity: 0.6;
-}
-
-.dirRow.fileRow.fileThumbCardRow.drag-hidden {
-  opacity: 0;
-  pointer-events: none;
-  position: absolute;
-  left: -9999px;
-  top: -9999px;
-  width: 0 !important;
-  height: 0 !important;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.dirRow.fileRow.fileThumbCardRow.drag-placeholder {
-  background: transparent;
-  border: 2px dashed var(--color0-tertirary);
-  border-radius: var(--item-card-radius);
-  box-shadow: none;
-  pointer-events: none;
 }
 
 .dirRow.fileRow.fileThumbCardRow:hover,

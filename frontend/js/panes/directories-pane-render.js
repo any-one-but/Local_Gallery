@@ -59,15 +59,8 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
     return dirSizeByPath;
   };
   const canBulk = WS.view.bulkSelectMode && canUseBulkSelection();
-  const canReorderGridFileEntries =
-    gridModeActive && canReorderFilesInCurrentDir();
-  const visibleFileIdsForGridReorder = canReorderGridFileEntries
-    ? Array.from(getVisibleFileIdsInEntries())
-    : [];
   const selectedFilesInView = canBulk ? getSelectedFileIdsInCurrentView() : [];
   const selectedFilesInViewCount = selectedFilesInView.length;
-  if (gridModeActive) setupDirectoriesGridFileDropZone(directoriesListEl);
-  else finishDirectoriesGridFileDrag();
   renderDirectoriesTagsHeader();
   renderDirectoriesBulkHeader();
   renderDirectoriesActionHeader();
@@ -565,7 +558,6 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
         const sel = canBulk && WS.view.bulkTagSelectedPaths.has(p);
         if (sel) row.classList.add("bulkSelected");
         const canRename = !!WS.meta.fsRootHandle && !isStorageGhost;
-        const canResetOrder = !!entry.node?.preserveOrder && !isStorageGhost;
         const dirIconKey = iconKeyForDirNode(entry.node);
         iconHtml = itemTypeIconHtml(dirIconKey, isHidden);
         name = prefixDisplayLabelWithPosition(
@@ -620,7 +612,6 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
         const sc = isStorageGhost ? 0 : metaGetScore(p);
         const isRootNode = entry.node === WS.root;
         const folderMenuState = buildFolderMenuState(entry.node);
-        const canIndex = !!folderMenuState.canIndex;
         const menuPathKey = isRootNode ? "__root__" : p;
         const menuOpen = WS.view.dirActionMenuPath === menuPathKey;
         const folderMenuCountLabel = folderMenuState.isTrashRootPortal
@@ -676,7 +667,6 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
           menuButtons = `
                 ${folderMenuInfoHtml}
                 ${folderMenuOverridesHtml}
-                ${canIndex ? `<button type="button" data-action="index">Index</button>` : ``}
               `;
         } else {
           menuButtons = `
@@ -687,8 +677,6 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
                 ${folderMenuState.canRemoveFromGallery ? `<button type="button" data-action="remove-from-gallery">Remove from gallery</button>` : ``}
                 ${folderMenuOverridesHtml}
                 ${folderThumbnailMenuHtml}
-                ${canIndex ? `<button type="button" data-action="index">Index</button>` : ``}
-                ${canResetOrder ? `<button type="button" data-action="reset-order">Reset order</button>` : ``}
               `;
         }
         const menuHtml =
@@ -1472,19 +1460,6 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
           closeActionMenus();
           renderDirectoriesPane(true);
         });
-      }
-
-      const fileId = String(entry.id || "");
-      if (
-        canReorderGridFileEntries &&
-        fileId &&
-        String(RENAME_EDIT_FILE_ID || "") !== fileId
-      ) {
-        setupDirectoriesGridFileDragSource(
-          row,
-          WS.nav.dirNode || null,
-          visibleFileIdsForGridReorder,
-        );
       }
     }
 

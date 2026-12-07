@@ -1,34 +1,6 @@
 /* Thumbnail states
-   Grab-to-reorder, staged and pending thumbnails. */
+   Card entry, staged and pending thumbnails. */
 
-/* Keyboard grab-to-reorder: the "lifted" file that the selection keys move. */
-.fileCard.previewCardGrabbed {
-  position: relative;
-  z-index: 3;
-  outline: 2px dashed var(--anchor-internal-color2-primary);
-  outline-offset: 2px;
-  box-shadow: none;
-  transform: scale(1.04);
-  transition: transform 0.08s ease;
-}
-.fileCard.drag-hidden {
-  opacity: 0;
-  pointer-events: none;
-  position: absolute;
-  left: -9999px;
-  top: -9999px;
-  width: 0;
-  height: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.fileCard.drag-placeholder {
-  border: 2px dashed var(--color0-tertirary);
-  background: transparent;
-  box-shadow: none;
-  pointer-events: none;
-}
 .fileCard.enter {
   opacity: 0;
   transform: translateY(6px);

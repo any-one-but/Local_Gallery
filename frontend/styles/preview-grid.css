@@ -729,11 +729,6 @@
   overflow: hidden;
 }
 
-.gridFiles.fitInsideJustified .fileCard.drag-placeholder {
-  border: 2px dashed var(--color0-tertirary);
-  background: transparent;
-}
-
 .folderCard {
   display: flex;
   align-items: center;
@@ -1028,10 +1023,6 @@
     opacity 0.14s ease,
     transform 0.14s ease;
 }
-.fileCard.dragging {
-  opacity: 0.6;
-}
-
 @media (max-width: 900px) {
   .gridFolders {
     --folder-grid-min: 220px;

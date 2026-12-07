@@ -211,12 +211,7 @@ function applyAspectRatioStorageToCurrentWorkspace() {
   if (removed) {
     rebuildDirectoryDerivedIndex();
     invalidateDirMetricsCaches();
-    if (WS.view) {
-      WS.view.randomFolderCache = new Map();
-      for (const node of WS.dirByPath.values()) {
-        applySessionFileOrderForDir(node);
-      }
-    }
+    if (WS.view) WS.view.randomFolderCache = new Map();
   }
   return removed;
 }

@@ -590,31 +590,6 @@ function buildAppMenuSlideshowRows() {
   ];
 }
 
-// Reverse the file order inside the given folder -- the selected item, not the
-// current location. Returns null (so the option does not appear at all) unless
-// the folder actually has two or more reorderable files. The menu stays open,
-// like any other option, so Reset order and Index appear for the next step.
-function buildAppMenuReverseFilesButton(dirNode) {
-  if (!dirNode) return null;
-  const ids = getPreviewFolderAndFileEntries(dirNode, {
-    includeFiles: true,
-    useCurrentViewEntries: false,
-  }).fileIds;
-  if (!canReorderFilesInDir(dirNode) || ids.length < 2) return null;
-  return appMenuChoiceButton(
-    "Reverse file order",
-    () => {
-      if (reverseFilesInDir(dirNode, { visibleIds: ids })) {
-        syncAfterDirOrderChange(null, {
-          preserveSelection: true,
-          preservePreviewTarget: true,
-        });
-        showStatusMessage(`Reversed the files in ${dirDisplayName(dirNode)}.`);
-      }
-    },
-  );
-}
-
 function buildAppMenuFilenameSubmenu() {
   const options = WS.meta?.options || {};
   return createDropdownMenuSubmenu("Display names", [

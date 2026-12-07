@@ -31,11 +31,7 @@ function getPreviewAspectForRecord(rec) {
 
 function applyFitInsideJustifiedLayout(gridEl) {
   if (!gridEl || !gridEl.classList.contains("fitInsideJustified")) return;
-  const cards = Array.from(gridEl.querySelectorAll(".fitInsideCard")).filter(
-    (card) =>
-      !card.classList.contains("drag-placeholder") &&
-      !card.classList.contains("drag-hidden"),
-  );
+  const cards = Array.from(gridEl.querySelectorAll(".fitInsideCard"));
   if (!cards.length) return;
 
   const computed = getComputedStyle(gridEl);
@@ -298,7 +294,8 @@ function shouldVirtualizePreviewFilesGrid(
       : 220;
   if (list.length < threshold) return false;
   if (useFitInsideJustified) return false;
-  if (dirNode && canReorderFilesInPreviewDir(dirNode)) return false;
+  // A folder's own file grid is drawn whole, never windowed.
+  if (dirNode && previewShowsFolderOwnFiles(dirNode)) return false;
   return true;
 }
 
@@ -607,8 +604,6 @@ function renderFilesGrid(
   if (useFitInsideJustified) grid.classList.add("fitInsideJustified");
   if (useSquareMediaCards) grid.classList.add("previewSquareCards");
   if (useNaturalAspectCards) grid.classList.add("previewNaturalAspectCards");
-  if (dirNode && canReorderFilesInPreviewDir(dirNode))
-    setupPreviewGridDrag(grid);
   container.appendChild(grid);
   if (!useFitInsideJustified) applyPreviewGridTracks(grid);
 

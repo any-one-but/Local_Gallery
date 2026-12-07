@@ -226,11 +226,6 @@ function showAppMenuConfirm(message, opts = {}) {
 // and the open submenu chain back where they were.
 let APP_MENU_REBUILD_GENERATION = 0;
 
-function refreshOpenAppMenuInPlace() {
-  if (!appActionMenuEl || !appActionMenuEl.classList.contains("open")) return;
-  refreshAppMenuContents(captureNumberedMenuKeyState(appActionMenuEl));
-}
-
 function refreshAppMenuContents(keyState) {
   const menu = appActionMenuEl;
   if (!menu || !APP_MENU_STATE || !menu.classList.contains("open")) return;

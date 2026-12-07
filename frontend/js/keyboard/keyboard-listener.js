@@ -105,19 +105,6 @@ function galleryKeydown(e) {
     !!action && !!(e.metaKey || e.ctrlKey || e.altKey);
   if (isTextInputTarget(e.target) && !keybindOverridesTextInput) return;
 
-  // While a grid file is grabbed for reorder, the selection keys move it
-  // instead of the cursor. Any other action (except the grab toggle itself,
-  // which drops it below) ends the grab and then runs normally.
-  if (GRAB_REORDER_STATE) {
-    const grabDir = grabReorderDirectionForAction(action);
-    if (grabDir) {
-      e.preventDefault();
-      moveGrabbedPreviewFile(grabDir);
-      return;
-    }
-    if (action !== "grabReorderItem") dropGrabReorder(false);
-  }
-
   if (handleExtrasKeybindAction(action)) {
     e.preventDefault();
     return;

@@ -84,9 +84,6 @@ function invalidateHiddenVisibilityState() {
   ROTATING_PREVIEW_NEXT_AT.clear();
   bumpThumbnailDemandToken();
   try {
-    finishDirectoriesGridFileDrag();
-  } catch {}
-  try {
     closeActionMenus();
   } catch {}
 }

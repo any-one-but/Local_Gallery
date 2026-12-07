@@ -294,53 +294,16 @@ function openPreviewBulkFolderActionMenu(paths, anchorPath, opts = {}) {
       bulkFolderMediaTypeEntry,
     ].filter(Boolean),
   );
-  // Two or more Sets: move everything into the one whose name sorts first.
-  const mergeSetNodes =
-    WS.meta.fsRootHandle && !anyTrash && !anyStorage
-      ? mergeableSetNodesForPaths(selectedPaths)
-      : null;
-  const mergeFoldersButton = mergeSetNodes
-    ? makeBtn("Merge folders", async () => {
-        const n = mergeSetNodes.length;
-        const into = dirDisplayName(mergeSetNodes[0]) || mergeSetNodes[0].name;
-        if (
-          !(await showAppMenuConfirm(
-            `Merge ${n} sets into '${into}'? Their files are moved there and renamed in name order.`,
-            { danger: false },
-          ))
-        )
-          return;
-        await mergeSelectedSets(mergeSetNodes.map((node) => node.path));
-      })
-    : null;
   const folderOptionsSubmenu = createFolderOptionsSubmenu(
     selectedPaths,
     anyTrash || anyStorage,
     {
       before: [bulkRenameButton],
-      after: [overridesSubmenu, bulkThumbnailSubmenu, mergeFoldersButton],
+      after: [overridesSubmenu, bulkThumbnailSubmenu],
     },
   );
   if (folderOptionsSubmenu) folderOptionsSlot.replaceWith(folderOptionsSubmenu);
   else folderOptionsSlot.remove();
-
-  if (
-    singleSelectedDirNode &&
-    singleSelectedDirNode.preserveOrder &&
-    dirFileOrderDiffersFromIndexedNameOrder(singleSelectedDirNode)
-  ) {
-    menu.appendChild(
-      makeBtn("Reset order", () => {
-        resetDirFileOrder(singleSelectedDirNode, {
-          silent: false,
-          selectId: null,
-        });
-        showStatusMessage(
-          `Files in ${dirDisplayName(singleSelectedDirNode)} back in name order.`,
-        );
-      }),
-    );
-  }
 
   PREVIEW_CONTEXT_MENU_STATE = {
     dirPath: String(anchorPath || ""),

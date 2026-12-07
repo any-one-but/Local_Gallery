@@ -92,7 +92,6 @@ const WS = {
     folderBehavior: "slide",
     randomSeed: 0,
     randomFolderCache: new Map(),
-    fileOrderByDirPath: new Map(),
     // Slideshow (Basics). Never stored: off at launch and after any reset.
     // slideshowSeconds is the running duration, 0 when off.
     slideshowSeconds: 0,
@@ -255,7 +254,6 @@ function resetWorkspace() {
   // Undo cannot follow a change on disk (features/undo.js).
   if (typeof undoBarrier === "function") undoBarrier();
   LIBRARY_SETTINGS_LOADED = false;
-  GRAB_REORDER_STATE = null;
   CERTIFIED_FRESH_LAST_PATHS = null;
   resetMediaZoom();
   revokeAllObjectURLs();
@@ -404,7 +402,6 @@ function resetWorkspace() {
   // Manual file orders are session state, and one of their keys ("session-path::")
   // is not workspace-scoped — leaving the map behind pins the same relative paths
   // in the next workspace opened. Drop it with the rest of the workspace.
-  WS.view.fileOrderByDirPath = new Map();
   WS.view.slideshowSeconds = 0;
   WS.view.slideshowActive = false;
   WS.view.appearancePresetDraftName = "";

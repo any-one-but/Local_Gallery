@@ -27,8 +27,6 @@ function handleExtrasKeybindAction(action) {
       return toggleSettingsAndDirectoriesPanesKeybindAction();
     case "refreshWorkspace":
       return refreshWorkspaceKeybindAction();
-    case "grabReorderItem":
-      return toggleGrabReorderKeybindAction();
     case "toggleGrokWindow":
       return toggleGrokWindowKeybindAction();
     case "toggleClaudeWindow":

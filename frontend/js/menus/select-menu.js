@@ -479,17 +479,6 @@ function buildSelectMenuRemovalButton(target) {
 
 /* The order the file-order actions read in, wherever they land: undo-able
    moves first, then the one that writes the order into the file names. */
-const SELECT_MENU_ORDER_ACTION_RANK = Object.freeze({
-  "Reverse file order": 0,
-  "Reset order": 1,
-  Index: 2,
-});
-
-function selectMenuOrderActionRank(el) {
-  const rank = SELECT_MENU_ORDER_ACTION_RANK[selectedItemMenuElementLabel(el)];
-  return rank == null ? -1 : rank;
-}
-
 function organizeSelectMenuItems(items, target) {
   const source = Array.isArray(items) ? items.filter(Boolean) : [];
   const editTags = [];
@@ -524,10 +513,8 @@ function organizeSelectMenuItems(items, target) {
   const organized = [];
   if (editTags.length) organized.push(editTags[0]);
   organized.push(...topLevel);
-  // What used to collect in Other (Reverse file order, Reset order, Index)
-  // belongs to the item itself, so it joins Folder options / Tag options.
-  // Other is only made when the selection has neither.
-  other.sort((a, b) => selectMenuOrderActionRank(a) - selectMenuOrderActionRank(b));
+  // Anything else belongs to the item itself, so it joins Folder options /
+  // Tag options. Other is only made when the selection has neither.
   const optionsPanel = topLevel
     .filter((el) => {
       const label = selectedItemMenuElementLabel(el);
@@ -659,14 +646,6 @@ function selectedItemMenuSectionItems(summary) {
       child.remove();
   });
 
-  // "Reverse file order" is the last action for a single selected folder, acting
-  // on that folder's own files. Not offered for files, tags, or bulk selections.
-  if (target.kind === "dir" && target.node) {
-    const reverseBtn = buildAppMenuReverseFilesButton(target.node);
-    if (reverseBtn) host.appendChild(reverseBtn);
-  }
-
-
 
   const infoBlock = promoteItemInfoDropdownToHeader(host);
   if (infoBlock) {
@@ -781,10 +760,6 @@ const SELECT_MENU_NESTED_ICON_KEYS = Object.freeze({
     Thumbnail: "selectThumbnail",
     "Create collage": "luGrid3x3",
     "Create collages for all sets": "luGrid3x3",
-    "Reverse file order": "luArrowDownUp",
-    "Reset order": "luRotateCcw",
-    Index: "luFileSearch",
-    "Merge folders": "luMerge",
   }),
   "Tag options": Object.freeze({
     Rename: "selectRename",
@@ -793,11 +768,6 @@ const SELECT_MENU_NESTED_ICON_KEYS = Object.freeze({
     Hidden: "hidden",
     "Create inverse": "tagInverse",
     Overrides: "selectOverrides",
-  }),
-  Other: Object.freeze({
-    Index: "luFileSearch",
-    "Reverse file order": "luArrowDownUp",
-    "Reset order": "luRotateCcw",
   }),
   ALTs: Object.freeze({ "*": "luLayers" }),
   Thumbnail: Object.freeze({

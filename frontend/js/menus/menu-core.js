@@ -152,15 +152,6 @@ async function runFileActionFromMenu(action, fileId, rowEl = null) {
   const id = String(fileId || "");
   if (!id || !action) return false;
 
-  if (action === "loose-set-merge") {
-    if (!WS.meta.fsRootHandle) {
-      showStatusMessage("Can't merge right now: the library isn't open. Refresh the app (Tab menu, last row) and try again.");
-      return true;
-    }
-    await looseSetMergeSelectedFiles();
-    return true;
-  }
-
   const rec = WS.fileById.get(id);
   if (!rec) {
     showStatusMessage("That file can't be found any more. It may have been moved in Finder.");

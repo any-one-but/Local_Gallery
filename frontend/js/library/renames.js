@@ -658,16 +658,6 @@ function remapFileIdsInDirTree(idMap) {
 function remapRuntimeFileStateIds(idMap) {
   if (!idMap || !idMap.size) return;
   WS.view.fileActionMenuId = remapIdValue(idMap, WS.view.fileActionMenuId);
-  DIR_FILE_DRAG.id = remapIdValue(idMap, DIR_FILE_DRAG.id);
-  PREVIEW_DRAG_STATE.draggedId = remapIdValue(
-    idMap,
-    PREVIEW_DRAG_STATE.draggedId,
-  );
-  if (Array.isArray(PREVIEW_DRAG_STATE.visibleIds)) {
-    PREVIEW_DRAG_STATE.visibleIds = PREVIEW_DRAG_STATE.visibleIds
-      .map((id) => remapIdValue(idMap, id))
-      .filter(Boolean);
-  }
   PREVIEW_VIDEO_PAUSE.fileId = remapIdValue(idMap, PREVIEW_VIDEO_PAUSE.fileId);
   PREVIEW_VIDEO_USER_PAUSE_FILE_ID = remapIdValue(
     idMap,
@@ -681,7 +671,6 @@ function remapFileIdsAcrossViewState(idMap) {
   remapFileIdsInDirTree(idMap);
   remapFileSelectionIds(idMap);
   remapRuntimeFileStateIds(idMap);
-  remapSessionFileOrders(idMap);
   remapThumbnailUrlRecordIds(idMap);
   if (WS.preview.kind === "file" && WS.preview.fileId) {
     WS.preview.fileId = remapIdValue(idMap, WS.preview.fileId);
@@ -937,55 +926,6 @@ function schedulePreviewFolderGridRepairForCurrentTarget(attempts = 2) {
   if (!WS || !WS.preview || WS.preview.kind !== "dir" || !WS.preview.dirNode)
     return;
   schedulePreviewFolderGridRepairAfterMutation(WS.preview.dirNode, attempts);
-}
-
-function forceRefreshPreviewFolderGridAfterFileRenames(dirNode) {
-  const targetPath = String(dirNode?.path || "");
-  if (!targetPath && dirNode !== WS.root) return;
-  const refresh = (keepScroll) => {
-    canonicalizeActiveDirectoryReferences();
-    const target =
-      (WS.dirByPath && WS.dirByPath.get(targetPath)) ||
-      (targetPath ? null : WS.root) ||
-      dirNode;
-    if (!target) return false;
-    applySessionFileOrderForDir(target);
-    if (
-      WS.preview.kind === "dir" &&
-      String(WS.preview.dirNode?.path || "") === targetPath
-    ) {
-      WS.preview.dirNode = target;
-    }
-    if (WS.nav.dirNode && String(WS.nav.dirNode.path || "") === targetPath) {
-      WS.nav.dirNode = target;
-    }
-    rebuildDirectoriesEntries();
-    WS.nav.selectedIndex = findNearestSelectableIndex(WS.nav.selectedIndex, 1);
-    if (
-      WS.preview.kind !== "dir" ||
-      String(WS.preview.dirNode?.path || "") !== targetPath
-    ) {
-      applyPreviewState({ kind: "dir", dirNode: target, fileId: null });
-    }
-    resetPreviewGridRenderRecovery();
-    if (previewBodyEl) { releaseContainerThumbMedia(previewBodyEl); previewBodyEl.innerHTML = ""; }
-    renderDirectoriesPane(true);
-    renderPreviewPane(false, !!keepScroll);
-    kickVideoThumbsForPreview();
-    kickImageThumbsForPreview();
-    scheduleThumbnailDemandRefresh();
-    return true;
-  };
-  requestAnimationFrame(() => {
-    if (!refresh(false)) return;
-    setTimeout(() => {
-      refresh(true);
-      schedulePreviewFolderGridRepairAfterMutation(
-        (WS.dirByPath && WS.dirByPath.get(targetPath)) || dirNode,
-        2,
-      );
-    }, 80);
-  });
 }
 
 async function renameFolderDirNode(dirNode, nextName) {

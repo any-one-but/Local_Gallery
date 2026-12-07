@@ -224,7 +224,6 @@ function buildStorageStubDirNode(normalizedPath) {
     childrenDirs: [],
     childrenFiles: [],
     path: normalizedPath,
-    preserveOrder: false,
     _storageStub: true,
     _storageGhost: true,
   };

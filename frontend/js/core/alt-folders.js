@@ -408,36 +408,15 @@ function projectAltSourceOntoNode(node, source, rootVariants, relParts) {
   }
 
   const filesByStem = altSourceFilesByStem(sourceHere);
-  const sourceIds = Array.isArray(sourceHere.childrenFiles)
-    ? sourceHere.childrenFiles
-    : [];
   const nextFiles = [];
-  const usedStems = new Set();
-  if (node.preserveOrder) {
-    for (let i = 0; i < sourceIds.length; i++) {
-      const rec = WS.fileById.get(sourceIds[i]);
-      if (!rec) continue;
-      const stemKey = altFileStemKey(rec.name);
-      if (!stemKey || usedStems.has(stemKey)) continue;
+  for (let i = 0; i < fileEntries.length; i++) {
+    const entry = fileEntries[i];
+    const rec = filesByStem.get(entry.stemKey);
+    if (rec) {
       bindFileRecordToCanonical(rec, node.path);
       nextFiles.push(rec.id);
-      usedStems.add(stemKey);
-    }
-    for (let i = 0; i < fileEntries.length; i++) {
-      const entry = fileEntries[i];
-      if (usedStems.has(entry.stemKey)) continue;
+    } else {
       nextFiles.push(makeMissingFileRecord(node, entry.name).id);
-    }
-  } else {
-    for (let i = 0; i < fileEntries.length; i++) {
-      const entry = fileEntries[i];
-      const rec = filesByStem.get(entry.stemKey);
-      if (rec) {
-        bindFileRecordToCanonical(rec, node.path);
-        nextFiles.push(rec.id);
-      } else {
-        nextFiles.push(makeMissingFileRecord(node, entry.name).id);
-      }
     }
   }
   node.childrenDirs = nextDirs;

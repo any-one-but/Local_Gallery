@@ -108,17 +108,6 @@ function buildFolderMenuState(dirNode) {
       ? effectiveActiveAppearancePresetId()
       : metaGetFolderAppearancePresetId(p);
   const canRename = !!WS.meta.fsRootHandle && !isStorageGhost;
-  const canIndex =
-    !!WS.meta.fsRootHandle &&
-    !isStorageGhost &&
-    !isTrashRootPortal &&
-    dirTreeHasIndexableOrderMismatch(dirNode);
-  // Offered only when it would change something: an order reversed and
-  // reversed back is a kept order that already matches the names.
-  const canResetOrder =
-    !!dirNode?.preserveOrder &&
-    !isStorageGhost &&
-    dirFileOrderDiffersFromIndexedNameOrder(dirNode);
   const currentTagRemovalContext =
     !isStorageGhost && !isRootNode ? currentFolderMenuTagRemovalContext() : null;
   const currentAlbumRemovalContext =
@@ -151,8 +140,6 @@ function buildFolderMenuState(dirNode) {
     isHidden,
     assignedAppearancePresetId,
     canRename,
-    canIndex,
-    canResetOrder,
     currentTagRemovalContext,
     currentAlbumRemovalContext,
     currentGalleryRemovalContext,
@@ -294,7 +281,6 @@ function buildFolderActionMenuDom(
       ]);
   if (state.isRootNode) {
     if (overridesSubmenu) menuEl.appendChild(overridesSubmenu);
-    if (state.canIndex) menuEl.appendChild(makeBtn("Index", "index"));
     return;
   }
 
@@ -321,9 +307,6 @@ function buildFolderActionMenuDom(
     menuEl.appendChild(makeBtn("Remove from album", "remove-from-album"));
   if (state.canRemoveFromGallery)
     menuEl.appendChild(makeBtn("Remove from gallery", "remove-from-gallery"));
-  if (state.canIndex) menuEl.appendChild(makeBtn("Index", "index"));
-  if (state.canResetOrder)
-    menuEl.appendChild(makeBtn("Reset order", "reset-order"));
 }
 
 function waitForNextPaint() {
@@ -466,21 +449,6 @@ async function runFolderActionFromMenu(action, dirNode, options = {}) {
     selectDirectoryEntryByPath(p);
     renderDirectoriesPane(true);
     focusSelectedDirectoryInlineInput(".renameEditInput");
-    return true;
-  }
-  if (action === "reset-order") {
-    resetDirFileOrder(node, {
-      silent: node !== WS.nav.dirNode,
-      selectId: null,
-    });
-    showStatusMessage(`Files in ${dirDisplayName(node)} back in name order.`);
-    return true;
-  }
-  if (action === "index") {
-    await indexFolderFilesRecursively(node);
-    // The menu rebuilt itself the moment the option was pressed, before the
-    // renaming finished; rebuild again so Index and Reset order go away.
-    refreshOpenAppMenuInPlace();
     return true;
   }
   if (action === "favorite") {

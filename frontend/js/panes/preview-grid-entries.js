@@ -44,7 +44,7 @@ function getPreviewFolderAndFileEntriesCore(dirNode, opts = null) {
   if (previewUsesCurrentViewEntries(dirNode, opts)) {
     const folderEntries = [];
     const fileIds = [];
-    const useSessionFileOrder =
+    const useFolderFileOrder =
       includeFiles &&
       !isViewingTagFolder() &&
       !searchResultsVisibleInDirectoriesPane() &&
@@ -64,7 +64,7 @@ function getPreviewFolderAndFileEntriesCore(dirNode, opts = null) {
     }
     return {
       folderEntries,
-      fileIds: useSessionFileOrder ? getOrderedFileIdsForDir(dirNode) : fileIds,
+      fileIds: useFolderFileOrder ? getOrderedFileIdsForDir(dirNode) : fileIds,
     };
   }
   if (dirNode && String(dirNode._tagPreviewMode || "")) {
