@@ -729,7 +729,6 @@ async function lockNowFromMenu() {
     resetWorkspace();
   } catch {}
   try {
-    closeMusicPlayer();
     musicStop();
   } catch {}
   LOCK_STATE.unlocked = false;
