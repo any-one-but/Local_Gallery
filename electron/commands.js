@@ -238,19 +238,53 @@ function appMetrics() {
   };
 }
 
-async function generateThumbnailInner({ path: src, maxEdge, outDir, frameTime }) {
+// Where a thumbnail of this file at this size and frame lives in the cache,
+// made or not.
+async function thumbCachePlace({ path: src, maxEdge, outDir, frameTime }) {
   const st = await fsp.stat(src).catch(() => null);
   if (!st || !st.isFile()) throw `not a file: ${src}`;
   const edge = Math.min(2048, Math.max(16, Number(maxEdge) || 512));
   const ft = Number.isFinite(frameTime) && frameTime >= 0 ? frameTime : 0.1;
   const dir = outDir ? String(outDir) : path.join(os.tmpdir(), "local-gallery-thumbs");
-  await fsp.mkdir(dir, { recursive: true });
   const hash = crypto.createHash("sha1").update(src).digest("hex").slice(0, 16);
   const base = `e${hash}-${st.size}-${Math.floor(st.mtimeMs)}-${edge}-${Math.floor(ft * 1000)}`;
-  const jpg = path.join(dir, `${base}.jpg`);
-  const png = path.join(dir, `${base}.png`);
-  if (await nonEmpty(jpg)) return { path: jpg, cached: true };
-  if (await nonEmpty(png)) return { path: png, cached: true };
+  return { src, edge, ft, dir, jpg: path.join(dir, `${base}.jpg`), png: path.join(dir, `${base}.png`) };
+}
+
+async function existingThumb(place) {
+  if (await nonEmpty(place.jpg)) return place.jpg;
+  if (await nonEmpty(place.png)) return place.png;
+  return "";
+}
+
+// The thumbnails already made for many files at once, "" for each one that
+// is not: what a grid asks first, in one trip, before anything is made.
+async function lookupThumbnails({ items, outDir }) {
+  const list = Array.isArray(items) ? items : [];
+  return Promise.all(
+    list.map(async (it) => {
+      try {
+        const found = await existingThumb(
+          await thumbCachePlace({ path: String(it.path), maxEdge: it.maxEdge, outDir, frameTime: it.frameTime }),
+        );
+        if (found) {
+          THUMB_STATS.asked++;
+          THUMB_STATS.cached++;
+        }
+        return found;
+      } catch {
+        return "";
+      }
+    }),
+  );
+}
+
+async function generateThumbnailInner(args) {
+  const place = await thumbCachePlace(args);
+  const { src, edge, ft, dir, jpg, png } = place;
+  const found = await existingThumb(place);
+  if (found) return { path: found, cached: true };
+  await fsp.mkdir(dir, { recursive: true });
   const made = await withThumbSlot(async () => {
     const ext = path.extname(src).slice(1).toLowerCase();
     if (IMAGE_EXTS.has(ext)) {
@@ -362,6 +396,7 @@ const COMMANDS = {
   },
 
   generate_thumbnail: (args) => generateThumbnail(args),
+  lookup_thumbnails: (args) => lookupThumbnails(args),
 
   probe_video_timing: async ({ path: p }) => {
     const ff = findFfmpeg();

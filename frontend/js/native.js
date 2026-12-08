@@ -302,17 +302,19 @@ window.__lg.probeVideoTiming = (p) => lgInvoke("probe_video_timing", { path: Str
 // .local-gallery/thumbs; resolves to its URL, or "" when it could not be made.
 // Asking twice at once waits for the same one.
 const LG_THUMB_INFLIGHT = new Map();
+function lgThumbOutDir() {
+  const meta = String(window.__lg.metaPath || "").replace(/\/+$/, "");
+  const root = String(window.__lg.rootPath || "").replace(/\/+$/, "");
+  return (meta ? `${meta}/thumbs` : root ? `${root}/.local-gallery/thumbs` : "") || null;
+}
 window.__lg.requestThumb = function (path, edge, frameTime) {
   const ft = typeof frameTime === "number" && isFinite(frameTime) ? frameTime : null;
   const key = `${path}::${edge || 512}::${ft == null ? "d" : Math.round(ft * 1000)}`;
   if (LG_THUMB_INFLIGHT.has(key)) return LG_THUMB_INFLIGHT.get(key);
-  const meta = String(window.__lg.metaPath || "").replace(/\/+$/, "");
-  const root = String(window.__lg.rootPath || "").replace(/\/+$/, "");
-  const outDir = meta ? `${meta}/thumbs` : root ? `${root}/.local-gallery/thumbs` : "";
   const p = lgInvoke("generate_thumbnail", {
     path: String(path),
     maxEdge: edge || 512,
-    outDir: outDir || null,
+    outDir: lgThumbOutDir(),
     frameTime: ft,
   })
     .then((thumbPath) => (thumbPath ? lgMediaUrl(thumbPath) : ""))
@@ -321,4 +323,19 @@ window.__lg.requestThumb = function (path, edge, frameTime) {
   const clear = () => LG_THUMB_INFLIGHT.delete(key);
   p.then(clear, clear);
   return p;
+};
+
+// The thumbnails already made for many files ({ path, edge, frameTime }
+// each), in one trip and without making any: resolves to one URL per item,
+// "" where none is made yet.
+window.__lg.lookupThumbs = function (items) {
+  const list = (items || []).map((it) => ({
+    path: String(it.path),
+    maxEdge: it.edge || 512,
+    frameTime: typeof it.frameTime === "number" && isFinite(it.frameTime) ? it.frameTime : null,
+  }));
+  if (!list.length) return Promise.resolve([]);
+  return lgInvoke("lookup_thumbnails", { items: list, outDir: lgThumbOutDir() })
+    .then((paths) => list.map((_, i) => (paths && paths[i] ? lgMediaUrl(paths[i]) : "")))
+    .catch(() => list.map(() => ""));
 };

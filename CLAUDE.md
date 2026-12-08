@@ -1002,6 +1002,47 @@ produced nothing (natural-aspect cards skip it, a quad needs rotation) now
 takes its first record or the Blank look, and a folder card with no lead
 record shows its icon instead of a pending slot nothing would ever fill.
 
+### Thumbnails come in the order you look at them
+
+A grid card shows a generated thumbnail (`nativeThumbForImgEl`): from
+`NATIVE_THUMB_INDEX` when this session already knows it, else a transparent
+pixel (or the last one made for the file) while it is fetched. What is not in
+the index becomes a **job** ("Thumbnails not made yet" block in
+`thumbnails/thumbnail-loading.js`, `THUMB_JOBS`):
+
+- **Looked up first, many at once.** `lookupThumbs` (`lookup_thumbnails` in
+  `commands.js`) answers which are already made on disk in one trip, making
+  none: the nearest 48 first, then the rest 400 at a time. Most of a browsed
+  library is already made, so this is usually the whole story.
+- **Made nearest-first.** Only the ones not made are made, at most
+  `THUMB_MAKE_MAX` (6) at a time, and each time one finishes the next is the
+  one nearest the middle of the screen *now* (`pumpThumbMaking`). They used to
+  be asked for all at once in the order the grid was drawn (a 400-card grid
+  queued 400 makes, top to bottom), so after moving down a fresh grid the cards
+  in view waited behind everything above them. On a test library of 24 MP
+  photos (4 cores): a fresh 400-Set Model showed its first screen in ~1.5 s
+  instead of 4-6 s, the screen after a fast move down in ~1.7 s instead of
+  ~10 s, a fresh grid of video Sets in ~0.7 s instead of ~7 s. A job whose
+  cards have all left the page is dropped. A card that already shows a made
+  thumbnail and wants another (a video frame being stepped) goes first.
+- **The rest of the grid in the background.** When nothing within a screen of
+  the view is waiting, `queueBackgroundThumbs` makes every other card of
+  `#previewBody` a job too: looked up at once, made `THUMB_MAKE_BACKGROUND_MAX`
+  (2) at a time, behind anything on screen. That is what has a card scrolled to
+  later ready, and it costs some processor time after opening a fresh folder
+  (each file only ever once: the copies are kept in `.local-gallery/thumbs`).
+- **Arriving pictures fade in** (`fadeInArrivedThumb`, 180 ms) when they took
+  longer than 120 ms; one found at once, or replacing another picture, is just
+  there. Reduced motion turns it off.
+- **Loader-registered pictures are the loader's** (`data-thumb-src`):
+  `nativeThumbnailizeContainer` leaves them alone (it used to set every folder
+  card's picture in the grid at once, bypassing the loader), and an arriving
+  picture is not put on one the loader has let go of (scrolled far away); the
+  loader takes it from the index when it comes back.
+- The loader itself loads up to 24 pictures at once
+  (`THUMB_MAX_IMG_CONCURRENT`; it was 6, sized for full-size originals, which
+  a tile no longer loads).
+
 ### Re-renders keep their pictures (no strobe)
 
 The preview grid is rebuilt from scratch by almost everything (a crop or zoom

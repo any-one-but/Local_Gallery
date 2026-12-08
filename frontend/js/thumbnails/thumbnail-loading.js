@@ -3,17 +3,21 @@
    ones. */
 
 /* === Passive-thumbnail loader =========================================
-   Grid/folder thumbnails are full-resolution media. Each one registers here
-   instead of assigning `src` at render time. An IntersectionObserver loads
-   thumbnails on/near the viewport, nearest-to-center first, a few at a time,
-   so visible rows fill in fast; thumbs scrolled far away are evicted and
-   reload when they return. Active preview-pane media is NOT routed here.
+   Grid/folder thumbnails register here instead of assigning `src` at render
+   time. An IntersectionObserver loads thumbnails on/near the viewport,
+   nearest-to-center first, THUMB_MAX_IMG_CONCURRENT at a time, so visible
+   rows fill in fast; thumbs scrolled far away are evicted and reload when
+   they return. Active preview-pane media is NOT routed here. In the app a
+   tile loads a small generated JPEG (or a transparent pixel while one is
+   made -- see "Thumbnails not made yet"), never a big original, so the limit
+   can be generous: it was 6, sized for full-size originals, and a screen of
+   a hundred cards then filled six at a time.
 
    Slot accounting is derived from a live Set of in-flight elements (pruned of
    anything disconnected), rather than a running counter — so a thumbnail that
    gets removed mid-load (re-render / virtualization) can never permanently
    occupy a slot and stall future loads. */
-const THUMB_MAX_IMG_CONCURRENT = 6;
+const THUMB_MAX_IMG_CONCURRENT = 24;
 const THUMB_MAX_VIDEO_CONCURRENT = 2;
 const THUMB_WANTED = new Set();
 const THUMB_LOADING = new Set();
@@ -250,39 +254,8 @@ function nativeThumbForImgEl(el) {
     }
     return cached;
   }
-  if (!el.__nativeThumbPending) {
-    el.__nativeThumbPending = true;
-    window.__lg
-      .requestThumb(path, thumbEdge, frameTime)
-      .then((url) => {
-        el.__nativeThumbPending = false;
-        if (!url) return;
-        rememberNativeThumb(key, url);
-        rememberLastNativeThumb(recId, url);
-        const stillSame =
-          el.isConnected &&
-          String(el.dataset.dirPreviewId || el.dataset.fileId || "") === recId;
-        if (stillSame) {
-          // The element may want another thumbnail by now (a video's frame
-          // stepped on while this one was being made): ask for that one too,
-          // which shows this one meanwhile.
-          let next = url;
-          if (nativeThumbKeyForRecord(rec) !== key) {
-            const wanted = nativeThumbForImgEl(el);
-            if (wanted && wanted !== NATIVE_TRANSPARENT_PX) next = wanted;
-          }
-          try { el.src = next; } catch {}
-          const colF = getCurrentColorFilterCssForTarget(rec);
-          if (colF) {
-            try { el.style.filter = colF; } catch {}
-          } else {
-            try { el.style.removeProperty("filter"); } catch {}
-          }
-        }
-      })
-      .catch(() => { el.__nativeThumbPending = false; });
-  }
-  // Nothing cached yet; the request above is in flight. Video: an <img> can't render
+  wantNativeThumb(el, rec, recId, path, thumbEdge, frameTime, key);
+  // Nothing cached yet; it is asked for above. Video: an <img> can't render
   // the video file, so hold a transparent pixel. Image: hold a transparent pixel too
   // unless the original is small enough to decode for free — see
   // NATIVE_THUMB_ORIGINAL_FALLBACK_MAX_BYTES. Returning "" here makes assignThumbSrc
@@ -304,6 +277,257 @@ function nativeThumbForImgEl(el) {
   return cheapToDecode ? "" : NATIVE_TRANSPARENT_PX;
 }
 
+/* ---- Thumbnails not made yet: asked for in the order you look at them ----
+   A card whose generated thumbnail is not in NATIVE_THUMB_INDEX becomes a
+   job here. Every job is first looked up on disk, many in one trip
+   (`lookupThumbs`), since most thumbnails of a library that has been browsed
+   are already made. Only the ones that are not are made, at most
+   THUMB_MAKE_MAX at a time, always the one nearest the middle of the screen
+   next -- re-decided as each one finishes, so after a fast move the cards in
+   view now are made before the ones scrolled past. (They used to be asked
+   for all at once, in the order the grid was drawn: a big grid was made top
+   to bottom whatever was on screen.) A job whose cards have all left the
+   page is dropped.
+
+   When nothing on screen is waiting, the rest of the grid is looked up and
+   made in the background, THUMB_MAKE_BACKGROUND_MAX at a time, so a card
+   scrolled to later is usually ready (queueBackgroundThumbs). Anything on
+   screen goes ahead of it. */
+const THUMB_JOBS = new Map(); // thumbnail key -> job
+const THUMB_MAKE_MAX = 6;
+const THUMB_MAKE_BACKGROUND_MAX = 2;
+const THUMB_LOOKUP_BATCH = 400;
+const THUMB_LOOKUP_FIRST_BATCH = 48;
+const THUMB_BACKGROUND_DELAY_MS = 150;
+let THUMB_MAKING = 0;
+let THUMB_MAKING_BACKGROUND = 0;
+let THUMB_LOOKUP_TIMER = 0;
+let THUMB_BACKGROUND_TIMER = 0;
+
+function wantNativeThumb(el, rec, recId, path, edge, frameTime, key) {
+  let job = THUMB_JOBS.get(key);
+  if (!job) {
+    job = {
+      key, rec, recId, path, edge, frameTime,
+      els: new Set(),
+      stage: "lookup",
+      urgent: false,
+      askedAt: performance.now(),
+    };
+    THUMB_JOBS.set(key, job);
+    if (!THUMB_LOOKUP_TIMER)
+      THUMB_LOOKUP_TIMER = setTimeout(flushThumbLookups, 0);
+  }
+  job.els.add(el);
+  // A card already showing an earlier thumbnail of this file (a video frame
+  // being stepped with Cmd+arrows) goes ahead of everything else.
+  const current = String(el.currentSrc || el.src || "");
+  if (current && !current.startsWith("data:") && NATIVE_THUMB_KEY_BY_URL.has(current))
+    job.urgent = true;
+}
+
+// Where a job's cards are: gone (no card left in the page), in view or
+// within a screen of it (foreground), or further away (background), and how
+// far from the middle of the screen the nearest one is.
+function thumbJobPlace(job) {
+  const H = window.innerHeight || 0;
+  let alive = false;
+  let fg = false;
+  let d = Infinity;
+  for (const el of job.els) {
+    if (!el.isConnected) {
+      job.els.delete(el);
+      continue;
+    }
+    alive = true;
+    const r = el.getBoundingClientRect();
+    if (!r.width && !r.height) continue;
+    const dist =
+      Math.abs(r.top + r.height / 2 - H / 2) +
+      Math.abs(r.left + r.width / 2 - (window.innerWidth || 0) / 2) * 0.25;
+    if (dist < d) d = dist;
+    if (r.bottom > -H && r.top < 2 * H) fg = true;
+  }
+  return { alive, fg, d };
+}
+
+function flushThumbLookups() {
+  THUMB_LOOKUP_TIMER = 0;
+  if (!nativeThumbnailsActive() || typeof window.__lg.lookupThumbs !== "function") {
+    for (const job of THUMB_JOBS.values()) if (job.stage === "lookup") job.stage = "make";
+    pumpThumbMaking();
+    return;
+  }
+  const batch = [];
+  for (const job of THUMB_JOBS.values()) {
+    if (job.stage !== "lookup") continue;
+    const place = thumbJobPlace(job);
+    if (!place.alive) {
+      THUMB_JOBS.delete(job.key);
+      continue;
+    }
+    job.stage = "looking";
+    batch.push({ job, order: (job.urgent ? -1e9 : 0) + (place.fg ? 0 : 1e8) + place.d });
+  }
+  batch.sort((a, b) => a.order - b.order);
+  // The nearest few go in a small trip of their own, so the screen does not
+  // wait on a look-up of the whole grid.
+  for (let i = 0; i < batch.length; ) {
+    const size = i === 0 ? THUMB_LOOKUP_FIRST_BATCH : THUMB_LOOKUP_BATCH;
+    const part = batch.slice(i, i + size).map((b) => b.job);
+    i += size;
+    window.__lg
+      .lookupThumbs(part.map((j) => ({ path: j.path, edge: j.edge, frameTime: j.frameTime })))
+      .then((urls) => {
+        part.forEach((job, k) => {
+          if (THUMB_JOBS.get(job.key) !== job) return;
+          if (urls[k]) finishNativeThumbJob(job, urls[k]);
+          else job.stage = "make";
+        });
+        pumpThumbMaking();
+      });
+  }
+}
+
+function pumpThumbMaking() {
+  if (THUMB_MAKING >= THUMB_MAKE_MAX) return;
+  const ready = [];
+  let looking = false;
+  for (const job of THUMB_JOBS.values()) {
+    if (job.stage === "lookup" || job.stage === "looking") looking = true;
+    if (job.stage !== "make") continue;
+    const place = thumbJobPlace(job);
+    if (!place.alive) {
+      THUMB_JOBS.delete(job.key);
+      continue;
+    }
+    ready.push({ job, fg: place.fg || job.urgent, order: (job.urgent ? -1e9 : 0) + place.d });
+  }
+  ready.sort((a, b) => (a.fg === b.fg ? a.order - b.order : a.fg ? -1 : 1));
+  let anyForeground = false;
+  for (const { job, fg } of ready) {
+    if (THUMB_MAKING >= THUMB_MAKE_MAX) break;
+    if (fg) anyForeground = true;
+    else if (THUMB_MAKING_BACKGROUND >= THUMB_MAKE_BACKGROUND_MAX) break;
+    startNativeThumbJob(job, !fg);
+  }
+  if (!anyForeground && !looking) scheduleBackgroundThumbs();
+}
+
+function startNativeThumbJob(job, background) {
+  job.stage = "making";
+  THUMB_MAKING++;
+  if (background) THUMB_MAKING_BACKGROUND++;
+  const done = (url) => {
+    if (THUMB_JOBS.get(job.key) === job) finishNativeThumbJob(job, url);
+  };
+  window.__lg
+    .requestThumb(job.path, job.edge, job.frameTime)
+    .then(done, () => done(""))
+    .finally(() => {
+      THUMB_MAKING--;
+      if (background) THUMB_MAKING_BACKGROUND--;
+      pumpThumbMaking();
+    });
+}
+
+function finishNativeThumbJob(job, url) {
+  THUMB_JOBS.delete(job.key);
+  if (!url) return;
+  rememberNativeThumb(job.key, url);
+  rememberLastNativeThumb(job.recId, url);
+  for (const el of job.els) showArrivedNativeThumb(el, job, url);
+}
+
+function showArrivedNativeThumb(el, job, url) {
+  if (!el.isConnected) return;
+  if (String(el.dataset.dirPreviewId || el.dataset.fileId || "") !== job.recId) return;
+  // Let go of while it was away: the loader puts it back from the index when
+  // it returns.
+  if (el.dataset.thumbSrc && el.dataset.thumbState === "idle") return;
+  // The element may want another thumbnail by now (a video's frame stepped
+  // on while this one was being made): ask for that one too, which shows
+  // this one meanwhile.
+  let next = url;
+  if (nativeThumbKeyForRecord(job.rec) !== job.key) {
+    const wanted = nativeThumbForImgEl(el);
+    if (wanted && wanted !== NATIVE_TRANSPARENT_PX) next = wanted;
+  }
+  const current = String(el.currentSrc || el.src || "");
+  const showingPicture =
+    !!current && !current.startsWith("data:") && el.complete && el.naturalWidth > 1;
+  try { el.src = next; } catch {}
+  const colF = getCurrentColorFilterCssForTarget(job.rec);
+  if (colF) {
+    try { el.style.filter = colF; } catch {}
+  } else {
+    try { el.style.removeProperty("filter"); } catch {}
+  }
+  if (
+    !showingPicture &&
+    !REVEALED_THUMB_SRCS.has(next) &&
+    performance.now() - job.askedAt > THUMB_ARRIVE_FADE_AFTER_MS
+  )
+    fadeInArrivedThumb(el);
+}
+
+// A picture that arrives a noticeable moment after its card was drawn (it
+// had to be made) fades in instead of popping. One found at once, or one
+// replacing another picture (a new video frame), is just there.
+const THUMB_ARRIVE_FADE_MS = 180;
+const THUMB_ARRIVE_FADE_AFTER_MS = 120;
+function fadeInArrivedThumb(el) {
+  try {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
+  } catch {}
+  const settle = (e) => {
+    el.removeEventListener("load", settle);
+    el.removeEventListener("error", settle);
+    if (e.type !== "load" || !el.isConnected) return;
+    try {
+      el.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: THUMB_ARRIVE_FADE_MS,
+        easing: "ease-out",
+      });
+    } catch {}
+  };
+  el.addEventListener("load", settle);
+  el.addEventListener("error", settle);
+}
+
+function scheduleBackgroundThumbs() {
+  if (THUMB_BACKGROUND_TIMER) return;
+  THUMB_BACKGROUND_TIMER = setTimeout(queueBackgroundThumbs, THUMB_BACKGROUND_DELAY_MS);
+}
+
+// Every card of the grid on screen that the loader has not asked for yet
+// (it asks only near the view) becomes a background job. Each card is
+// looked at once.
+function queueBackgroundThumbs() {
+  THUMB_BACKGROUND_TIMER = 0;
+  if (!nativeThumbnailsActive()) return;
+  const body = document.getElementById("previewBody");
+  if (!body) return;
+  for (const el of body.querySelectorAll("img[data-thumb-src]")) {
+    if (el.__thumbBackgroundAsked) continue;
+    el.__thumbBackgroundAsked = true;
+    const recId = String(el.dataset.dirPreviewId || el.dataset.fileId || "");
+    const rec = recId ? WS.fileById.get(recId) : null;
+    if (!rec || (rec.type !== "image" && rec.type !== "video")) continue;
+    const key = nativeThumbKeyForRecord(rec);
+    if (!key || NATIVE_THUMB_INDEX.has(key)) continue;
+    const path = nativePathForRecord(rec);
+    if (!path) continue;
+    wantNativeThumb(
+      el, rec, recId, path,
+      fullResThumbnailsEnabled() ? FULL_QUALITY_THUMB_EDGE : NATIVE_THUMB_EDGE,
+      rec.type === "video" ? metaGetVideoThumbnailTimeForRecord(rec) : null,
+      key,
+    );
+  }
+}
+
 // Post-render pass for inline folder/tag lead thumbnails (img.dirInlinePreview /
 // img.folderThumb), which set their src in markup and bypass assignThumbSrc.
 // Routes them through the same cached-thumbnail path (image + video).
@@ -313,6 +537,8 @@ function nativeThumbnailizeContainer(container) {
     "img.dirInlinePreview[data-dir-preview-id], img.folderThumb[data-dir-preview-id]",
   );
   imgs.forEach((img) => {
+    // A loader-registered picture (data-thumb-src) is the loader's to set.
+    if (img.dataset.thumbSrc) return;
     const s = nativeThumbForImgEl(img);
     if (s) {
       try { img.src = s; } catch {}
@@ -566,6 +792,7 @@ function thumbDistanceToViewportCenter(el) {
 }
 
 function pumpThumbQueue() {
+  if (nativeThumbnailsActive()) scheduleBackgroundThumbs();
   if (!THUMB_WANTED.size) return;
   const idle = [];
   for (const el of THUMB_WANTED) {
@@ -573,13 +800,12 @@ function pumpThumbQueue() {
     if (el.dataset.thumbState === "idle") idle.push(el);
   }
   if (!idle.length) return;
-  idle.sort(
-    (a, b) =>
-      thumbDistanceToViewportCenter(a) - thumbDistanceToViewportCenter(b),
-  );
+  // Each element is measured once, not twice per comparison.
+  const order = idle.map((el) => ({ el, d: thumbDistanceToViewportCenter(el) }));
+  order.sort((a, b) => a.d - b.d);
   const counts = thumbActiveCounts();
-  for (let i = 0; i < idle.length; i++) {
-    const el = idle[i];
+  for (let i = 0; i < order.length; i++) {
+    const el = order[i].el;
     if (thumbElKind(el) === "video") {
       if (counts.video >= THUMB_MAX_VIDEO_CONCURRENT) continue;
       assignThumbSrc(el);
