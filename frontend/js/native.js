@@ -175,12 +175,15 @@ class LgDirHandle {
     }
   }
   // The whole tree below this folder in one call (see electron/library-scan.js).
-  scanTree(opts = null) {
-    return lgInvoke("scan_tree", {
+  // Asked for as text: one string comes across far faster than the objects.
+  async scanTree(opts = null) {
+    const answer = await lgInvoke("scan_tree", {
       path: this._path,
       skip: (opts && opts.skip) || [],
       skipRootNames: (opts && opts.skipRootNames) || [],
+      asText: true,
     });
+    return typeof answer === "string" ? JSON.parse(answer) : answer;
   }
   async *values() {
     for await (const [, handle] of this.entries()) yield handle;

@@ -2986,6 +2986,15 @@ Linux dev harness:
   background, was tried (Checkpoints 0420–0423); on Jo's Mac the open did not
   feel faster and the background check redrew the screen, so Jo had it taken
   out.
+- **The library is read by helper threads** (`scanTreeInHelpers` in
+  `electron/library-scan.js`). The root is read first; then 2–6 helper threads
+  (one fewer than the processor cores) each take whole Models and read them
+  with plain blocking calls, sending back their part as JSON text that is
+  joined without being read back, and the page gets one string
+  (`scan_tree` with `asText`). The promise-per-file walk spent most of its time
+  on its own bookkeeping; it stays as the fallback if a helper cannot start
+  (`scanTreeAsync`). Same answer, same order. On the copy reading went from
+  4–5 s to about 1.1 s, building the tree included.
 - **One drawing pass computes each folder's lists once.** Besides counts,
   `getOrderedFileIdsForDir` (a folder's own files, sorted and filtered),
   `getChildDirsForNode` and `buildRootBucketRecursiveMediaCounts` keep their
@@ -3013,8 +3022,8 @@ Linux dev harness:
   counts, navigation, navigationSnapshot, render); the debug report has it
   under "Last library open", and the debug log gets one `open` line.
 
-Where the time goes now: on Jo's Mac reading the library takes about 1.5 s
-and drawing the root about 1 s. Most of the drawing is the root's Tag cards,
+Where the time goes now: drawing the root (about 2 s on the copy, about 1 s on
+Jo's Mac). Most of the drawing is the root's Tag cards,
 which still walk every folder of their Tags (`sampleRecursivePreviewRecords`,
 `filterTagEntryDirsByVisibleRecords`); each card walks different folders, so
 sharing one walk between a card's requests does not help. Loading a folder's
