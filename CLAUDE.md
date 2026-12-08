@@ -356,12 +356,7 @@ which list to build.
   tried and rejected -- Jo's rule is Finder's: Move to Trash is plain text. Favorite and Hidden are not places you add to and remove from but ●/○
   toggles (`createSelectMenuToggleButton`). A folder (or several) keeps
   everything about itself in **Folder options** (`createFolderOptionsSubmenu`):
-  Rename, Copy path and Copy folder (one folder only; the ALT's own folder
-  when one is showing: the full Finder path as text through the main
-  process's `copy_text`, or the folder itself as Finder's Copy puts it,
-  pasted with Cmd+V or moved with Option+Cmd+V, through `copy_folder`, which
-  asks AppKit via osascript since Electron's clipboard cannot hold a file),
-  Favorite, Hidden, Overrides and Thumbnail.
+  Rename, Favorite, Hidden, Overrides and Thumbnail.
   **There is no Other submenu** when the selection has Folder options or Tag
   options: whatever `isSelectMenuTopLevelElement` does not name is put at the
   end of that submenu instead, and Other is built only for a selection with
@@ -1087,6 +1082,21 @@ Random only when **every** target has a candidate — a Random that silently
 skipped half the selection would be worse than not offering it. It hangs off the
 bulk folder, bulk tag and directories-header menus, which is what puts it in the
 app menu's `N Selected Items` section.
+
+### Shuffle goes through what a container holds
+
+A shuffling container (`thumbMode === "rotate"` for a folder, any Tag card
+without a picked file) cycles through the pictures of what it holds (Jo,
+2026-12-07; `shuffleThumbnailPoolForDir`, `shuffleThumbnailPoolForTagEntry`):
+each folder inside gives the picture its own card shows when still
+(`stillThumbnailRecordForDir`: its picked file, else its Default, nothing when
+Blank -- a shuffling folder inside gives its Default), and the container's own
+files are their own pictures. A Model shuffles through its Sets' pictures; a
+folder with no folders inside (a Set) shuffles through its files as before. A
+Tag's folders are `getThumbnailSourceDirsForTagEntry`, its pictures must pass
+the Tag's filter, and a Tag whose folders give fewer than two falls back to
+sampling their files. At most 48 folders take part, the same ones every time
+(a seeded pick), so All Sets works out 48 pictures, not a walk of the library.
 
 ### Handing a thumbnail up (container Thumbnail menus)
 

@@ -454,12 +454,7 @@ function entryUsesRotatingThumbnail(entry) {
     if (naturalAspectThumbnailCardsEnabled()) return false;
     const key = tagThumbnailKeyForEntry(entry);
     if (!key || !tagThumbnailUsesRotationByKey(key)) return false;
-    return (
-      getRecursivePreviewRecordsForTagEntry(
-        entry,
-        tagThumbnailPreviewSampleLimit("rotate"),
-      ).length > 1
-    );
+    return shuffleThumbnailPoolForTagEntry(entry).length > 1;
   }
   return false;
 }

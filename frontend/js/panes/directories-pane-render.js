@@ -281,12 +281,12 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
         tagThumbMode !== "none" &&
         !presetRec &&
         !naturalThumbCards
-          ? getRecursivePreviewRecordsForTagEntry(
-              entry,
-              tagThumbnailPreviewSampleLimit(
-                tagThumbIsRotating ? "rotate" : tagThumbMode,
-              ),
-            )
+          ? tagThumbIsRotating
+            ? shuffleThumbnailPoolForTagEntry(entry)
+            : getRecursivePreviewRecordsForTagEntry(
+                entry,
+                tagThumbnailPreviewSampleLimit(tagThumbMode),
+              )
           : [];
       const tagAllowsRotation =
         folderSquareCardMode &&

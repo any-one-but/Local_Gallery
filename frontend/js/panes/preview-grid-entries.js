@@ -458,12 +458,12 @@ function buildPreviewTagCardMarkup(entry) {
     : getTagPresetPreviewRecordForEntry(entry);
   const tagPool =
     tagThumbMode !== "none" && !presetRec && !naturalThumbCards
-      ? getRecursivePreviewRecordsForTagEntry(
-          entry,
-          tagThumbnailPreviewSampleLimit(
-            tagThumbIsRotating ? "rotate" : tagThumbMode,
-          ),
-        )
+      ? tagThumbIsRotating
+        ? shuffleThumbnailPoolForTagEntry(entry)
+        : getRecursivePreviewRecordsForTagEntry(
+            entry,
+            tagThumbnailPreviewSampleLimit(tagThumbMode),
+          )
       : [];
   const tagAllowsRotation =
     !isStoragePortalEntry && !lightweightTagThumbs && !naturalThumbCards;

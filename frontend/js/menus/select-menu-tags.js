@@ -487,62 +487,6 @@ function createSelectMenuHideButton(hidden, onToggle, disabled = false) {
   return btn;
 }
 
-// The folder's full path on disk, as Finder has it: the library's own folder
-// plus the folder's path inside it. A folder showing an ALT is on disk under
-// that ALT's name (`sourcePath`), so that is the path copied.
-function folderDiskPathForDirNode(node) {
-  const rootPath = String(WS.meta?.fsRootHandle?._path || "").replace(/\/+$/, "");
-  if (!node || !rootPath) return "";
-  const rel = String(node.sourcePath || node.path || "").replace(/^\/+|\/+$/g, "");
-  return rel ? `${rootPath}/${rel}` : rootPath;
-}
-
-// Folder options -> Copy path and Copy folder, for a single folder: the first
-// puts the folder's Finder path on the clipboard as text, the second puts the
-// folder itself there as Finder's Copy would, ready to paste (or, with
-// Option+Cmd+V, move) in Finder. Both keep the menu open, like any option.
-function createCopyFolderPathButton(node, disabled = false) {
-  return createFolderClipboardButton("Copy path", node, disabled, (diskPath) => ({
-    command: "copy_text",
-    args: { text: diskPath },
-    done: `Copied ${diskPath}`,
-  }));
-}
-
-function createCopyFolderButton(node, disabled = false) {
-  return createFolderClipboardButton("Copy folder", node, disabled, (diskPath) => ({
-    command: "copy_folder",
-    args: { path: diskPath },
-    done: `Copied ${String(node?.name || "folder")}. Paste it in Finder.`,
-  }));
-}
-
-function createFolderClipboardButton(label, node, disabled, request) {
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.textContent = label;
-  btn.disabled = !!disabled;
-  btn.setAttribute("data-action", "keep");
-  btn.addEventListener("click", async (event) => {
-    event.stopPropagation();
-    if (btn.disabled) return;
-    const diskPath = folderDiskPathForDirNode(node);
-    const failed = `Could not ${label.toLowerCase()}.`;
-    if (!diskPath) {
-      showStatusMessage(failed);
-      return;
-    }
-    const { command, args, done } = request(diskPath);
-    try {
-      await lgInvoke(command, args);
-      showStatusMessage(done);
-    } catch {
-      showStatusMessage(failed);
-    }
-  });
-  return btn;
-}
-
 function folderPathHasDirectHidden(path) {
   return folderPathHasOwnHiddenMark(path);
 }

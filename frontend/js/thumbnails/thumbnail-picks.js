@@ -14,40 +14,123 @@ function getDisplayLeadPreviewForDir(dirNode, rotateKeyPrefix = "dir") {
   // Keep the resolved-thumbnail cache distinct per active tag content filter so a
   // pick made under one filter (or with none) can't leak filtered-out media into
   // a tag view (or vice versa).
+  const scope = dirThumbnailScopeKey(dirNode);
+  if (thumbMode === "rotate" && !naturalAspectThumbnailCardsEnabled()) {
+    const pool = shuffleThumbnailPoolForDir(dirNode);
+    if (pool.length > 1) {
+      const rotateKey = `${String(rotateKeyPrefix || "dir")}:${scope}`;
+      const record = pickRotatingPreviewRecordForKey(rotateKey, pool);
+      return { record: record || pool[0] || null, rotateKey };
+    }
+  }
+  return { record: defaultLeadRecordForDir(dirNode, scope), rotateKey: "" };
+}
+
+// Keep the resolved-thumbnail cache distinct per active tag content filter so a
+// pick made under one filter (or with none) can't leak filtered-out media into
+// a tag view (or vice versa).
+function dirThumbnailScopeKey(dirNode) {
+  const dirPath = String(dirNode?.path || "");
   const contextualFilter = contextualTagMediaFilterForDirPath(dirPath);
   const claimContext = exclusiveFileClaimContextKey(dirPath);
-  const scope =
+  return (
     (dirPath || "__root__") +
     (contextualFilter.length ? `@@ctx:${contextualFilter.join(",")}` : "") +
-    (claimContext ? `@@held:${claimContext}` : "");
-  // Rotate mode intentionally varies its pick, so it is never cached; every
-  // other mode resolves to a stable file we can remember per folder + filter so
-  // repeated grid renders during navigation skip the recursive subtree walk.
-  const cacheable = thumbMode !== "rotate";
-  if (cacheable) {
-    const cachedId = getCachedThumbTargetId(scope);
-    if (cachedId !== undefined) {
-      const cachedRec = cachedId ? WS.fileById.get(cachedId) || null : null;
-      if (cachedRec || cachedId === "") {
-        return { record: cachedRec, rotateKey: "" };
-      }
-    }
+    (claimContext ? `@@held:${claimContext}` : "")
+  );
+}
+
+// A folder's Default picture: its first file, else the first of its sampled
+// subtree. It is the same file every time, so it is remembered per folder +
+// filter and repeated drawings skip the walk.
+function defaultLeadRecordForDir(dirNode, scope = dirThumbnailScopeKey(dirNode)) {
+  const cachedId = getCachedThumbTargetId(scope);
+  if (cachedId !== undefined) {
+    const cachedRec = cachedId ? WS.fileById.get(cachedId) || null : null;
+    if (cachedRec || cachedId === "") return cachedRec;
   }
   const recursivePool = getRecursivePreviewRecordsForDir(dirNode, 72, true);
   const directRec = getFirstDirectPreviewRecordForDir(dirNode);
-  if (naturalAspectThumbnailCardsEnabled()) {
-    const rec = directRec || recursivePool[0] || null;
-    if (cacheable) setCachedThumbTargetId(scope, rec ? rec.id : "");
-    return { record: rec, rotateKey: "" };
-  }
-  if (thumbMode === "rotate" && recursivePool.length > 1) {
-    const rotateKey = `${String(rotateKeyPrefix || "dir")}:${scope}`;
-    const record = pickRotatingPreviewRecordForKey(rotateKey, recursivePool);
-    return { record: record || recursivePool[0] || null, rotateKey };
-  }
   const rec = directRec || recursivePool[0] || null;
-  if (cacheable) setCachedThumbTargetId(scope, rec ? rec.id : "");
-  return { record: rec, rotateKey: "" };
+  setCachedThumbTargetId(scope, rec ? rec.id : "");
+  return rec;
+}
+
+// The picture a folder shows on its own card when it is not shuffling: its
+// picked file, its Default, or nothing when it is Blank. A shuffling folder
+// gives its Default, so one container's shuffle never waits on another's.
+function stillThumbnailRecordForDir(dirNode) {
+  if (!dirNode || dirNode.isMissingPlaceholder) return null;
+  if (isStorageStubDirNode(dirNode)) return null;
+  const dirPath = String(dirNode.path || "");
+  if (!dirPath && dirNode !== WS.root) return null;
+  if (metaGetFolderThumbnailMode(dirPath) === "none") return null;
+  return getPresetPreviewRecordForDir(dirNode) || defaultLeadRecordForDir(dirNode);
+}
+
+// Shuffle goes through the pictures of what a container holds (Jo,
+// 2026-12-07): each folder inside gives the picture its own card shows, and
+// the container's own files are their own pictures -- a Model shuffles
+// through its Sets' pictures, not through every file under it. A folder with
+// no folders inside (a Set) shuffles through its files. At most
+// SHUFFLE_POOL_FOLDERS folders take part, the same ones every time (a seeded
+// pick), so a container holding thousands works out a few dozen pictures.
+const SHUFFLE_POOL_FOLDERS = 48;
+const SHUFFLE_POOL_SIZE = 72;
+
+function seededSlice(list, seedText, size) {
+  if (list.length <= size) return list.slice();
+  return shuffleWithSeed(list.slice(), hash32(seedText)).slice(0, size);
+}
+
+function shufflePoolFromFolders(dirs, seedText, ownRecords, accept) {
+  const picked = seededSlice(dirs, `shuffle-folders|${seedText}|${dirs.length}`, SHUFFLE_POOL_FOLDERS);
+  const out = [];
+  const seen = new Set();
+  const add = (rec) => {
+    if (!rec || seen.has(rec.id) || (accept && !accept(rec))) return;
+    seen.add(rec.id);
+    out.push(rec);
+  };
+  for (let i = 0; i < picked.length; i++) add(stillThumbnailRecordForDir(picked[i]));
+  for (let i = 0; i < ownRecords.length; i++) add(ownRecords[i]);
+  return seededSlice(out, `shuffle-pool|${seedText}|${out.length}`, SHUFFLE_POOL_SIZE);
+}
+
+function shuffleThumbnailPoolForDir(dirNode) {
+  if (!dirNode) return [];
+  const kids = getChildDirsForNode(dirNode);
+  if (!kids.length) return getRecursivePreviewRecordsForDir(dirNode, SHUFFLE_POOL_SIZE, true);
+  const own = getOrderedFileIdsForDir(dirNode, false)
+    .map((id) => WS.fileById.get(String(id || "")) || null)
+    .filter(Boolean);
+  return shufflePoolFromFolders(kids, String(dirNode.path || "__root__"), own, null);
+}
+
+// A Tag's folders (its own and its Tags' -- getThumbnailSourceDirsForTagEntry)
+// are what it holds. A Tag whose folders give fewer than two pictures it may
+// show falls back to sampling their files.
+function shuffleThumbnailPoolForTagEntry(
+  entry,
+  limit = tagThumbnailPreviewSampleLimit("rotate"),
+) {
+  if (!entry || entry.kind !== "tag") return [];
+  const cacheKey = `shuffle@@${tagEntryPreviewPoolCacheKey(entry, limit)}`;
+  if (TAG_ENTRY_PREVIEW_POOL_CACHE.has(cacheKey))
+    return TAG_ENTRY_PREVIEW_POOL_CACHE.get(cacheKey) || [];
+  const dirs = getThumbnailSourceDirsForTagEntry(entry);
+  let pool = dirs.length
+    ? shufflePoolFromFolders(
+        dirs,
+        `tag:${String(tagEntrySelectionKey(entry) || "")}@@${String(entry.originPath || "")}`,
+        [],
+        (rec) => recordPassesTagEntryFilter(rec, entry),
+      )
+    : [];
+  if (pool.length < 2) pool = getRecursivePreviewRecordsForTagEntry(entry, limit);
+  else if (pool.length > limit) pool = pool.slice(0, limit);
+  TAG_ENTRY_PREVIEW_POOL_CACHE.set(cacheKey, pool);
+  return pool;
 }
 
 function setFolderThumbnailTargetFromRecord(rec, targetPath) {
@@ -766,16 +849,19 @@ function getThumbnailSourceDirsForTagEntry(entry, ancestry = null) {
   return out;
 }
 
+function tagEntryPreviewPoolCacheKey(entry, normalizedLimit) {
+  return entry && entry.kind === "tag"
+    ? `${String(tagEntrySelectionKey(entry) || "")}@@${String(
+        entry.originPath || "",
+      )}@@${effectiveFilterCacheKey()}@@${String(
+        effectiveTagMediaFilterForEntry(entry).join(","),
+      )}@@${String(normalizedLimit)}`
+    : "";
+}
+
 function getRecursivePreviewRecordsForTagEntry(entry, limit = 96) {
   const normalizedLimit = Math.max(0, Math.floor(Number(limit) || 0));
-  const cacheKey =
-    entry && entry.kind === "tag"
-      ? `${String(tagEntrySelectionKey(entry) || "")}@@${String(
-          entry.originPath || "",
-        )}@@${effectiveFilterCacheKey()}@@${String(
-          effectiveTagMediaFilterForEntry(entry).join(","),
-        )}@@${String(normalizedLimit)}`
-      : "";
+  const cacheKey = tagEntryPreviewPoolCacheKey(entry, normalizedLimit);
   if (cacheKey && TAG_ENTRY_PREVIEW_POOL_CACHE.has(cacheKey)) {
     return TAG_ENTRY_PREVIEW_POOL_CACHE.get(cacheKey) || [];
   }

@@ -745,8 +745,6 @@ const SELECT_MENU_NESTED_ICON_KEYS = Object.freeze({
   }),
   "Folder options": Object.freeze({
     Rename: "selectRename",
-    "Copy path": "luCopy",
-    "Copy folder": "luFolders",
     Favorite: "favorite",
     Hide: "hidden",
     Unhide: "hidden",
