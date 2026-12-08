@@ -493,7 +493,7 @@ function buildPreviewTagCardMarkup(entry) {
       });
       const previewAspect = getPreviewAspectForRecord(presetRec);
       if (previewSrc) {
-        const cropStyle = fileThumbCropLayoutStyle(presetRec, "");
+        const cropStyle = fileThumbCropLayoutStyle(presetRec);
         const cropClass = cropStyle
           ? " thumbCropApplied thumbCropAbsolute"
           : "";
@@ -508,7 +508,7 @@ function buildPreviewTagCardMarkup(entry) {
         });
         const previewAspect = getPreviewAspectForRecord(rec);
         if (previewSrc) {
-          squareMediaHtml = `<img class="dirInlinePreview ${inlineThumbInitClass(previewSrc)} dirTagSingleThumb" data-rotate-key="${escapeHtml(tagRotateKey)}" data-dir-preview-id="${escapeHtml(previewId)}" src="${escapeHtml(previewSrc)}" alt="" style="--dir-inline-ar:${Number(previewAspect).toFixed(4)};" />`;
+          squareMediaHtml = `<img class="dirInlinePreview ${inlineThumbInitClass(previewSrc)} dirTagSingleThumb${thumbCropClassFor(rec)}" data-rotate-key="${escapeHtml(tagRotateKey)}" data-dir-preview-id="${escapeHtml(previewId)}" src="${escapeHtml(previewSrc)}" alt="" style="--dir-inline-ar:${Number(previewAspect).toFixed(4)};${fileThumbCropLayoutStyle(rec)}" />`;
         }
       }
     } else if (tagThumbMode === "single" && tagPool.length) {
@@ -520,7 +520,7 @@ function buildPreviewTagCardMarkup(entry) {
         });
         const previewAspect = getPreviewAspectForRecord(rec);
         if (previewSrc) {
-          squareMediaHtml = `<img class="dirInlinePreview ${inlineThumbInitClass(previewSrc)} dirTagSingleThumb" data-dir-preview-id="${escapeHtml(previewId)}" src="${escapeHtml(previewSrc)}" alt="" style="--dir-inline-ar:${Number(previewAspect).toFixed(4)};" />`;
+          squareMediaHtml = `<img class="dirInlinePreview ${inlineThumbInitClass(previewSrc)} dirTagSingleThumb${thumbCropClassFor(rec)}" data-dir-preview-id="${escapeHtml(previewId)}" src="${escapeHtml(previewSrc)}" alt="" style="--dir-inline-ar:${Number(previewAspect).toFixed(4)};${fileThumbCropLayoutStyle(rec)}" />`;
         }
       }
     } else if (tagAllowsRotation && tagThumbMode === "quad" && tagPool.length) {
@@ -534,7 +534,7 @@ function buildPreviewTagCardMarkup(entry) {
           });
           const previewAspect = getPreviewAspectForRecord(rec);
           if (previewSrc) {
-            squareMediaHtml = `<img class="dirInlinePreview ${inlineThumbInitClass(previewSrc)} dirTagSingleThumb" data-rotate-key="${escapeHtml(singleKey)}" data-dir-preview-id="${escapeHtml(previewId)}" src="${escapeHtml(previewSrc)}" alt="" style="--dir-inline-ar:${Number(previewAspect).toFixed(4)};" />`;
+            squareMediaHtml = `<img class="dirInlinePreview ${inlineThumbInitClass(previewSrc)} dirTagSingleThumb${thumbCropClassFor(rec)}" data-rotate-key="${escapeHtml(singleKey)}" data-dir-preview-id="${escapeHtml(previewId)}" src="${escapeHtml(previewSrc)}" alt="" style="--dir-inline-ar:${Number(previewAspect).toFixed(4)};${fileThumbCropLayoutStyle(rec)}" />`;
           }
         }
       } else {

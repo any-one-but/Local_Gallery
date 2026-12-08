@@ -1098,6 +1098,14 @@ the Tag's filter, and a Tag whose folders give fewer than two falls back to
 sampling their files. At most 48 folders take part, the same ones every time
 (a seeded pick), so All Sets works out 48 pictures, not a walk of the library.
 
+A file's crop goes with it into a shuffle (Jo, 2026-12-07): a shuffling card
+draws its file's crop (`fileThumbCropLayoutStyle` no longer skips shuffling
+cards), and each change of file takes the old crop off and puts the new one on
+(`setShufflingThumbCrop`, from `crossfadePreviewRecordOnImageElement`), put
+right again once the picture loads (`bindShufflingThumbCropReapply`, which
+reads the file the card shows now rather than the one it was drawn with). A
+Tag on Default (its first sampled picture) keeps that file's crop too.
+
 ### Handing a thumbnail up (container Thumbnail menus)
 
 A file's Thumbnail submenu lists every place above it; a folder's or Tag's now
@@ -3007,8 +3015,8 @@ Linux dev harness:
   4–5 s to about 1.1 s, building the tree included.
 - **One drawing pass computes each folder's lists once.** Besides counts,
   `getOrderedFileIdsForDir` (a folder's own files, sorted and filtered),
-  `getChildDirsForNode` and `buildRootBucketRecursiveMediaCounts` keep their
-  answers in `DIR_ITEM_COUNT_PASS_CACHE` for the rest of the task. The key
+  and `getChildDirsForNode` keep their answers in `DIR_ITEM_COUNT_PASS_CACHE`
+  for the rest of the task. The key
   carries the filter and where you are looking from, now including whether
   hidden items are shown; the few places that change a folder's files or
   subfolders in memory (renames, alt folders, aspect-ratio pruning,
@@ -3016,6 +3024,26 @@ Linux dev harness:
 - **Rotating pools draw in O(n log n)** (`buildWeightedRotationOrder`,
   `pickWeightedRotationId` on cumulative weights): drawing a big pool's order
   was quadratic.
+- **What a card shows is remembered between drawings.** A folder's picked
+  picture (`getPresetPreviewRecordForDir`) is found once per folder, filter
+  and view, in `PREVIEW_THUMB_TARGET_CACHE` under a `preset@@` key carrying
+  `NAV_ENTRY_RESTORE_REVISION`, and re-checked when used
+  (`presetRecordStillMatches`); a container sort change clears it, since it
+  decides which copy is found first. The root asked it of all ~1,300 Models at
+  every drawing. `findFileRecordByRelPath` (a Tag's picked picture) looks in
+  the file's own folder before going through the library, and remembers what
+  that search found. The shuffle weights (`buildRootBucketRecursiveMediaCounts`)
+  last until the library's files or folders change.
+- **Big plain folders draw in batches too.** A folder grid past 160 cards (the
+  root, a big Model) goes through `renderTagPreviewFolderEntriesInHareChunks`
+  like a Tag's: 40 cards, then 80 a frame. Tag-sized batches are for a Tag's
+  grid holding Tags, or any grid that is mostly Tags
+  (`hareGridUsesTagBatches`), not the root's few Tags on top. A redraw of the
+  same grid draws at once the cards down to two screens past what was last in
+  view (`__hareNeeded`, measured while scrolling by `watchHareGridScroll`), not
+  every card the old grid had: stepping up out of the root redrew all 1,300.
+  Leaving a Tag to the root went from about 0.95 s to 0.1 s on the copy, and
+  stepping up out of the root from about 1 s to 0.15–0.4 s.
 - **The root is drawn once at open.** The selection sync during the open
   scheduled a redraw for the next frame on top of the open's own
   (`cancelPendingSelectedDirectoryRerender`); that second full drawing was a

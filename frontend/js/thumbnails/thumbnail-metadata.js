@@ -247,8 +247,11 @@ function metaSetFileThumbnailCropForRecord(rec, crop) {
   return true;
 }
 
-function fileThumbCropLayoutStyle(rec, rotateKey = "") {
-  if (!rec || rotateKey) return "";
+// A file's crop goes with it wherever it is a thumbnail, a shuffling one too
+// (Jo, 2026-12-07): a picture already framed nicely for its own Set keeps
+// that framing when a Model or Tag shuffles through it.
+function fileThumbCropLayoutStyle(rec) {
+  if (!rec) return "";
   if (naturalAspectThumbnailCardsEnabled()) return "";
   const crop = metaGetFileThumbnailCropForRecord(rec);
   if (!crop) return "";
@@ -257,12 +260,45 @@ function fileThumbCropLayoutStyle(rec, rotateKey = "") {
   return `width:${layout.widthPct}% !important;height:${layout.heightPct}% !important;left:${layout.leftPct}% !important;top:${layout.topPct}% !important;`;
 }
 
+function thumbCropClassFor(rec) {
+  return fileThumbCropLayoutStyle(rec) ? " thumbCropApplied thumbCropAbsolute" : "";
+}
+
+// A shuffling thumbnail changes file in place, so its crop is taken off and
+// the new file's put on at each change, and put right again (with the
+// picture's real shape) whenever the picture it now shows finishes loading.
+function setShufflingThumbCrop(el, rec) {
+  if (!el) return;
+  el.classList.remove("thumbCropApplied", "thumbCropAbsolute");
+  el.style.removeProperty("width");
+  el.style.removeProperty("height");
+  el.style.removeProperty("left");
+  el.style.removeProperty("top");
+  if (rec) applyFileThumbCropStyle(el, rec);
+  bindShufflingThumbCropReapply(el);
+}
+
+function bindShufflingThumbCropReapply(el) {
+  if (!el || el.dataset.shuffleCropBound === "1") return;
+  el.dataset.shuffleCropBound = "1";
+  const isVideo = el.tagName === "VIDEO";
+  el.addEventListener(isVideo ? "loadedmetadata" : "load", () => {
+    const rec = WS.fileById.get(String(el.dataset.dirPreviewId || ""));
+    if (!rec || !metaGetFileThumbnailCropForRecord(rec)) return;
+    const w = Number(isVideo ? el.videoWidth : el.naturalWidth) || 0;
+    const h = Number(isVideo ? el.videoHeight : el.naturalHeight) || 0;
+    if (w > 0 && h > 0)
+      rec.previewAspect = normalizePreviewAspect(w / h, getPreviewAspectForRecord(rec));
+    applyFileThumbCropStyle(el, rec);
+  });
+}
+
 // Apply a custom thumbnail crop to a media element. The crop layout depends on
 // the media's real aspect ratio, so we (re)apply it once the natural size is
 // known. Aspect is measured on demand here (no persisted aspect tracking).
 function applyFileThumbCropStyle(mediaEl, rec) {
   if (!mediaEl || !rec) return false;
-  const cropStyle = fileThumbCropLayoutStyle(rec, "");
+  const cropStyle = fileThumbCropLayoutStyle(rec);
   if (!cropStyle) return false;
   mediaEl.classList.add("thumbCropApplied", "thumbCropAbsolute");
   // Later cssText declarations win, so re-applying with a corrected aspect
@@ -356,6 +392,10 @@ function reapplyInlineThumbCropsIn(rootEl) {
     "img.dirInlinePreview.thumbCropApplied[data-dir-preview-id]",
   );
   for (const img of imgs) {
+    if (img.dataset.rotateKey) {
+      bindShufflingThumbCropReapply(img);
+      continue;
+    }
     if (img.dataset.thumbCropReapplyBound === "1") continue;
     const rec = WS.fileById.get(String(img?.dataset?.dirPreviewId || ""));
     if (!rec) continue;

@@ -36,13 +36,26 @@ function topRootBucketKeyForDirPath(dirPath) {
 // Files per top-level folder. Every rotating pool asks for it; it is counted
 // once for the current task (DIR_ITEM_COUNT_PASS_CACHE) rather than once per
 // pool, each a walk over every file in the library.
+// Only weights a shuffle's order, and going through every file in the library
+// for it cost a few hundredths of a second at every drawing with a shuffling
+// card: kept until the library's files or the folder tree change.
+let ROOT_BUCKET_COUNTS_MEMO = { files: null, size: -1, revision: -1, counts: null };
 function buildRootBucketRecursiveMediaCounts() {
-  const pass = dirItemCountPassCache();
-  const key = `rootBuckets@@${WS.fileById.size}`;
-  const cached = pass.get(key);
-  if (cached) return cached;
+  const memo = ROOT_BUCKET_COUNTS_MEMO;
+  if (
+    memo.counts &&
+    memo.files === WS.fileById &&
+    memo.size === WS.fileById.size &&
+    memo.revision === NAV_ENTRY_RESTORE_REVISION
+  )
+    return memo.counts;
   const counts = buildRootBucketRecursiveMediaCountsUncached();
-  pass.set(key, counts);
+  ROOT_BUCKET_COUNTS_MEMO = {
+    files: WS.fileById,
+    size: WS.fileById.size,
+    revision: NAV_ENTRY_RESTORE_REVISION,
+    counts,
+  };
   return counts;
 }
 
@@ -243,13 +256,51 @@ function primeDirectoryNavManifests(rootNode = null) {
   }
 }
 
+let FILE_BY_REL_PATH_MISS_MEMO = { files: null, size: -1, revision: -1, found: new Map() };
 function findFileRecordByRelPath(relPath) {
   const needle = normalizeWorkspaceRelPath(relPath);
   if (!needle) return null;
+  // Look in the file's own folder first: going through every file in the
+  // library took a few thousandths of a second per Tag card with a picked
+  // picture, at every drawing.
+  const slash = needle.lastIndexOf("/");
+  const dirNode =
+    slash >= 0 ? WS.dirByPath && WS.dirByPath.get(needle.slice(0, slash)) : WS.root;
+  const ids = dirNode && Array.isArray(dirNode.childrenFiles) ? dirNode.childrenFiles : [];
+  for (let i = 0; i < ids.length; i++) {
+    const rec = WS.fileById.get(String(ids[i] || ""));
+    if (rec && normalizeWorkspaceRelPath(rec.relPath || "") === needle) return rec;
+  }
+  // Not there (moved, renamed or gone): the answer from going through every
+  // file is remembered until the library's files or folders change.
+  const memo = FILE_BY_REL_PATH_MISS_MEMO;
+  if (
+    memo.files !== WS.fileById ||
+    memo.size !== WS.fileById.size ||
+    memo.revision !== NAV_ENTRY_RESTORE_REVISION
+  ) {
+    FILE_BY_REL_PATH_MISS_MEMO = {
+      files: WS.fileById,
+      size: WS.fileById.size,
+      revision: NAV_ENTRY_RESTORE_REVISION,
+      found: new Map(),
+    };
+  }
+  const found = FILE_BY_REL_PATH_MISS_MEMO.found;
+  if (found.has(needle)) {
+    const id = found.get(needle);
+    const rec = id ? WS.fileById.get(id) : null;
+    if (!id || (rec && normalizeWorkspaceRelPath(rec.relPath || "") === needle))
+      return rec || null;
+  }
   for (const rec of WS.fileById.values()) {
     if (!rec) continue;
-    if (normalizeWorkspaceRelPath(rec.relPath || "") === needle) return rec;
+    if (normalizeWorkspaceRelPath(rec.relPath || "") === needle) {
+      found.set(needle, String(rec.id || ""));
+      return rec;
+    }
   }
+  found.set(needle, "");
   return null;
 }
 
@@ -296,13 +347,31 @@ function findEquivalentRecordInDir(dirNode, relPath) {
   return exact;
 }
 
+function presetRecordStillMatches(rec, relPath) {
+  if (!rec || rec.isMissingPlaceholder || fileRecordIsInactiveAltSource(rec)) return false;
+  const needle = normalizeWorkspaceRelPath(relPath);
+  if (normalizeWorkspaceRelPath(rec.relPath || "") === needle) return true;
+  const identity = altIdentityRelPath(needle);
+  return !!identity && altCanonicalThumbKeyForRecord(rec) === identity;
+}
+
 function getPresetPreviewRecordForDir(dirNode) {
   if (!dirNode) return null;
   const dirPath = String(dirNode.path || "");
   if (!dirPath && dirNode !== WS.root) return null;
   const relPath = metaGetFolderThumbnailPresetRelPath(dirPath);
   if (!relPath) return null;
-  const rec = findEquivalentRecordInDir(dirNode, relPath);
+  // Finding the picked file walks the folder, and the root asks it of every
+  // Model card at every drawing: the answer is remembered (and re-checked when
+  // used) until the library, the filter, the view or a thumbnail setting changes.
+  const memoKey = `preset@@${NAV_ENTRY_RESTORE_REVISION}@@${effectiveFilterCacheKey()}@@${dirItemCountViewKey()}@@${relPath}@@${dirThumbnailScopeKey(dirNode)}`;
+  const memoId = getCachedThumbTargetId(memoKey);
+  let rec = memoId ? WS.fileById.get(memoId) || null : null;
+  if (rec && !presetRecordStillMatches(rec, relPath)) rec = null;
+  if (memoId === undefined || (memoId && !rec)) {
+    rec = findEquivalentRecordInDir(dirNode, relPath);
+    setCachedThumbTargetId(memoKey, rec ? rec.id : "");
+  }
   if (!rec) return null;
   if (!passesFilter(rec)) return null;
   // A pinned folder thumbnail must still obey an active tag content filter so
@@ -766,7 +835,8 @@ function crossfadePreviewRecordOnImageElement(imgEl, rec) {
   imgEl.classList.add("rotatingThumbFade");
   setTimeout(
     () => {
-      applyPreviewRecordToImageElement(imgEl, rec);
+      if (applyPreviewRecordToImageElement(imgEl, rec) && imgEl.dataset.rotateKey)
+        setShufflingThumbCrop(imgEl, rec);
       requestAnimationFrame(() => {
         imgEl.classList.remove("rotatingThumbFade");
       });

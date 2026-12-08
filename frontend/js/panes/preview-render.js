@@ -10,19 +10,34 @@ function nextPreviewFilesRenderToken() {
 const HARE_TAG_PREVIEW_INITIAL_TAG_CARDS = 8;
 const HARE_TAG_PREVIEW_TAG_CHUNK_SIZE = 16;
 const HARE_TAG_PREVIEW_INITIAL_DIR_CARDS = 40;
+const HARE_PLAIN_FOLDER_PREVIEW_MIN_CARDS = 160;
 const HARE_TAG_PREVIEW_DIR_CHUNK_SIZE = 80;
 
 function shouldChunkTagPreviewForHare(dirNode, folderEntries, fileIds) {
   if (tortoiseNavigationEnabled()) return false;
-  if (!dirNode || !dirNode._skipTagFilters) return false;
+  if (!dirNode) return false;
   if (Array.isArray(fileIds) && fileIds.length) return false;
   const entries = Array.isArray(folderEntries) ? folderEntries : [];
   if (!entries.length) return false;
-  const hasTagEntry = entries.some((entry) => entry && entry.kind === "tag");
-  const threshold = hasTagEntry
+  // A Tag's grid batches from 8 Tag cards or 40 folders; a plain folder (the
+  // root's ~1,300 Models, a big Model) batches once it is past a few
+  // screenfuls, since a short grid draws faster whole.
+  if (!dirNode._skipTagFilters)
+    return entries.length > HARE_PLAIN_FOLDER_PREVIEW_MIN_CARDS;
+  const threshold = hareGridUsesTagBatches(dirNode, entries)
     ? HARE_TAG_PREVIEW_INITIAL_TAG_CARDS
     : HARE_TAG_PREVIEW_INITIAL_DIR_CARDS;
   return entries.length > threshold;
+}
+
+// Tag cards cost far more to draw than folder cards, so a Tag's grid holding
+// any Tags is drawn in small batches. A folder grid with a few Tags on top (the
+// root) is drawn in folder-sized batches unless it is mostly Tags.
+function hareGridUsesTagBatches(dirNode, entries) {
+  let tags = 0;
+  for (let i = 0; i < entries.length; i++)
+    if (entries[i] && entries[i].kind === "tag") tags++;
+  return dirNode && dirNode._skipTagFilters ? tags > 0 : tags * 2 > entries.length;
 }
 
 /* The cards a grid must draw in its first batch, not a later one: the one a
@@ -54,6 +69,62 @@ function preferredImmediatePreviewFolderRenderCount(entries, fallbackCount) {
   return last >= 0 ? Math.max(baseCount, last + 1) : baseCount;
 }
 
+// How many of an outgoing grid's cards the new one must draw at once so the
+// scroll is not cut short: those down to two screens past what was last in
+// view, not every card it had (all ~1,300 of the root, drawn again in one go,
+// was most of the pause stepping out of it). It is worked out while scrolling,
+// when the page is already laid out: measured at the moment of leaving, it
+// made the browser lay out the outgoing grid only to throw it away.
+function hareCardsNeededToKeepScroll(grid) {
+  const drawn = Number(grid?.dataset?.hareDrawn) || 0;
+  const needed = Number(grid && grid.__hareNeeded) || 0;
+  return Math.min(drawn, needed);
+}
+
+function measureHareCardsNeeded(grid) {
+  const scroller = previewBodyEl;
+  if (!grid || !scroller || !grid.isConnected) return;
+  const cards = grid.children;
+  const n = cards.length;
+  if (!n) return;
+  const gridTop =
+    grid.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+  const limit = scroller.clientHeight * 3 - gridTop;
+  if (cards[n - 1].offsetTop <= limit) {
+    grid.__hareNeeded = n;
+    return;
+  }
+  let lo = 0;
+  let hi = n - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (cards[mid].offsetTop > limit) hi = mid;
+    else lo = mid + 1;
+  }
+  // Children can include spacers; a few extra cards cost nothing.
+  grid.__hareNeeded = lo + 1;
+}
+
+let HARE_SCROLL_MEASURE_PENDING = false;
+function watchHareGridScroll() {
+  const scroller = previewBodyEl;
+  if (!scroller || scroller.__hareScrollWatched) return;
+  scroller.__hareScrollWatched = true;
+  scroller.addEventListener(
+    "scroll",
+    () => {
+      if (HARE_SCROLL_MEASURE_PENDING) return;
+      HARE_SCROLL_MEASURE_PENDING = true;
+      requestAnimationFrame(() => {
+        HARE_SCROLL_MEASURE_PENDING = false;
+        for (const grid of scroller.querySelectorAll(".gridFolders[data-hare-view]"))
+          measureHareCardsNeeded(grid);
+      });
+    },
+    { passive: true },
+  );
+}
+
 function renderTagPreviewFolderEntriesInHareChunks(
   dirNode,
   container,
@@ -63,7 +134,7 @@ function renderTagPreviewFolderEntriesInHareChunks(
   folderMediaPreviewGrid = false,
 ) {
   const entries = Array.isArray(folderEntries) ? folderEntries : [];
-  const containsTagEntries = entries.some((entry) => entry && entry.kind === "tag");
+  const containsTagEntries = hareGridUsesTagBatches(dirNode, entries);
   const initialLimit = containsTagEntries
     ? HARE_TAG_PREVIEW_INITIAL_TAG_CARDS
     : HARE_TAG_PREVIEW_INITIAL_DIR_CARDS;
@@ -133,13 +204,20 @@ function renderTagPreviewFolderEntriesInHareChunks(
   // as much of it as was drawn: with less the new grid is shorter for a few
   // frames, the scroll put back meanwhile is cut short, and the grid jumps up
   // (as renderFilesGrid does for a Set's files).
+  watchHareGridScroll();
   const hareViewKey = String(dirNode?.path ?? "");
   gridF.dataset.hareView = hareViewKey;
   let outgoingDrawn = 0;
   if (previewBodyEl) {
     for (const other of previewBodyEl.querySelectorAll(".gridFolders[data-hare-view]")) {
-      if (other.dataset.hareView === hareViewKey)
-        outgoingDrawn = Math.max(outgoingDrawn, Number(other.dataset.hareDrawn) || 0);
+      if (other.dataset.hareView !== hareViewKey) continue;
+      outgoingDrawn = Math.max(outgoingDrawn, hareCardsNeededToKeepScroll(other));
+      // Kept for the next redraw: putting the same scroll back fires no
+      // scroll event to measure this grid by.
+      gridF.__hareNeeded = Math.max(
+        Number(gridF.__hareNeeded) || 0,
+        Number(other.__hareNeeded) || 0,
+      );
     }
   }
   appendRange(
@@ -399,7 +477,7 @@ function renderPreviewPlaceholder(info = null) {
     img.style.removeProperty("height");
     img.style.removeProperty("left");
     img.style.removeProperty("top");
-    const cropStyle = fileThumbCropLayoutStyle(thumbRec, "");
+    const cropStyle = fileThumbCropLayoutStyle(thumbRec);
     if (cropStyle) {
       img.classList.add("thumbCropApplied", "thumbCropAbsolute");
       img.style.cssText += cropStyle;

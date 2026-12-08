@@ -190,14 +190,17 @@ function containerSortModeForTarget(target) {
 
 function setContainerSortModeForTarget(target, mode) {
   if (!target) return false;
+  let changed = false;
   if (target.kind === "dir")
-    return metaSetFolderContainerSortMode(target.node?.path || "", mode);
-  if (target.kind === "tag")
-    return metaSetTagContainerSortMode(
+    changed = metaSetFolderContainerSortMode(target.node?.path || "", mode);
+  else if (target.kind === "tag")
+    changed = metaSetTagContainerSortMode(
       tagThumbnailKeyForEntry(target.entry),
       mode,
     );
-  return false;
+  // A new order can change which copy of a pinned picture is found first.
+  if (changed) clearPreviewThumbTargetCache();
+  return changed;
 }
 
 function applyContainerSortSelection(target, mode) {

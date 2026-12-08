@@ -350,7 +350,7 @@ function makeFolderPreviewCard(dirNode, sizeMemo = null, displayPosition = null)
           });
         }
         if (rotateKey) thumb.setAttribute("data-rotate-key", rotateKey);
-        const cropStyle = fileThumbCropLayoutStyle(leadRec, rotateKey);
+        const cropStyle = fileThumbCropLayoutStyle(leadRec);
         // A place a crop edit can redraw without rebuilding the grid.
         if (!rotateKey) thumb.dataset.cropTarget = "1";
         if (cropStyle) {
@@ -358,6 +358,7 @@ function makeFolderPreviewCard(dirNode, sizeMemo = null, displayPosition = null)
           thumb.style.cssText += cropStyle;
           if (!rotateKey) attachFileThumbCropAspectReapply(thumb, leadRec);
         }
+        if (rotateKey) bindShufflingThumbCropReapply(thumb);
         card.appendChild(thumb);
       } else {
         const fallback = document.createElement("div");

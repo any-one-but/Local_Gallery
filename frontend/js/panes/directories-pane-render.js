@@ -308,7 +308,7 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
           });
           const previewAspect = getPreviewAspectForRecord(presetRec);
           if (previewSrc) {
-            const cropStyle = fileThumbCropLayoutStyle(presetRec, "");
+            const cropStyle = fileThumbCropLayoutStyle(presetRec);
             const cropClass = cropStyle
               ? " thumbCropApplied thumbCropAbsolute"
               : "";
@@ -323,7 +323,7 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
             });
             const previewAspect = getPreviewAspectForRecord(rec);
             if (previewSrc) {
-              squareMediaHtml = `<img class="dirInlinePreview ${inlineThumbInitClass(previewSrc)} dirTagSingleThumb" data-rotate-key="${escapeHtml(tagRotateKey)}" data-dir-preview-id="${escapeHtml(previewId)}" src="${escapeHtml(previewSrc)}" alt="" style="--dir-inline-ar:${Number(previewAspect).toFixed(4)};" />`;
+              squareMediaHtml = `<img class="dirInlinePreview ${inlineThumbInitClass(previewSrc)} dirTagSingleThumb${thumbCropClassFor(rec)}" data-rotate-key="${escapeHtml(tagRotateKey)}" data-dir-preview-id="${escapeHtml(previewId)}" src="${escapeHtml(previewSrc)}" alt="" style="--dir-inline-ar:${Number(previewAspect).toFixed(4)};${fileThumbCropLayoutStyle(rec)}" />`;
             }
           }
         } else if (tagThumbMode === "single" && tagPool.length) {
@@ -335,7 +335,7 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
             });
             const previewAspect = getPreviewAspectForRecord(rec);
             if (previewSrc) {
-              squareMediaHtml = `<img class="dirInlinePreview ${inlineThumbInitClass(previewSrc)} dirTagSingleThumb" data-dir-preview-id="${escapeHtml(previewId)}" src="${escapeHtml(previewSrc)}" alt="" style="--dir-inline-ar:${Number(previewAspect).toFixed(4)};" />`;
+              squareMediaHtml = `<img class="dirInlinePreview ${inlineThumbInitClass(previewSrc)} dirTagSingleThumb${thumbCropClassFor(rec)}" data-dir-preview-id="${escapeHtml(previewId)}" src="${escapeHtml(previewSrc)}" alt="" style="--dir-inline-ar:${Number(previewAspect).toFixed(4)};${fileThumbCropLayoutStyle(rec)}" />`;
             }
           }
         } else if (
@@ -353,7 +353,7 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
               });
               const previewAspect = getPreviewAspectForRecord(rec);
               if (previewSrc) {
-                squareMediaHtml = `<img class="dirInlinePreview ${inlineThumbInitClass(previewSrc)} dirTagSingleThumb" data-rotate-key="${escapeHtml(singleKey)}" data-dir-preview-id="${escapeHtml(previewId)}" src="${escapeHtml(previewSrc)}" alt="" style="--dir-inline-ar:${Number(previewAspect).toFixed(4)};" />`;
+                squareMediaHtml = `<img class="dirInlinePreview ${inlineThumbInitClass(previewSrc)} dirTagSingleThumb${thumbCropClassFor(rec)}" data-rotate-key="${escapeHtml(singleKey)}" data-dir-preview-id="${escapeHtml(previewId)}" src="${escapeHtml(previewSrc)}" alt="" style="--dir-inline-ar:${Number(previewAspect).toFixed(4)};${fileThumbCropLayoutStyle(rec)}" />`;
               }
             }
           } else {
@@ -583,7 +583,7 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
             const rotateAttr = rotateKey
               ? ` data-rotate-key="${escapeHtml(rotateKey)}"`
               : "";
-            const cropStyle = fileThumbCropLayoutStyle(firstRec, rotateKey);
+            const cropStyle = fileThumbCropLayoutStyle(firstRec);
             const cropClass = cropStyle
               ? " thumbCropApplied thumbCropAbsolute"
               : "";
@@ -721,7 +721,7 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
                 );
                 const previewAspect = getPreviewAspectForRecord(rootPresetRec);
                 if (previewSrc) {
-                  const cropStyle = fileThumbCropLayoutStyle(rootPresetRec, "");
+                  const cropStyle = fileThumbCropLayoutStyle(rootPresetRec);
                   const cropClass = cropStyle
                     ? " thumbCropApplied thumbCropAbsolute"
                     : "";
@@ -741,7 +741,7 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
                   });
                   const previewAspect = getPreviewAspectForRecord(rec);
                   if (previewSrc) {
-                    rootPortalMediaHtml = `<img class="dirInlinePreview ${inlineThumbInitClass(previewSrc)} dirTagSingleThumb" data-rotate-key="${escapeHtml(rootRotateKey)}" data-dir-preview-id="${escapeHtml(previewId)}" src="${escapeHtml(previewSrc)}" alt="" style="--dir-inline-ar:${Number(previewAspect).toFixed(4)};" />`;
+                    rootPortalMediaHtml = `<img class="dirInlinePreview ${inlineThumbInitClass(previewSrc)} dirTagSingleThumb${thumbCropClassFor(rec)}" data-rotate-key="${escapeHtml(rootRotateKey)}" data-dir-preview-id="${escapeHtml(previewId)}" src="${escapeHtml(previewSrc)}" alt="" style="--dir-inline-ar:${Number(previewAspect).toFixed(4)};${fileThumbCropLayoutStyle(rec)}" />`;
                   }
                 }
               } else if (rootMode === "single" && rootPool.length) {
@@ -754,7 +754,7 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
                   });
                   const previewAspect = getPreviewAspectForRecord(rec);
                   if (previewSrc) {
-                    rootPortalMediaHtml = `<img class="dirInlinePreview ${inlineThumbInitClass(previewSrc)} dirTagSingleThumb" data-dir-preview-id="${escapeHtml(previewId)}" src="${escapeHtml(previewSrc)}" alt="" style="--dir-inline-ar:${Number(previewAspect).toFixed(4)};" />`;
+                    rootPortalMediaHtml = `<img class="dirInlinePreview ${inlineThumbInitClass(previewSrc)} dirTagSingleThumb${thumbCropClassFor(rec)}" data-dir-preview-id="${escapeHtml(previewId)}" src="${escapeHtml(previewSrc)}" alt="" style="--dir-inline-ar:${Number(previewAspect).toFixed(4)};${fileThumbCropLayoutStyle(rec)}" />`;
                   }
                 }
               } else if (
@@ -776,7 +776,7 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
                     });
                     const previewAspect = getPreviewAspectForRecord(rec);
                     if (previewSrc) {
-                      rootPortalMediaHtml = `<img class="dirInlinePreview ${inlineThumbInitClass(previewSrc)} dirTagSingleThumb" data-rotate-key="${escapeHtml(singleKey)}" data-dir-preview-id="${escapeHtml(previewId)}" src="${escapeHtml(previewSrc)}" alt="" style="--dir-inline-ar:${Number(previewAspect).toFixed(4)};" />`;
+                      rootPortalMediaHtml = `<img class="dirInlinePreview ${inlineThumbInitClass(previewSrc)} dirTagSingleThumb${thumbCropClassFor(rec)}" data-rotate-key="${escapeHtml(singleKey)}" data-dir-preview-id="${escapeHtml(previewId)}" src="${escapeHtml(previewSrc)}" alt="" style="--dir-inline-ar:${Number(previewAspect).toFixed(4)};${fileThumbCropLayoutStyle(rec)}" />`;
                     }
                   }
                 } else {
@@ -942,7 +942,7 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
             });
             const previewAspect = getPreviewAspectForRecord(rec);
             if (previewSrc) {
-              const cropStyle = fileThumbCropLayoutStyle(rec, "");
+              const cropStyle = fileThumbCropLayoutStyle(rec);
               const cropClass = cropStyle
                 ? " thumbCropApplied thumbCropAbsolute"
                 : "";
