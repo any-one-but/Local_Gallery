@@ -21,6 +21,7 @@ const path = require("path");
 const { Readable } = require("stream");
 
 const { devMode } = require("./dev");
+const storedZip = require("./stored-zip");
 
 const APP_SCHEME = "lgapp";
 const APP_ORIGIN = `${APP_SCHEME}://local`;
@@ -183,11 +184,25 @@ async function serveMedia(request) {
   try {
     st = await fsp.stat(p);
   } catch {
-    return new Response(null, { status: 404, headers: mediaHeaders() });
+    st = null;
+  }
+  // A file of a Model in Storage is served from its archive, where its bytes
+  // sit uncompressed (stored-zip.js).
+  let source = { file: p, offset: 0 };
+  if (!st) {
+    let range = null;
+    try {
+      range = storedZip.storedFileRange(p);
+    } catch {}
+    if (!range) return new Response(null, { status: 404, headers: mediaHeaders() });
+    st = { size: range.size, isFile: () => true };
+    source = { file: range.zipAbs, offset: range.start };
   }
   if (!st.isFile()) return new Response(null, { status: 404, headers: mediaHeaders() });
   const size = st.size;
   const type = mimeFor(p);
+  const read = (start, end) =>
+    fs.createReadStream(source.file, { start: source.offset + start, end: source.offset + end });
   const range = request.headers.get("range");
   const m = range && /^bytes=(\d*)-(\d*)$/.exec(range.trim());
   if (m && (m[1] !== "" || m[2] !== "")) {
@@ -210,7 +225,7 @@ async function serveMedia(request) {
         headers: mediaHeaders({ "Content-Range": `bytes */${size}` }),
       });
     }
-    const stream = fs.createReadStream(p, { start, end });
+    const stream = read(start, end);
     return new Response(Readable.toWeb(stream), {
       status: 206,
       headers: mediaHeaders({
@@ -220,7 +235,8 @@ async function serveMedia(request) {
       }),
     });
   }
-  return new Response(Readable.toWeb(fs.createReadStream(p)), {
+  if (size === 0) return new Response(null, { status: 200, headers: mediaHeaders({ "Content-Type": type, "Content-Length": "0" }) });
+  return new Response(Readable.toWeb(read(0, size - 1)), {
     status: 200,
     headers: mediaHeaders({ "Content-Type": type, "Content-Length": String(size) }),
   });

@@ -387,7 +387,7 @@ which list to build.
   unless the option already rebuilt it, tracked by
   `APP_MENU_REBUILD_GENERATION`), which is what keeps every ●/○ toggle live.
 
-**Utility containers** -- Trash, Hidden (only while hidden items are revealed too), Untagged, All tags, All Models,
+**Utility containers** -- Trash, Storage (once it holds a Model), Hidden (only while hidden items are revealed too), Untagged, All tags, All Models,
 All Sets, Certified fresh, Tag storage and each Model's media views -- are shown and hidden together by one switch: `showUtilityContainers`
 (on by default), the `Utility containers` toggle in Basics and the one bindable
 `toggleUtilityContainers` action (`u` by default). The six per-container
@@ -877,6 +877,66 @@ answers `single` for a folder directly in the root (the Trash excepted) even
 though it holds no files of its own. It used to answer `none`, so a Model
 that was unhidden went from a picture to a blank card, which read as its
 thumbnail having been lost. Blank is stored as an explicit sentinel.
+
+### Storage (Models kept as ZIPs)
+
+Storage is a real folder, `<library>/__LOCAL_GALLERY_STORAGE__`
+(`STORAGE_FOLDER_DIR_NAME`), like the Trash, and holds **Models only, never
+Sets**. Each stored Model is one **uncompressed (store-only) ZIP**,
+`<Model>.zip`, whose entries sit under `<Model>/`. It is a different thing from
+Hidden, which the code still calls "storage" (`STORAGE_TAG`, special
+`"storage"`): every name for this one says *storage folder* or *stored Model*
+(`library/storage-folder.js`, `electron/stored-zip.js`).
+
+- **Send to Storage** (a Model's select menu, above Move to trash) and **Remove
+  from Storage** (the only thing a stored Model's select menu has) are
+  `store_model` / `unstore_model`. Nothing is deleted until what replaces it
+  has been written and checked: storing writes `<Model>.zip.partial`, reads its
+  index back, renames the folder aside into the Storage folder, renames the
+  archive into place and only then removes the folder; taking out writes the
+  Model into a work folder in Storage, checks every file's CRC, renames it into
+  the root and only then removes the archive. Storing first checks the drive
+  has room for a second copy. A Model with ALT versions is refused (its ALT
+  folders are folders of their own beside it). Leftovers of an interrupted move
+  (`.lg-storing-*`, `.lg-unstoring-*`, `*.zip.partial`) are cleared before the
+  next one.
+- **Every file keeps its date to the millisecond** (an extra field of our own,
+  id `0x4c47`, holding `mtimeMs`), so a file comes back with the size and date
+  it went in with, and everything matched by size and date still matches.
+  ZIP64 is used where a size or offset needs it.
+- **A stored Model looks the way it did.** The library walk (`scan_tree`,
+  `library-scan.js`) does not walk the Storage folder; it lists each archive
+  from its central directory as the folder it holds
+  (`__LOCAL_GALLERY_STORAGE__/<Model>/<Set>/<file>`), so the Model is in the
+  tree with its Sets and records, and its score, Tags, thumbnail pick, crops,
+  video frames, counts and size are filed under that path exactly as the
+  Trash files them (`applyDirectoryMoveInMemory` → `updateMetaPathsForRename`).
+  Its pictures come out of the archive: lgmedia serves a stored path as a range
+  of the ZIP (`storedFileRange`), and a thumbnail is made from the file copied
+  out to a temporary folder, cached under the path the file had in the root
+  (`thumbCachePlace`), so the thumbnails made before it was stored are used and
+  are still there once it comes back. `inferFolderThumbnailDefaultMode` answers
+  `single` for a stored Model as for any Model.
+- **Nothing reloads.** Both moves change the tree in memory and redraw
+  (`refreshCurrentViewAfterCatalogMutation`), like Move to Trash; file records
+  under the moved Model are pointed at their new place
+  (`repointFileRecordsUnder`). Undo's steps are dropped (`undoBarrier`).
+- **The Storage node is not one of the root's children**
+  (`detachStorageFolderFromRoot`, right after the scan): it is in
+  `WS.dirByPath` with the root as its parent and reached only through its card
+  (`shouldShowRootStorageFolderEntry`, shown with the utility containers once
+  it holds a Model). So the root's counts, All Models, random jumps, search
+  from the root and everything else that walks the tree leave stored Models
+  out; `rebuildDirectoryDerivedIndex` walks it separately so each stored card
+  has its counts. Path-based look-ups that skip the Trash skip it too
+  (`isPathOutsideLibrary`: Tags, Jump to..., searches over every folder,
+  thumbnail hand-ups).
+- **Locked** (`storedItemIsLocked`): no opening (`hiddenFolderBlocksOpen`,
+  `jumpToDirectoryFile`; selecting a stored Model keeps the grid on Storage,
+  `previewStateForEntry`), no rename, Trash, score, Tag, Favorite, Hide
+  (`SELECTION_ACTIONS_LOCKED_IN_STORAGE`), settings or thumbnail edits
+  (`runFolderActionFromMenu`, `getSelectedEditableThumbnailSourceRecord`). Its
+  select menu is the quarantine kind `storage-folder` (`selectedStoredModelPaths`).
 
 ### Turning thumbnail media off
 
@@ -1967,8 +2027,8 @@ A folder's files show in **name order** (`compareIndexedNames`), or by size
 when the folder's container sort says so (`effectiveContainerSortModeForDir`);
 `getOrderedFileIdsForDir` is the one place that decides. Nothing in the app
 reorders files by hand, renames them to an order, or merges folders: the only
-tools that change files on disk are Rename, Move to Trash / Put Back, Hidden
-(Check out) and the Storage moves.
+tools that change files on disk are Rename, Move to Trash / Put Back, and
+Send to Storage / Remove from Storage.
 
 ### Inline edits (rename / tag) and the two rules that keep them unstuck
 

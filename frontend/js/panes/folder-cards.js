@@ -31,7 +31,8 @@ function getDirRecursiveSizeBytesForNode(dirNode, memo = null) {
 }
 
 function makeFolderPreviewCard(dirNode, sizeMemo = null, displayPosition = null) {
-  if (isTrashRootPortalNode(dirNode)) {
+  if (isSystemPortalNode(dirNode)) {
+    const isStoragePortal = isStorageFolderPortalNode(dirNode);
     const card = document.createElement("div");
     const p = String(dirNode?.path || "");
     const nm = dirUiLabel(dirNode);
@@ -49,7 +50,7 @@ function makeFolderPreviewCard(dirNode, sizeMemo = null, displayPosition = null)
     const fallback = document.createElement("div");
     fallback.className =
       "folderThumb folderThumbFallback systemPortalThumbFallback";
-    setAppIcon(fallback, "trash");
+    setAppIcon(fallback, isStoragePortal ? "storage" : "trash");
     card.appendChild(fallback);
 
     const meta = document.createElement("div");
@@ -67,13 +68,15 @@ function makeFolderPreviewCard(dirNode, sizeMemo = null, displayPosition = null)
     menuBtn.type = "button";
     configureThumbnailMenuButton(
       menuBtn,
-      "Trash menu",
+      isStoragePortal ? "Storage menu" : "Trash menu",
       null,
       false,
       "",
       null,
       FAVORITE_MENU_BUTTON_DISPLAY_ICON,
-      formatSystemPortalItemCountLabel(internalTrashTopLevelItemCount()),
+      formatSystemPortalItemCountLabel(
+        isStoragePortal ? storageFolderModelCount() : internalTrashTopLevelItemCount(),
+      ),
     );
     const openPreviewFolderMenu = (e) => {
       if (e) {

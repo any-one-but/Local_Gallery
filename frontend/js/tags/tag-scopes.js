@@ -29,7 +29,7 @@ function getVisibleChildDirsForTagEvaluation(dirNode) {
   )
     .filter((child) => child && child.type === "dir")
     .filter((child) => !isInternalTrashDirNode(child));
-  if (isPathInsideInternalTrash(dirNode.path || "")) return base;
+  if (isPathOutsideLibrary(dirNode.path || "")) return base;
   const showHidden =
     WS.view.hiddenMode ||
     showHiddenFolderEnabled() ||
@@ -430,7 +430,7 @@ function tagModelCommonPath(a, b) {
 // A member folder counts toward placement only while it is really there.
 function tagModelFolderExists(path) {
   const p = normalizeDirPathValue(path);
-  if (!p || isPathInsideInternalTrash(p)) return false;
+  if (!p || isPathOutsideLibrary(p)) return false;
   const node = WS.dirByPath ? WS.dirByPath.get(p) : null;
   if (node) return !node.isMissingPlaceholder && !dirNodeIsHiddenAlt(node);
   // A hidden folder the last scan found on disk (and left unloaded).

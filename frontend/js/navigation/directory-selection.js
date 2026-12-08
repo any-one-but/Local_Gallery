@@ -96,6 +96,10 @@ function rebuildDirectoriesEntries(opts = null) {
     ? buildRootTrashDirEntry()
     : null;
   if (rootTrashEntry) nextEntries.push(rootTrashEntry);
+  const rootStorageEntry = shouldShowRootStorageFolderEntry(dirNode)
+    ? buildRootStorageFolderEntry()
+    : null;
+  if (rootStorageEntry) nextEntries.push(rootStorageEntry);
 
   const tagEntries = getTagFolderEntries();
   if (tagEntries.length) {

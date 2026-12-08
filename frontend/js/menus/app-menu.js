@@ -359,6 +359,12 @@ function openAppMenu(anchor, mode = "app") {
 
 function openSelectMenu(anchor) {
   const summary = appMenuSelectionSummary();
+  // The Storage card has no actions of its own.
+  if (summary?.target?.kind === "dir" && isStorageFolderPortalNode(summary.target.node)) {
+    if (appActionMenuEl?.classList?.contains("open") && appMenuModeIsSelect())
+      closeAppMenu();
+    return false;
+  }
   if (
     summary?.target?.kind === "dir" &&
     isTrashRootPortalNode(summary.target.node) &&

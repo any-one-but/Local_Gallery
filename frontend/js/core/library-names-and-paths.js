@@ -20,6 +20,12 @@ const INTERNAL_TRASH_DIR_NAME = "__LOCAL_GALLERY_TRASH__";
 // The music player's folder (see "Music player"). Unlike the Trash it is never
 // part of the library tree: every scan skips it at the top level.
 const INTERNAL_MUSIC_DIR_NAME = "__LOCAL_GALLERY_MUSIC__";
+// Storage: Models kept as uncompressed ZIPs in this folder (see "Storage" in
+// CLAUDE.md, library/storage-folder.js, electron/stored-zip.js). The library
+// walk lists each archive as the folder it holds, so a stored Model is in the
+// tree at `__LOCAL_GALLERY_STORAGE__/<Model>`, locked.
+const STORAGE_FOLDER_DIR_NAME = "__LOCAL_GALLERY_STORAGE__";
+const STORAGE_FOLDER_UI_LABEL = "Storage";
 const TRASH_UI_LABEL = "Trash";
 const STORAGE_UI_LABEL = "Hidden";
 // Legacy thumbnail style switch. "aspect" mode remains in code for future reactivation,
@@ -53,6 +59,34 @@ function isPathInsideInternalTrash(path) {
   );
 }
 
+function isStorageFolderDirName(name) {
+  return String(name || "") === STORAGE_FOLDER_DIR_NAME;
+}
+
+// The Storage folder itself or anything in it.
+function isPathInsideStorageFolder(path) {
+  const normalized = String(path || "");
+  return (
+    normalized === STORAGE_FOLDER_DIR_NAME ||
+    normalized.startsWith(STORAGE_FOLDER_DIR_NAME + "/")
+  );
+}
+
+// A stored Model or anything in it: locked (storedItemIsLocked).
+function isPathInsideStoredModel(path) {
+  return String(path || "").startsWith(STORAGE_FOLDER_DIR_NAME + "/");
+}
+
+function isStorageFolderDirNode(node) {
+  return !!node && String(node.path || "") === STORAGE_FOLDER_DIR_NAME;
+}
+
+// The Trash and Storage: places in the library folder that are not part of
+// the library (no Tags, searches, random jumps or Jump to... reach them).
+function isPathOutsideLibrary(path) {
+  return isPathInsideInternalTrash(path) || isPathInsideStorageFolder(path);
+}
+
 function isInternalTrashDirNode(node) {
   return !!node && isInternalTrashPath(node.path || node.name || "");
 }
@@ -72,11 +106,13 @@ function isFolderPathMovableToTrash(path) {
     normalized &&
     !isInternalTrashDirName(normalized) &&
     !isPathInsideInternalTrash(normalized) &&
+    !isPathInsideStorageFolder(normalized) &&
     !hiddenFolderIsRestricted(normalized)
   );
 }
 
 function displayFolderSegmentName(name) {
+  if (isStorageFolderDirName(name)) return STORAGE_FOLDER_UI_LABEL;
   return isInternalTrashDirName(name) ? TRASH_UI_LABEL : displayName(name);
 }
 function isImageName(name) {

@@ -107,7 +107,7 @@ function renderFolderContents(
 
 function shouldExpandPreviewFolderEntry(entry) {
   if (!entry || entry.kind !== "dir") return false;
-  if (entry.specialRootTrash) return false;
+  if (entry.specialRootTrash || entry.specialRootStorage) return false;
   const node = entry.node || null;
   if (!node) return false;
   if (isStorageStubDirNode(node)) return false;

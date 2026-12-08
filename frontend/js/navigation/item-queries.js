@@ -204,6 +204,9 @@ function previewStateForEntry(entry) {
     return { kind: null, dirNode: null, fileId: null };
   }
   if (entry.kind === "dir") {
+    // A stored Model is never looked inside: the grid stays on Storage.
+    if (entry.node && storedItemIsLocked(entry.node.path || ""))
+      return { kind: "dir", dirNode: entry.node.parent || null, fileId: null };
     return { kind: "dir", dirNode: entry.node || null, fileId: null };
   }
   if (entry.kind === "file") {

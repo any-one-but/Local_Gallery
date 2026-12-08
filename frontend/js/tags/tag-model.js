@@ -84,7 +84,8 @@ function getTagModel() {
       // A trashed folder keeps its Tags (so putting it back restores them),
       // but the Tag no longer shows it -- so it must not be taken out of the
       // Trash either, or it is in neither place.
-      if (isPathInsideInternalTrash(path)) continue;
+      // A stored Model is the same: out of its Tags until it comes back.
+      if (isPathOutsideLibrary(path)) continue;
       if (!filter.length) {
         exclusiveFolders.add(path);
         continue;
@@ -153,6 +154,7 @@ function libraryShapeViewNodeIsUsable(node) {
     !!node &&
     node.type === "dir" &&
     !isInternalTrashDirNode(node) &&
+    !isPathInsideStorageFolder(node.path || "") &&
     !isStorageStubDirNode(node) &&
     !node.isMissingPlaceholder &&
     !dirNodeIsHiddenAlt(node) &&
@@ -547,7 +549,7 @@ function tagContentModelInfo(name) {
     if (seen.has(current)) continue;
     seen.add(current);
     for (const path of model.membersByTag.get(current) || []) {
-      if (isPathInsideInternalTrash(path) || !tagModelFolderExists(path)) continue;
+      if (isPathOutsideLibrary(path) || !tagModelFolderExists(path)) continue;
       const parts = String(path).split("/");
       if (parts.length === 1) holdsModels = true;
       else if (parts.length === 2) models.add(parts[0]);

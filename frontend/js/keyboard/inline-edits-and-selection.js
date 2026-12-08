@@ -700,8 +700,25 @@ function startRenameSelection() {
   return startFolderRenameSelection();
 }
 
+// The selection keys that change an item: refused for anything in Storage.
+const SELECTION_ACTIONS_LOCKED_IN_STORAGE = new Set([
+  "scoreUpSelection",
+  "scoreDownSelection",
+  "tagSelection",
+  "favoriteSelection",
+  "hiddenSelection",
+  "renameSelection",
+]);
+
 function handleSelectionKeybindAction(action) {
   if (!action || !WS.root) return false;
+  if (SELECTION_ACTIONS_LOCKED_IN_STORAGE.has(action)) {
+    const refusal = storedSelectionRefusal(getFolderTargetPathsForSelectionActions().paths);
+    if (refusal) {
+      showStatusMessage(refusal);
+      return true;
+    }
+  }
   if (typeof undoLabelNext === "function") {
     const undoLabels = {
       scoreUpSelection: "Score up",

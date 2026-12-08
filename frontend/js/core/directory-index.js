@@ -80,6 +80,11 @@ function rebuildDirectoryDerivedIndex(rootNode = null) {
   };
 
   walk(root);
+  // Storage is not one of the root's children (library/storage-folder.js), so
+  // the root's totals leave it out; its Models are counted for their cards.
+  const storageNode = WS.dirByPath && WS.dirByPath.get(STORAGE_FOLDER_DIR_NAME);
+  if (storageNode && storageNode.parent === root && !root.childrenDirs.includes(storageNode))
+    walk(storageNode);
   DIR_DERIVED_INDEX_READY = true;
   return true;
 }

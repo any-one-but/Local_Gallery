@@ -415,9 +415,11 @@ function inferFolderThumbnailDefaultMode(path) {
   // A Model holds only Sets, and on Default it shows the first picture inside
   // them -- the picture its Storage card shows, so taking a Model out of
   // Storage does not leave it blank. Blank is still one pick away.
-  return node.parent === WS.root && !isPathInsideInternalTrash(p)
-    ? "single"
-    : "none";
+  // A stored Model is still a Model (library/storage-folder.js).
+  const isModel =
+    (node.parent === WS.root && !isPathInsideInternalTrash(p)) ||
+    (isPathInsideStoredModel(p) && !p.slice(STORAGE_FOLDER_DIR_NAME.length + 1).includes("/"));
+  return isModel ? "single" : "none";
 }
 
 // The display reader: the Default mode while Experimental -> Default

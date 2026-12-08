@@ -4,7 +4,7 @@
 function getTagFolderEntriesForDir(dirNode, opts = null) {
   if (!WS.root || !dirNode) return [];
   if (dirNode._skipTagFilters) return [];
-  if (isPathInsideInternalTrash(dirNode.path || "")) return [];
+  if (isPathOutsideLibrary(dirNode.path || "")) return [];
 
   const options = opts && typeof opts === "object" ? opts : null;
   const includePlaceholder = !(options && options.includePlaceholder === false);

@@ -302,7 +302,7 @@ function thumbnailMenuTargetsForDirNode(dirNode) {
   if (!dirNode || dirNode === WS.root || dirNode.isMissingPlaceholder) return [];
   if (isStorageStubDirNode(dirNode)) return [];
   const p = String(dirNode.path || "");
-  if (!p || hiddenFolderIsRestricted(p) || isPathInsideInternalTrash(p)) return [];
+  if (!p || hiddenFolderIsRestricted(p) || isPathOutsideLibrary(p)) return [];
   return thumbnailMenuTargetsFromFolder(dirNode, { includeStartFolder: false });
 }
 
@@ -994,5 +994,7 @@ function getSelectedThumbnailSourceRecord() {
 
 function getSelectedEditableThumbnailSourceRecord() {
   const rec = getSelectedThumbnailSourceRecord();
+  // A stored Model's thumbnail stays as it went in (library/storage-folder.js).
+  if (rec && storedFileRecordIsLocked(rec)) return null;
   return rec && (rec.type === "image" || rec.type === "video") ? rec : null;
 }

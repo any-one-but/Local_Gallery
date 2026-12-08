@@ -527,7 +527,7 @@ function renderDirectoriesPane(keepScroll = false, opts = null) {
         );
         row.dataset.dirPath = entry.node?.path || "";
         const p = entry.node?.path || "";
-        const isTrashRootPortal = isTrashRootPortalNode(entry.node);
+        const isTrashRootPortal = isSystemPortalNode(entry.node);
         const isStorageGhost = isStorageStubDirNode(entry.node);
         const fixedIconFolderThumb = isStorageGhost || isTrashRootPortal;
         const lightweightFolderThumb =

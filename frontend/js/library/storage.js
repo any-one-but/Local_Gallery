@@ -79,6 +79,8 @@ function forgetHiddenFolderCheckOut(path) {
 // Whether a folder may be opened: not hidden, or hidden and checked out.
 function hiddenFolderBlocksOpen(node) {
   if (!node || node === WS.root) return false;
+  // A Model in Storage is never opened (library/storage-folder.js).
+  if (storedItemIsLocked(node.path || "")) return true;
   if (isStorageStubDirNode(node)) return true;
   if (!isDirHidden(node)) return false;
   return !hiddenFolderIsCheckedOut(node.path || "");
@@ -89,6 +91,10 @@ function hiddenFolderBlocksOpen(node) {
 function refuseOrCheckOutHiddenFolder(node) {
   const path = normalizeDirPathValue(node && node.path);
   if (!path) return;
+  if (storedItemIsLocked(path)) {
+    refuseOpeningStoredModel(node);
+    return;
+  }
   const now = performance.now();
   if (HIDDEN_OPEN_OFFER.path === path && now < HIDDEN_OPEN_OFFER.until) {
     HIDDEN_OPEN_OFFER = { path: "", until: 0 };

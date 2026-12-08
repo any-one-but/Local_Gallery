@@ -131,7 +131,10 @@ function randomFileJumpSets() {
   const openRec = randomFileJumpOpenFileRecord();
   const openDir = openRec ? WS.dirByPath.get(String(openRec.dirPath || "")) || null : null;
   const model = rootLevelFolderForNode(openDir || randomJumpLocationNode());
-  return model && !isInternalTrashDirNode(model) && !isStorageStubDirNode(model)
+  return model &&
+    !isInternalTrashDirNode(model) &&
+    !isStorageFolderDirNode(model) &&
+    !isStorageStubDirNode(model)
     ? { sets: getChildDirsForNode(model) }
     : { sets: [], why: "you are not in a model" };
 }

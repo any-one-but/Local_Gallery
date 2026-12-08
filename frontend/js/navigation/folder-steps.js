@@ -98,6 +98,10 @@ function jumpToDirectoryFirstFile(dirNode) {
 // that one is not listed), the way Next folder does.
 function jumpToDirectoryFile(dirNode, fileId = null) {
   if (!dirNode) return false;
+  if (storedItemIsLocked(dirNode.path || "")) {
+    refuseOpeningStoredModel(WS.dirByPath.get(storedModelPathForPath(dirNode.path)) || dirNode);
+    return false;
+  }
   WS.nav.dirNode = dirNode;
   if (searchBrowsingResultFolder())
     enterSearchResultContext(dirNode.path || "");

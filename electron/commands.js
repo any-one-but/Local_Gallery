@@ -20,6 +20,7 @@ const libraryCleanup = require("./library-cleanup");
 const { scanTree, scanTreeText } = require("./library-scan");
 const media = require("./media");
 const session = require("./session");
+const storedZip = require("./stored-zip");
 const systemAuth = require("./system-auth");
 
 // --- helpers ---------------------------------------------------------------
@@ -240,15 +241,40 @@ function appMetrics() {
 
 // Where a thumbnail of this file at this size and frame lives in the cache,
 // made or not.
+// A file of a Model in Storage (stored-zip.js) is cached under the path it
+// had in the root, with the same size and date, so the thumbnails made before
+// it was stored are found again, and are still there once it comes back.
 async function thumbCachePlace({ path: src, maxEdge, outDir, frameTime }) {
-  const st = await fsp.stat(src).catch(() => null);
+  let st = await fsp.stat(src).catch(() => null);
+  let keyPath = src;
+  let stored = false;
+  if (!st) {
+    const hit = storedZip.resolveStoredPath(src);
+    if (hit) {
+      st = { size: hit.entry.size, mtimeMs: hit.entry.mtimeMs, isFile: () => true };
+      keyPath = hit.originalPath;
+      stored = true;
+    }
+  }
   if (!st || !st.isFile()) throw `not a file: ${src}`;
   const edge = Math.min(2048, Math.max(16, Number(maxEdge) || 512));
   const ft = Number.isFinite(frameTime) && frameTime >= 0 ? frameTime : 0.1;
   const dir = outDir ? String(outDir) : path.join(os.tmpdir(), "local-gallery-thumbs");
-  const hash = crypto.createHash("sha1").update(src).digest("hex").slice(0, 16);
+  const hash = crypto.createHash("sha1").update(keyPath).digest("hex").slice(0, 16);
   const base = `e${hash}-${st.size}-${Math.floor(st.mtimeMs)}-${edge}-${Math.floor(ft * 1000)}`;
-  return { src, edge, ft, dir, jpg: path.join(dir, `${base}.jpg`), png: path.join(dir, `${base}.png`) };
+  return { src, stored, edge, ft, dir, jpg: path.join(dir, `${base}.jpg`), png: path.join(dir, `${base}.png`) };
+}
+
+// A stored file copied out of its archive for the length of `fn(tempPath)`.
+async function withStoredFileCopy(src, fn) {
+  const tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "lg-stored-"));
+  const tmp = path.join(tmpDir, path.basename(src));
+  try {
+    await storedZip.extractStoredFile(src, tmp);
+    return await fn(tmp);
+  } finally {
+    await fsp.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
+  }
 }
 
 async function existingThumb(place) {
@@ -281,32 +307,38 @@ async function lookupThumbnails({ items, outDir }) {
 
 async function generateThumbnailInner(args) {
   const place = await thumbCachePlace(args);
-  const { src, edge, ft, dir, jpg, png } = place;
+  const { edge, ft, dir, jpg, png } = place;
   const found = await existingThumb(place);
   if (found) return { path: found, cached: true };
   await fsp.mkdir(dir, { recursive: true });
-  const made = await withThumbSlot(async () => {
-    const ext = path.extname(src).slice(1).toLowerCase();
-    if (IMAGE_EXTS.has(ext)) {
-      // sips is macOS's own image tool (ImageIO), so it reads everything the
-      // system does, AVIF and HEIC included. It is only asked to shrink: an
-      // image already inside the edge is re-encoded at its own size.
-      const dims = await runAllowingFailure("sips", ["-g", "pixelWidth", "-g", "pixelHeight", src]);
-      const w = Number((/pixelWidth:\s*(\d+)/.exec(dims.stdout) || [])[1]) || 0;
-      const h = Number((/pixelHeight:\s*(\d+)/.exec(dims.stdout) || [])[1]) || 0;
-      const resize = !(w > 0 && h > 0 && Math.max(w, h) <= edge) ? ["-Z", String(edge)] : [];
-      await runAllowingFailure("sips", [
-        ...resize, "-s", "format", "jpeg", "-s", "formatOptions", "90", src, "--out", jpg,
-      ]);
-      if (await nonEmpty(jpg)) return jpg;
-    } else {
-      const ff = findFfmpeg();
-      if (ff && (await ffmpegThumb(ff, src, jpg, ft, edge))) return jpg;
-    }
-    await quicklookThumb(src, png, edge);
-    return png;
-  });
+  const made = await withThumbSlot(() =>
+    place.stored
+      ? withStoredFileCopy(place.src, (copy) => makeThumbnail(copy, edge, ft, jpg, png))
+      : makeThumbnail(place.src, edge, ft, jpg, png),
+  );
   return { path: made, cached: false };
+}
+
+async function makeThumbnail(src, edge, ft, jpg, png) {
+  const ext = path.extname(src).slice(1).toLowerCase();
+  if (IMAGE_EXTS.has(ext)) {
+    // sips is macOS's own image tool (ImageIO), so it reads everything the
+    // system does, AVIF and HEIC included. It is only asked to shrink: an
+    // image already inside the edge is re-encoded at its own size.
+    const dims = await runAllowingFailure("sips", ["-g", "pixelWidth", "-g", "pixelHeight", src]);
+    const w = Number((/pixelWidth:\s*(\d+)/.exec(dims.stdout) || [])[1]) || 0;
+    const h = Number((/pixelHeight:\s*(\d+)/.exec(dims.stdout) || [])[1]) || 0;
+    const resize = !(w > 0 && h > 0 && Math.max(w, h) <= edge) ? ["-Z", String(edge)] : [];
+    await runAllowingFailure("sips", [
+      ...resize, "-s", "format", "jpeg", "-s", "formatOptions", "90", src, "--out", jpg,
+    ]);
+    if (await nonEmpty(jpg)) return jpg;
+  } else {
+    const ff = findFfmpeg();
+    if (ff && (await ffmpegThumb(ff, src, jpg, ft, edge))) return jpg;
+  }
+  await quicklookThumb(src, png, edge);
+  return png;
 }
 
 // --- the managed library ---------------------------------------------------
@@ -500,8 +532,11 @@ const COMMANDS = {
   probe_video_timing: async ({ path: p }) => {
     const ff = findFfmpeg();
     if (!ff) throw "ffmpeg unavailable";
-    if (!exists(p)) throw `not a file: ${p}`;
-    const { stderr } = await runAllowingFailure(ff, ["-hide_banner", "-i", p]);
+    const stored = !exists(p) && !!storedZip.resolveStoredPath(p);
+    if (!exists(p) && !stored) throw `not a file: ${p}`;
+    const { stderr } = stored
+      ? await withStoredFileCopy(p, (copy) => runAllowingFailure(ff, ["-hide_banner", "-i", copy]))
+      : await runAllowingFailure(ff, ["-hide_banner", "-i", p]);
     const timing = parseVideoTiming(stderr);
     if (timing.duration <= 0 && timing.frame_rate <= 0) throw "video timing unavailable";
     return timing;
@@ -554,9 +589,32 @@ const COMMANDS = {
     try {
       return await fsp.readFile(p);
     } catch (err) {
+      // A file of a Model in Storage, read out of its archive.
+      const range = (() => {
+        try {
+          return storedZip.storedFileRange(p);
+        } catch {
+          return null;
+        }
+      })();
+      if (range) {
+        const fh = await fsp.open(range.zipAbs, "r");
+        try {
+          const buf = Buffer.alloc(range.size);
+          await fh.read(buf, 0, range.size, range.start);
+          return buf;
+        } finally {
+          await fh.close();
+        }
+      }
       throw `read ${p}: ${err.message}`;
     }
   },
+
+  // Storage (stored-zip.js): a Model in the root becomes one uncompressed ZIP
+  // in the Storage folder, and back. The page passes absolute paths.
+  store_model: ({ root, folder }) => storedZip.storeModel({ rootAbs: root, folderAbs: folder }),
+  unstore_model: ({ root, name }) => storedZip.unstoreModel({ rootAbs: root, name }),
 
   // Atomic: temp file, then rename over the target.
   write_file_bytes: async ({ path: p, bytes }) => {

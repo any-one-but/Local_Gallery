@@ -834,6 +834,7 @@ function refreshCurrentViewAfterCatalogMutation(opts = null) {
   // Empty system portals disappear from the root, so leave either one before
   // rendering instead of letting selection recovery enter a neighboring folder.
   navigateOutOfTrashIfHidden();
+  navigateOutOfStorageFolderIfHidden();
   navigateOutOfStorageIfHidden();
   canonicalizeActiveDirectoryReferences();
   rebuildDirectoriesEntries();

@@ -323,6 +323,7 @@ function iconKeyForRecordType(type) {
 function iconKeyForDirNode(node) {
   if (isStorageStubDirNode(node)) return "folder";
   if (isTrashRootPortalNode(node)) return "trash";
+  if (isStorageFolderPortalNode(node)) return "storage";
   if (node && node._skipTagFilters) {
     const mode = String(node._tagPreviewMode || "");
     if (mode === "favorites") return "favorite";

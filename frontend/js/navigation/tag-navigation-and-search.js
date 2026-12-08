@@ -623,7 +623,7 @@ function getAllFavoriteDirs() {
     const p = String(path || "");
     if (!p) continue;
     if (!node || node.type !== "dir") continue;
-    if (isPathInsideInternalTrash(p)) continue;
+    if (isPathOutsideLibrary(p)) continue;
     if (
       metaHasFavorite(p) &&
       !metaHasHidden(p) &&
@@ -641,7 +641,7 @@ function getAllHiddenDirs() {
     const p = String(path || "");
     if (!p) continue;
     if (!node || node.type !== "dir") continue;
-    if (isPathInsideInternalTrash(p)) continue;
+    if (isPathOutsideLibrary(p)) continue;
     if (metaHasHidden(p) && dirCanAppearUnderCurrentContentFilters(node))
       out.push(node);
   }

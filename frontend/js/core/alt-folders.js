@@ -175,6 +175,7 @@ function foldAltFoldersInNode(node) {
     if (parseAltFolderName(canonical.name)) continue;
     if (isInternalTrashDirNode(child) || isInternalTrashDirNode(canonical))
       continue;
+    if (isStorageFolderDirNode(child) || isStorageFolderDirNode(canonical)) continue;
     attachAltVariant(canonical, parsed.label, child);
     detachAltFolderNode(node, child);
   }

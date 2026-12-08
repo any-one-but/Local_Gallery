@@ -105,6 +105,10 @@ function getPreviewFolderAndFileEntriesCore(dirNode, opts = null) {
     const rootTrashEntry = buildRootTrashDirEntry();
     if (rootTrashEntry) folderEntries.push(rootTrashEntry);
   }
+  if (shouldShowRootStorageFolderEntry(dirNode)) {
+    const rootStorageEntry = buildRootStorageFolderEntry();
+    if (rootStorageEntry) folderEntries.push(rootStorageEntry);
+  }
   const tagEntries = getTagFolderEntriesForDir(dirNode, {
     includePlaceholder: false,
   });

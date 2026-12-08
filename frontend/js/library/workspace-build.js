@@ -225,6 +225,7 @@ async function buildWorkspaceFromDirectoryHandle(rootHandle, opts = null) {
         DIR_HANDLE_CACHE.set(INTERNAL_TRASH_DIR_NAME, trashHandle);
       } catch {}
     }
+    detachStorageFolderFromRoot();
     updateScanProgress("", true);
     openTimer.step("scan");
 

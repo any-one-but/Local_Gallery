@@ -54,7 +54,7 @@ function appMenuJumpTargetIsExcluded(target) {
   if (!node) return true;
   if (isTrashRootPortalNode(node) || isInternalTrashDirNode(node)) return true;
   if (dirNodeIsHiddenAlt(node) || node.isMissingPlaceholder) return true;
-  return isPathInsideInternalTrash(String(node.path || ""));
+  return isPathOutsideLibrary(String(node.path || ""));
 }
 
 // The sub-folders and portals of a target, as the preview grid would list them
@@ -125,7 +125,7 @@ function appMenuJumpMaxFolderDepth() {
   try {
     WS.dirByPath.forEach((node, path) => {
       const p = String(path || "");
-      if (!p || isPathInsideInternalTrash(p)) return;
+      if (!p || isPathOutsideLibrary(p)) return;
       const d = p.split("/").length;
       if (d > depth) depth = d;
     });

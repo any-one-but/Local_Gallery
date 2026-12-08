@@ -99,7 +99,9 @@ function buildFolderMenuState(dirNode) {
   const isRootNode = !!dirNode && dirNode === WS.root;
   const isTrashRootPortal = isTrashRootPortalNode(dirNode);
   const isTrashItem = !isTrashRootPortal && isPathInsideInternalTrash(p);
-  const isStorageGhost = isStorageStubDirNode(dirNode) || (!!p && hiddenFolderIsRestricted(p));
+  const isStoredModelItem = !!p && storedItemIsLocked(p);
+  const isStorageGhost =
+    isStorageStubDirNode(dirNode) || (!!p && hiddenFolderIsRestricted(p)) || isStoredModelItem;
   const isTrashPutBackOnly = isTrashItem && !!trashTopLevelItemPathForPath(p);
   const isFavorite = !isStorageGhost && metaHasFavorite(p);
   const isHidden = !isStorageGhost && metaHasHidden(p);
@@ -131,6 +133,9 @@ function buildFolderMenuState(dirNode) {
     isTrashItem,
     isTrashPutBackOnly,
     isStorageGhost,
+    isStoredModelItem,
+    isStorageFolderPortal: isStorageFolderPortalNode(dirNode),
+    canSendToStorageFolder: !!p && !isRootNode && canSendModelPathToStorage(p),
     isStorageRestricted: isStorageGhost && !isRootNode,
     isFavorite,
     isHidden,
@@ -212,6 +217,11 @@ function buildFolderActionMenuDom(
     }
     return makeBtn("Filters", "appearance-preset-set");
   };
+  if (state.isStoredModelItem || state.isStorageFolderPortal) {
+    if (state.isStoredModelItem)
+      menuEl.appendChild(makeBtn("Remove from Storage", "remove-from-storage-folder"));
+    return;
+  }
   if (state.isTrashRootPortal) {
     menuEl.appendChild(
       makeBtn(
@@ -271,6 +281,8 @@ function buildFolderActionMenuDom(
   }
 
   const restricted = state.isStorageRestricted || state.isTrashItem;
+  if (state.canSendToStorageFolder)
+    menuEl.appendChild(makeBtn("Send to Storage", "send-to-storage-folder"));
   const addToTagRow = createSelectMenuAddToTagRow(
     makeBtn("Tag", "tag", restricted),
     { kind: "dir", node: state.dirNode },
@@ -299,6 +311,23 @@ async function runFolderActionFromMenu(action, dirNode, options = {}) {
   const isRootNode = !!node && node === WS.root;
   const isStorageRestricted = isStorageStubDirNode(node) || (!!p && hiddenFolderIsRestricted(p));
   if (!node || (!p && !isRootNode) || !action) return false;
+  // Storage (library/storage-folder.js): a stored Model takes no action but
+  // coming out; the Storage card itself takes none.
+  if (storedItemIsLocked(p) || isStorageFolderPortalNode(node)) {
+    if (action === "remove-from-storage-folder") await removeStoredModelPaths([p]);
+    return true;
+  }
+  if (action === "send-to-storage-folder") {
+    if (!canSendModelPathToStorage(p)) {
+      showStatusMessage(storageRefusalForModelPath(p) || "Only Models can go to Storage.");
+      return true;
+    }
+    const name = node.name || "this Model";
+    if (!(await showAppMenuConfirm(`Send '${name}' to Storage?`, { danger: false })))
+      return true;
+    await sendModelPathsToStorage([p]);
+    return true;
+  }
   if (String(action).startsWith("container-sort:")) {
     const rawMode = String(action).slice("container-sort:".length);
     applyContainerSortSelection(

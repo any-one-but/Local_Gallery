@@ -96,6 +96,10 @@ async function moveFolderPathsToTrash(paths) {
     return false;
   }
   const requested = collapseNestedFolderPaths(paths);
+  if (requested.some((path) => storedItemIsLocked(path))) {
+    showStatusMessage("That's in Storage. Remove it from Storage first.");
+    return false;
+  }
   if (requested.some((path) => hiddenFolderIsRestricted(path))) {
     showStatusMessage(
       "Unhide hidden items before moving them to Trash.",

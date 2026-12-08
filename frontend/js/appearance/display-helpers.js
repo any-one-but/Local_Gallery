@@ -29,7 +29,8 @@ function showSpecialContainerSpacerRowEnabled() {
 // placeholder, files).
 function folderEntryFloatTier(entry) {
   if (!entry || entry.placeholder) return -1;
-  if (entry.kind === "dir") return isTrashRootPortalEntry(entry) ? 0 : 2;
+  if (entry.kind === "dir")
+    return isTrashRootPortalEntry(entry) || isStorageFolderPortalEntry(entry) ? 0 : 2;
   if (entry.kind !== "tag") return -1;
   if (entry.special === "favorites") return 1;
   if (entry.special) return 0;

@@ -11,12 +11,18 @@
 // `skip` (Hidden folders, relative paths) are not read; the ones that exist
 // are listed in `skipped`. `.local-gallery` is never read, at any depth, and
 // the names in `skipRootNames` are left out at the top level only.
+//
+// The Storage folder (stored-zip.js) is not walked: each Model archive in it is
+// listed from the archive's own index, as the folder it holds
+// (`__LOCAL_GALLERY_STORAGE__/<Model>/...`), so a stored Model reads like any
+// other.
 
 "use strict";
 
 const fsp = require("fs/promises");
 const os = require("os");
 const path = require("path");
+const storedZip = require("./stored-zip");
 
 const SCAN_CONCURRENCY = 24;
 
@@ -157,6 +163,7 @@ async function scanTreeInHelpers({ path: rootAbs, skip, skipRootNames } = {}) {
   const skipList = (Array.isArray(skip) ? skip : []).map((p) => String(p || "")).filter(Boolean);
   const skipSet = new Set(skipList);
   const skipRoot = new Set(Array.isArray(skipRootNames) ? skipRootNames.map(String) : []);
+  skipRoot.add(storedZip.STORAGE_DIR_NAME);
   let top;
   try {
     top = readFolderSync(fs, path, rootAbs, "", skipSet, skipRoot);
@@ -165,7 +172,13 @@ async function scanTreeInHelpers({ path: rootAbs, skip, skipRootNames } = {}) {
     err.scanRootFailed = true;
     throw err;
   }
+  const stored = storedZip.storageListing(rootAbs);
+  if (stored) top.entry.d.push(storedZip.STORAGE_DIR_NAME);
   const parts = [`"":${JSON.stringify(top.entry)}`];
+  if (stored) {
+    const text = JSON.stringify(stored).slice(1, -1);
+    if (text) parts.push(text);
+  }
   const skipped = top.skipped.slice();
   const pending = top.childRels.slice().reverse();
   const answer = () => `{"dirs":{${parts.join(",")}},"skipped":${JSON.stringify(skipped)}}`;
@@ -217,6 +230,7 @@ async function scanTreeInHelpers({ path: rootAbs, skip, skipRootNames } = {}) {
 async function scanTreeAsync({ path: rootAbs, skip, skipRootNames } = {}) {
   const skipSet = new Set((Array.isArray(skip) ? skip : []).map((p) => String(p || "")).filter(Boolean));
   const skipRoot = new Set(Array.isArray(skipRootNames) ? skipRootNames.map(String) : []);
+  skipRoot.add(storedZip.STORAGE_DIR_NAME);
   const dirs = Object.create(null);
   const skipped = [];
   const queue = [""];
@@ -264,6 +278,11 @@ async function scanTreeAsync({ path: rootAbs, skip, skipRootNames } = {}) {
   });
 
   if (failure) throw `read_dir ${rootAbs}: ${failure.message || failure}`;
+  const stored = storedZip.storageListing(rootAbs);
+  if (stored && dirs[""]) {
+    dirs[""].d.push(storedZip.STORAGE_DIR_NAME);
+    Object.assign(dirs, stored);
+  }
   return { dirs, skipped };
 }
 

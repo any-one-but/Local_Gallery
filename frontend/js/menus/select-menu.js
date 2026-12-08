@@ -112,6 +112,25 @@ function fileRecordIsStorageQuarantine(rec) {
   return pathIsStorageQuarantine(dirPath);
 }
 
+// The stored Models a selection is in, when all of it is in Storage; null
+// when any of it is not.
+function selectedStoredModelPaths(target) {
+  if (!target) return null;
+  const paths = [];
+  if (target.kind === "dir") paths.push(String(target.node?.path || ""));
+  else if (target.kind === "file") paths.push(String(target.rec?.dirPath || ""));
+  else if (target.kind === "bulk") {
+    (target.paths || []).forEach((p) => paths.push(String(p || "")));
+    (target.fileIds || []).forEach((id) => {
+      const rec = WS.fileById.get(String(id || ""));
+      paths.push(String(rec?.dirPath || ""));
+    });
+    if (Array.isArray(target.entries) && target.entries.length) return null;
+  } else return null;
+  if (!paths.length || !paths.every((p) => storedItemIsLocked(p))) return null;
+  return Array.from(new Set(paths.map((p) => storedModelPathForPath(p)).filter(Boolean)));
+}
+
 function makeSelectedItemQuarantineAction(label, kind, target) {
   return { label, kind, target };
 }
@@ -122,6 +141,14 @@ function makeSelectedItemQuarantineAction(label, kind, target) {
 // selections, single or bulk.
 function selectedItemQuarantineActions(target) {
   if (!target) return [];
+  // Storage (library/storage-folder.js): a stored Model, or anything in one,
+  // has Remove from Storage and nothing else.
+  const stored = selectedStoredModelPaths(target);
+  if (stored) {
+    return stored.length
+      ? [makeSelectedItemQuarantineAction("Remove from Storage", "storage-folder", target)]
+      : [];
+  }
   if (target.kind === "dir") {
     if (isTrashRootPortalNode(target.node)) return [];
     const p = String(target.node?.path || "");
@@ -210,6 +237,18 @@ function selectedItemQuarantineActions(target) {
 function buildSelectedItemQuarantineButton(quarantine) {
   return appMenuChoiceButton(quarantine.label, () => {
     const target = quarantine.target;
+    if (quarantine.kind === "storage-folder") {
+      const paths = selectedStoredModelPaths(target) || [];
+      try {
+        allowMenuClose();
+        closeActionMenus();
+      } catch {}
+      if (paths.length) {
+        removeStoredModelPaths(paths).catch(() => {});
+        if (target.kind === "bulk") finalizeBulkSelectionAction();
+      }
+      return;
+    }
     if (quarantine.kind === "trash") {
       if (target.kind === "file") {
         runFileActionFromMenu("put-back", String(target.rec?.id || ""));
@@ -490,7 +529,8 @@ function organizeSelectMenuItems(items, target) {
     const item = source[i];
     if (isExistingSelectMenuRemovalElement(item)) continue;
     // Send to storage sits right above the red removal row.
-    if (String(item.getAttribute?.("data-action") || "") === "send-to-storage") {
+    const itemAction = String(item.getAttribute?.("data-action") || "");
+    if (itemAction === "send-to-storage" || itemAction === "send-to-storage-folder") {
       sendToStorageButton = item;
       continue;
     }
@@ -702,6 +742,8 @@ const SELECT_MENU_ITEM_ICON_KEYS = Object.freeze({
   ALTs: "selectAlts",
   "Empty Trash": "selectTrash",
   "Remove from Trash": "selectTrashOff",
+  "Send to Storage": "storage",
+  "Remove from Storage": "storage",
   "Unhide": "hidden",
   "Check out": "folder",
 });
