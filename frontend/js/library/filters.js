@@ -221,8 +221,27 @@ function dirItemCountUncached(node) {
   return c;
 }
 
+// Asked of each folder once per Tag holding it (the root's Tags ask ~90,000
+// times after any Tag change), so the answer is kept per folder for the rest
+// of the current piece of work, under the same filter and view as its count.
 function dirCanAppearUnderCurrentContentFilters(dirNode) {
   if (!dirNode || dirNode.type !== "dir") return false;
+  const pass = dirItemCountPassCache();
+  const memoKey = `canAppear@@${effectiveFilterCacheKey()}@@${dirItemCountViewKey()}`;
+  let memo = pass.get(memoKey);
+  if (!memo) {
+    memo = new Map();
+    pass.set(memoKey, memo);
+  }
+  let out = memo.get(dirNode);
+  if (out === undefined) {
+    out = dirCanAppearUnderCurrentContentFiltersUncached(dirNode);
+    memo.set(dirNode, out);
+  }
+  return out;
+}
+
+function dirCanAppearUnderCurrentContentFiltersUncached(dirNode) {
   // A hidden folder is not loaded, so nothing about its media is known.
   if (isStorageStubDirNode(dirNode)) return true;
   if (dirNode.isMissingPlaceholder) return true;

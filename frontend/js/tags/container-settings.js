@@ -569,8 +569,27 @@ function metaHasFolderMediaFilter(path) {
   return metaGetFolderMediaFilter(path).length > 0;
 }
 
+// Asked for every file a Tag looks through (by the file's folder), so the
+// answer is kept per folder for the rest of the current piece of work.
 function nearestFolderMediaFilterForPath(path) {
   if (!WS.meta || !WS.meta.folderMediaFilterByPath) return [];
+  if (!WS.meta.folderMediaFilterByPath.size) return [];
+  const pass = dirItemCountPassCache();
+  let memo = pass.get("nearestFolderMediaFilter@@");
+  if (!memo) {
+    memo = new Map();
+    pass.set("nearestFolderMediaFilter@@", memo);
+  }
+  const key = String(path || "");
+  let out = memo.get(key);
+  if (!out) {
+    out = nearestFolderMediaFilterForPathUncached(path);
+    memo.set(key, out);
+  }
+  return out.slice();
+}
+
+function nearestFolderMediaFilterForPathUncached(path) {
   let current = normalizeDirPathValue(path);
   for (;;) {
     const filter = metaGetFolderMediaFilter(current);

@@ -43,7 +43,14 @@ function dirHasVisibleRecordForTagEntry(dirNode, entry) {
   if (!dirNode || !entry || entry.kind !== "tag") return false;
   if (isStorageStubDirNode(dirNode)) return true;
   const dirPath = String(dirNode.path || "");
-  const entryKey = tagEntryDerivedCacheKey(entry);
+  const claimed = dirPathHasExclusiveFileClaims(dirPath);
+  // With no Exclusive Tag holding files in or around the folder, which Tag
+  // asks changes nothing but its media filter, so every Tag holding the same
+  // folder shares one answer: after any Tag change the root's ~190 Tags each
+  // walked their folders again, the same folders over and over.
+  const entryKey = claimed
+    ? tagEntryDerivedCacheKey(entry)
+    : `any-tag@@${tagVisibleChildContextKey()}`;
   const folderMediaFilterKey = nearestFolderMediaFilterForPath(dirPath).join(",");
   const cacheKey = `${entryKey}@@${dirPath}@@${effectiveFilterCacheKey()}@@${String(
     effectiveTagMediaFilterForEntry(entry).join(","),
@@ -54,7 +61,7 @@ function dirHasVisibleRecordForTagEntry(dirNode, entry) {
   let visible = false;
   if (
     tagEntryVisibilityNeedsExactAspectScan(entry) ||
-    dirPathHasExclusiveFileClaims(dirPath)
+    claimed
   ) {
     const exactVisible = loadedDirHasVisibleRecordForTagEntry(dirNode, entry);
     if (exactVisible != null) {

@@ -297,20 +297,31 @@ function tagIsExclusive(name) {
    its remaining files stay put. A Tag that holds a Model and shows only videos
    therefore takes the videos out of the Model's sets. */
 function exclusiveFileTagsClaimingRecord(rec) {
-  const claims = getTagModel().fileClaimsByFolder;
+  const model = getTagModel();
+  const claims = model.fileClaimsByFolder;
   if (!rec || !claims.size) return null;
-  let path = normalizeDirPathValue(rec.dirPath || "");
-  let out = null;
-  while (path) {
-    const list = claims.get(path);
-    if (list) {
-      for (const claim of list) {
-        if (!recordPassesTagMediaFilter(rec, claim.filter)) continue;
-        if (!out) out = [];
-        out.push(claim.tag);
-      }
+  // The claims over a folder (its own and its parents') are the same for
+  // every file in it: worked out once per folder, then each file only checks
+  // its own type against them. Asked for every file a Tag looks through.
+  if (!model.fileClaimChainByDir) model.fileClaimChainByDir = new Map();
+  const dirKey = String(rec.dirPath || "");
+  let chain = model.fileClaimChainByDir.get(dirKey);
+  if (chain === undefined) {
+    chain = null;
+    for (let path = normalizeDirPathValue(dirKey); path; path = tagModelParentPath(path)) {
+      const list = claims.get(path);
+      if (!list) continue;
+      if (!chain) chain = [];
+      for (const claim of list) chain.push(claim);
     }
-    path = tagModelParentPath(path);
+    model.fileClaimChainByDir.set(dirKey, chain);
+  }
+  if (!chain) return null;
+  let out = null;
+  for (const claim of chain) {
+    if (!recordPassesTagMediaFilter(rec, claim.filter)) continue;
+    if (!out) out = [];
+    out.push(claim.tag);
   }
   return out;
 }

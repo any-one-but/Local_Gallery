@@ -3034,6 +3034,18 @@ Linux dev harness:
   the file's own folder before going through the library, and remembers what
   that search found. The shuffle weights (`buildRootBucketRecursiveMediaCounts`)
   last until the library's files or folders change.
+- **A Tag change rechecks each folder once, not once per Tag.** Any Tag
+  change (Exclusive on or off, say) clears the Tag caches, and the root's ~190
+  Tags then each check their folders again -- about 90,000 checks. A folder
+  with no Exclusive Tag holding files in or around it gives every Tag the same
+  answer, so `dirHasVisibleRecordForTagEntry` keys it by folder and media
+  filter alone (`any-tag@@`), not by the Tag asking.
+  `dirCanAppearUnderCurrentContentFilters` and `nearestFolderMediaFilterForPath`
+  keep their answers per folder for the current piece of work, and
+  `exclusiveFileTagsClaimingRecord` works out the claims over a folder once
+  (`fileClaimChainByDir` on the Tag model, which is rebuilt on any Tag
+  change). Switching a 1,000-folder Tag to Exclusive went from about 1.45 s to
+  1.0 s on the copy.
 - **Big plain folders draw in batches too.** A folder grid past 160 cards (the
   root, a big Model) goes through `renderTagPreviewFolderEntriesInHareChunks`
   like a Tag's: 40 cards, then 80 a frame. Tag-sized batches are for a Tag's
