@@ -2981,20 +2981,11 @@ Linux dev harness:
   Tags container 11 s → 0.4 s, choosing Sources in it 3.3 s → 0.1 s, switching
   playboy's Exclusive 20 s → 0.5 s. Every count, list and card text was
   checked against the old code view by view.
-- **The catalog** (Checkpoint 0420; `electron/library-scan.js`,
-  `library_catalog_read` / `library_catalog_scan`). Every whole-library reading
-  is saved in the app's own data folder (`<userData>/library-catalogs/`, one
-  file per library, never inside the library): a first line naming the library,
-  the scan options and a stamp (SHA-1 of the answer, written in a fixed order so
-  the same library always gives the same text), then the answer. At launch
-  (`openFixedAppMediaFolder` passes `fromCatalog`) the library is built from it
-  instead of from the disk; 2.5 s later (`scheduleCatalogCheck`) the main
-  process reads the disk again, compares stamps, and answers only "same" when
-  nothing changed. If something did (a folder added while the app was closed),
-  the library is rebuilt silently from the new reading, keeping where you are,
-  as a refresh does. Refreshes and every other rebuild read the disk and save a
-  new catalog. The debug report's "Last library open" says `fromCatalog`. On
-  the copy: reading 3.8 s → 0.9 s, the same tree, records and counts.
+- **The library is read from the disk at every launch.** A saved catalog of
+  the last reading, opened from at launch and checked against the disk in the
+  background, was tried (Checkpoints 0420–0423); on Jo's Mac the open did not
+  feel faster and the background check redrew the screen, so Jo had it taken
+  out.
 - **One drawing pass computes each folder's lists once.** Besides counts,
   `getOrderedFileIdsForDir` (a folder's own files, sorted and filtered),
   `getChildDirsForNode` and `buildRootBucketRecursiveMediaCounts` keep their
@@ -3022,14 +3013,13 @@ Linux dev harness:
   counts, navigation, navigationSnapshot, render); the debug report has it
   under "Last library open", and the debug log gets one `open` line.
 
-Where the time goes now: on the copy an open from the catalog takes about
-4.5 s, of which reading is about 0.8 s and drawing the root about 2.2 s. Most of
-the drawing is the root's Tag cards, which still walk every folder of their
-Tags (`sampleRecursivePreviewRecords`, `filterTagEntryDirsByVisibleRecords`);
-each card walks different folders, so sharing one walk between a card's
-requests does not help. Loading a folder's files only when it is opened (the
-plan's step 4) would shorten the reading, which is no longer the slow part, and
-every count, filter and Tag card reads the files, so it was left for now.
+Where the time goes now: on Jo's Mac reading the library takes about 1.5 s
+and drawing the root about 1 s. Most of the drawing is the root's Tag cards,
+which still walk every folder of their Tags (`sampleRecursivePreviewRecords`,
+`filterTagEntryDirsByVisibleRecords`); each card walks different folders, so
+sharing one walk between a card's requests does not help. Loading a folder's
+files only when it is opened (the plan's step 4) was left for now: every
+count, filter and Tag card reads the files.
 
 ### Staying open (memory)
 
