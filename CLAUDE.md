@@ -166,6 +166,8 @@ verbatim, and served by `lgapp://local/` like the page itself:
   `getAppMetaDirectoryHandle`).
 - `frontend/js/theme-boot.js` -- the tiny `<head>` script that paints the
   remembered look before anything else.
+- `frontend/js/no-mouse-scroll.js` -- stops the mouse wheel and trackpad from
+  scrolling anything (see "No scroll bars").
 - `frontend/js/<area>/*.js` -- the gallery script, by feature: `core/` (host
   detection, names and paths, ALT folders, options, `WS`, UI references,
   status, dialogs), `appearance/` (colour schemes, theme, filters, the filter
@@ -619,8 +621,14 @@ the only loud thing. What that put in place, and what new work should follow:
   `TITLE_PATH_SEPARATOR` (" › ") and `updateTitleLabel` splits on it to draw the
   crumbs (grey, then the current one in the title colour). The search field
   has a magnifier and a "/" key cap inside it.
-- **Scrollbars are the system's** (the old rules hid every one), and nothing
-  sets the pointing-hand cursor.
+- **No scroll bars, and no scrolling by mouse or trackpad** (Jo, 2026-12-07:
+  the grids are built to be moved through with the keys, not at whatever
+  speed a wheel goes). `styles/base-layout.css` hides every bar, and
+  `js/no-mouse-scroll.js` (loaded right after `theme-boot.js`) stops every
+  wheel except in a text field and over a very tall or wide picture
+  (`tallScrollMode` / `wideScrollMode`). Zooming a picture by wheel or pinch
+  still works, since its viewer reads the wheel first. Nothing sets the
+  pointing-hand cursor.
 - **Card names go under the picture** for folder and Tag cards
   (`styles/card-captions.css`; Experimental -> Folder names, `cardCaptions`,
   "below" by default, "on" puts the pills back exactly; a root with no
@@ -1476,8 +1484,8 @@ The app is being moved off the cursor. A `#keyboardOnlyModeStyles` block sets
 `pointer-events: none` on the preview/file grid cards (`[data-preview-item-key]`)
 and on `#appActionMenu`, so selecting cards, entering folders, hover states, and
 mouse drag-reorder are all keyboard-only, and the app menu is navigated only by
-its bindable key (its scroll container keeps pointer events so the wheel still
-scrolls). **Right-click opens nothing** anywhere — the two background
+its bindable key (the wheel scrolls nothing anywhere; see "No scroll bars"
+above). **Right-click opens nothing** anywhere — the two background
 `contextmenu` handlers just suppress the native menu; item/tag/bulk context
 menus were already inert (`SEPARATE_ITEM_MENU_ENABLED = false`). With the
 Settings pane gone there is **no fully cursor-interactive surface left** — only
