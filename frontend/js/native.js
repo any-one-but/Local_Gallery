@@ -271,7 +271,7 @@ window.__lg.ensureAppRoots = async function () {
     return { media, meta };
   } catch (err) {
     console.warn("[native] could not find the library folders", err);
-    return { media: "", meta: "" };
+    return { media: "", meta: "", error: String(err || "") };
   }
 };
 

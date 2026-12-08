@@ -81,7 +81,7 @@
         <div id="libraryOpenErrorDetail"></div>
         <div id="libraryOpenErrorPath"></div>
         <div id="libraryOpenErrorHelp">Check that the folder is there and that no other app is moving it, then try again.</div>
-        <div id="libraryOpenErrorKeys"><kbd>Return</kbd> Try again <kbd>F</kbd> Show in Finder</div>
+        <div id="libraryOpenErrorKeys"><kbd>Return</kbd> Try again <kbd>F</kbd> Show in Finder <kbd>C</kbd> Choose another folder<span id="libraryOpenErrorDefaultKey"> <kbd>D</kbd> Use the default folder</span></div>
       </div>
     </div>
     <div id="app">
@@ -598,6 +598,7 @@
     <script src="js/features/debug-mode.js"></script>
     <script src="js/features/undo.js"></script>
     <script src="js/features/library-open-error.js"></script>
+    <script src="js/features/library-folder.js"></script>
     <script src="js/boot.js"></script>
     <!-- Variations is the one ES module graph in the page: its files import
          each other and share nothing with the gallery's global scope except

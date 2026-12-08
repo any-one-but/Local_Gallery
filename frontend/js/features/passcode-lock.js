@@ -856,7 +856,15 @@ async function openFixedAppMediaFolder() {
   const api = window.__lg;
   try {
     // Lets the media protocol serve the library and its data folder.
-    await api.ensureAppRoots();
+    const roots = await api.ensureAppRoots();
+    await refreshLibraryFolderInfo();
+    // A library that is not there (a drive not plugged in) is not opened and
+    // its lock is not asked: the gate would find no lock and mark the app
+    // unlocked, and the library, once back, would open without asking.
+    if (!roots.media) {
+      showLibraryOpenError(libraryMissingReason(roots.error));
+      return false;
+    }
     // The lock is answered here, before the library is scanned: nothing is
     // read, decoded or rendered until it is answered.
     await lockGateBeforeLibraryOpens();

@@ -110,6 +110,8 @@ function buildAppMenuItems() {
       buildAppMenuControlsSubmenu(),
       buildAppMenuLockSubmenu(),
       buildAppMenuExperimentalSubmenu(),
+      // Which folder the app opens (features/library-folder.js).
+      buildAppMenuLibraryFolderSubmenu(),
       // Always last.
       appMenuChoiceButton(
         "Refresh app",

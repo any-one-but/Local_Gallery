@@ -431,7 +431,7 @@ reimplementation that could drift.
 
 Menu order is fixed: title, `Jump to...` **always first**, `Basics`, Filters,
 Appearance, Thumbnails, Music, History, Controls, Lock, Experimental,
-the two exports, Refresh app **always last**.
+Library folder, Refresh app **always last**.
 Each of those top-level rows carries a lucide icon left of its name, attached
 in one place by `withAppMenuSectionIcon` from `APP_MENU_SECTION_ICON_KEYS`
 (label → key into `APP_ICON_SVGS`) — renaming a section means updating that
@@ -2804,14 +2804,42 @@ a refresh is enough and a relaunch is never needed:
 `dirFingerprintMemory` now; without the first, renaming a folder orphaned every
 aspect ratio under it, which only went unnoticed while the log was being pruned.
 
+### The library folder (which folder the app opens)
+
+By default the library is `~/Documents/Local Gallery` (or `.Local Gallery`).
+`Library folder` in the app menu (`features/library-folder.js`, after
+Experimental) shows where it is and offers Choose folder... (macOS's folder
+picker, `choose_library_folder`), Use default folder (only while one is
+chosen) and Show in Finder. **The choice is kept in the app's settings, never
+in a library**: `library-folder.json` in userData (`chosenLibraryFolder` in
+`commands.js`), so a library can live on an external drive. Changing it
+writes pending saves, tears the workspace down and opens the new folder the
+way boot does, **asking the new library's lock afresh**
+(`reopenLibraryAfterFolderChange` clears `LOCK_STATE.unlocked`). Hide gallery
+folder works on a chosen folder too: it renames `X` <-> `.X` beside it and
+saves the new path (a drive's own root is refused); either name is followed,
+like the default's.
+
+**A chosen folder that is missing is never created** (a drive not plugged
+in): `get_media_root` throws `library folder missing: ...`, and
+`openFixedAppMediaFolder` shows the error screen **before the lock gate** --
+the gate would otherwise find no lock, mark the app unlocked, and the
+library, once back, would open without asking. The screen says to plug the
+drive in, checks every 2 s (`watchForMissingLibraryFolder`,
+`library_folder_info`, which never throws) and opens the library by itself
+once it is there; C chooses another folder, D goes back to the default.
+Nothing is written anywhere while it waits, so no settings are lost.
+
 ### When the library can't be opened
 
 `openFixedAppMediaFolder` shows `#libraryOpenError`
 (`features/library-open-error.js`) instead of a passing message over an empty
 window: drawn like the lock screen (and under it, z-index 39000), with the
-reason, the library's path (`get_media_root`), and two keys -- Return tries
+reason, the library's path (`library_folder_info`), and its keys -- Return tries
 again (the screen stays up, keys dimmed, until the open succeeds or fails
-again) and F shows the folder in Finder (`reveal_path`, else its parent).
+again), F shows the folder in Finder (`reveal_path`, else its parent), C
+chooses another folder and D (only with a chosen folder) goes back to the
+default; see "The library folder".
 While up it owns the keyboard but leaves Command chords alone, so Cmd+Q
 quits. To see it in development: `LG_DEV_MEDIA_ROOT=/etc/hosts npm start`
 (a file where the library folder should be).

@@ -678,6 +678,7 @@ const APP_MENU_SECTION_ICON_KEYS = Object.freeze({
   Lock: "menuPasscode",
   Experimental: "luFlaskConical",
   Music: "luMusic",
+  "Library folder": "luHardDrive",
   "Refresh app": "menuRefresh",
 });
 
@@ -919,6 +920,11 @@ const APP_MENU_NESTED_ICON_KEYS = Object.freeze({
     "Lock now": "tagExclusive",
     "Turn lock off": "luLockOpen",
     "Hide gallery folder": "luEyeOff",
+  }),
+  "Library folder": Object.freeze({
+    "Choose folder...": "luFolderOpen",
+    "Use default folder": "luHouse",
+    "Show in Finder": "luFolders",
   }),
   "Add items": Object.freeze({
     "Add folders...": "folder",

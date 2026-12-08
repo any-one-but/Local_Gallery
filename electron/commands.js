@@ -7,7 +7,7 @@
 
 "use strict";
 
-const { app, shell } = require("electron");
+const { app, shell, dialog, BrowserWindow } = require("electron");
 const fs = require("fs");
 const fsp = require("fs/promises");
 const os = require("os");
@@ -322,11 +322,49 @@ function mediaRootBase() {
   }
 }
 
+// The library folder Jo picked (Library folder in the app menu), kept in the
+// app's own settings (userData/library-folder.json), never in the library, so
+// the library can live on an external drive. No file, or no path in it, means
+// the default: Documents/Local Gallery (or ".Local Gallery").
+const LIBRARY_FOLDER_FILE = "library-folder.json";
+
+function chosenLibraryFolder() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(configFile(LIBRARY_FOLDER_FILE), "utf8"));
+    const p = raw && typeof raw.path === "string" ? raw.path.trim() : "";
+    return p && path.isAbsolute(p) ? p : "";
+  } catch {
+    return "";
+  }
+}
+
+function saveChosenLibraryFolder(p) {
+  fs.writeFileSync(configFile(LIBRARY_FOLDER_FILE), JSON.stringify({ path: p || "" }));
+}
+
+// The chosen folder, or the one it was renamed to by Hide gallery folder
+// ("X" <-> ".X" beside it), so either name is followed like the default's.
+function chosenLibraryFolderOnDisk(p) {
+  if (isDir(p)) return p;
+  const dir = path.dirname(p);
+  const base = path.basename(p);
+  const other = path.join(dir, base.startsWith(".") ? base.slice(1) : `.${base}`);
+  return base.length > 1 && isDir(other) ? other : "";
+}
+
 // Mirrors get_media_root: a hidden library wins over a visible one.
+// A chosen folder that is not there (a drive not plugged in) is never made:
+// it is an error the page shows with a way to wait or pick again.
 function getMediaRoot() {
   if (devMode() && process.env.LG_DEV_MEDIA_ROOT) {
     fs.mkdirSync(process.env.LG_DEV_MEDIA_ROOT, { recursive: true });
     return process.env.LG_DEV_MEDIA_ROOT;
+  }
+  const chosen = chosenLibraryFolder();
+  if (chosen) {
+    const found = chosenLibraryFolderOnDisk(chosen);
+    if (!found) throw `library folder missing: ${chosen}`;
+    return found;
   }
   const base = mediaRootBase();
   const hidden = path.join(base, MEDIA_FOLDER_HIDDEN_NAME);
@@ -336,6 +374,21 @@ function getMediaRoot() {
   return dir;
 }
 
+// Never throws: what the Library folder row and the error screen show.
+function libraryFolderInfo() {
+  const chosen = chosenLibraryFolder();
+  if (devMode() && process.env.LG_DEV_MEDIA_ROOT) {
+    return { path: process.env.LG_DEV_MEDIA_ROOT, chosen: false, available: true };
+  }
+  if (chosen) {
+    const found = chosenLibraryFolderOnDisk(chosen);
+    return { path: found || chosen, chosen: true, available: !!found };
+  }
+  const base = mediaRootBase();
+  const hidden = path.join(base, MEDIA_FOLDER_HIDDEN_NAME);
+  return { path: isDir(hidden) ? hidden : path.join(base, MEDIA_FOLDER_NAME), chosen: false, available: true };
+}
+
 function getMetadataRoot() {
   const dir = path.join(getMediaRoot(), ".local-gallery");
   fs.mkdirSync(dir, { recursive: true });
@@ -343,8 +396,32 @@ function getMetadataRoot() {
   return dir;
 }
 
+function mediaFolderIsHidden() {
+  const chosen = chosenLibraryFolder();
+  if (chosen) {
+    const found = chosenLibraryFolderOnDisk(chosen);
+    return !!found && path.basename(found).startsWith(".");
+  }
+  return isDir(path.join(mediaRootBase(), MEDIA_FOLDER_HIDDEN_NAME));
+}
+
 // Mirrors set_media_folder_hidden_at: refuses when both names exist.
 function setMediaFolderHidden(hidden) {
+  const chosen = chosenLibraryFolder();
+  if (chosen) {
+    const found = chosenLibraryFolderOnDisk(chosen);
+    if (!found) throw `library folder missing: ${chosen}`;
+    const dir = path.dirname(found);
+    if (dir === "/Volumes" || dir === "/") throw "a whole drive can't be hidden; put the library in a folder on it";
+    const plain = path.basename(found).replace(/^\.+/, "");
+    if (!plain) throw "this folder's name can't be hidden";
+    const to = path.join(dir, hidden ? `.${plain}` : plain);
+    if (to === found) return to;
+    if (isDir(to)) throw `both "${plain}" and ".${plain}" exist; combine them by hand first`;
+    fs.renameSync(found, to);
+    saveChosenLibraryFolder(to);
+    return to;
+  }
   const base = mediaRootBase();
   const visible = path.join(base, MEDIA_FOLDER_NAME);
   const dotted = path.join(base, MEDIA_FOLDER_HIDDEN_NAME);
@@ -355,6 +432,28 @@ function setMediaFolderHidden(hidden) {
   if (isDir(from)) fs.renameSync(from, to);
   else if (!isDir(to)) fs.mkdirSync(to, { recursive: true });
   return to;
+}
+
+// macOS's folder picker. Answers the picked folder (now saved) or "" when
+// cancelled. Nothing is opened or moved here; the page reopens the library.
+async function chooseLibraryFolder(event) {
+  const win = (event && BrowserWindow.fromWebContents(event.sender)) || BrowserWindow.getFocusedWindow();
+  const current = libraryFolderInfo();
+  const opts = {
+    title: "Choose the library folder",
+    buttonLabel: "Use This Folder",
+    message: "Choose the folder Local Gallery opens. Its Models are the folders directly inside it.",
+    properties: ["openDirectory", "createDirectory", "showHiddenFiles"],
+    defaultPath: current.available ? current.path : path.dirname(current.path),
+  };
+  const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts);
+  if (res.canceled || !res.filePaths || !res.filePaths[0]) return "";
+  const picked = res.filePaths[0];
+  // The default folder picked by hand is the same as no choice at all.
+  const base = mediaRootBase();
+  const isDefault = picked === path.join(base, MEDIA_FOLDER_NAME) || picked === path.join(base, MEDIA_FOLDER_HIDDEN_NAME);
+  saveChosenLibraryFolder(isDefault ? "" : picked);
+  return picked;
 }
 
 // --- the command table ------------------------------------------------------
@@ -517,7 +616,13 @@ const COMMANDS = {
 
   get_media_root: () => getMediaRoot(),
   get_metadata_root: () => getMetadataRoot(),
-  media_folder_is_hidden: () => isDir(path.join(mediaRootBase(), MEDIA_FOLDER_HIDDEN_NAME)),
+  media_folder_is_hidden: () => mediaFolderIsHidden(),
+  library_folder_info: () => libraryFolderInfo(),
+  choose_library_folder: (_args, event) => chooseLibraryFolder(event),
+  use_default_library_folder: () => {
+    saveChosenLibraryFolder("");
+    return libraryFolderInfo();
+  },
   set_media_folder_hidden: ({ hidden }) => setMediaFolderHidden(!!hidden),
 
   reveal_path: async ({ path: p }) => {
