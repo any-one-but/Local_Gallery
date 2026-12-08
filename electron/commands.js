@@ -613,8 +613,11 @@ const COMMANDS = {
 
   // Storage (stored-zip.js): a Model in the root becomes one uncompressed ZIP
   // in the Storage folder, and back. The page passes absolute paths.
-  store_model: ({ root, folder }) => storedZip.storeModel({ rootAbs: root, folderAbs: folder }),
-  unstore_model: ({ root, name }) => storedZip.unstoreModel({ rootAbs: root, name }),
+  // `folders` / `names`: a Model and its ALT folders, moved together.
+  store_model: ({ root, folder, folders }) =>
+    storedZip.storeModels({ rootAbs: root, folders: folders || [folder] }),
+  unstore_model: ({ root, name, names }) =>
+    storedZip.unstoreModels({ rootAbs: root, names: names || [name] }),
 
   // Atomic: temp file, then rename over the target.
   write_file_bytes: async ({ path: p, bytes }) => {

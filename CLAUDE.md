@@ -896,10 +896,19 @@ Hidden, which the code still calls "storage" (`STORAGE_TAG`, special
   archive into place and only then removes the folder; taking out writes the
   Model into a work folder in Storage, checks every file's CRC, renames it into
   the root and only then removes the archive. Storing first checks the drive
-  has room for a second copy. A Model with ALT versions is refused (its ALT
-  folders are folders of their own beside it). Leftovers of an interrupted move
+  has room for a second copy. Leftovers of an interrupted move
   (`.lg-storing-*`, `.lg-unstoring-*`, `*.zip.partial`) are cleared before the
   next one.
+- **ALTs go with their Model.** Each ALT folder is its own archive
+  (`<Model> -- <Label>.zip`), and a Model and its ALTs move in one step:
+  `store_model` / `unstore_model` take the whole group
+  (`storageGroupNamesForNode`) and write or extract every archive before any
+  folder moves. In Storage the group is folded like anywhere else
+  (`finalizeFolderAltsForWorkspace` folds the Storage node) but always shows
+  its **Original**, whatever ALT it was on; that choice stays saved and is put
+  back when it comes out (`applySavedFolderAlts`). `moveModelGroupInMemory`
+  moves the ALT source trees, their records and `WS.altSourcePaths` along, and
+  re-points the source trees at the files' new ids (a file's id holds its path).
 - **Every file keeps its date to the millisecond** (an extra field of our own,
   id `0x4c47`, holding `mtimeMs`), so a file comes back with the size and date
   it went in with, and everything matched by size and date still matches.

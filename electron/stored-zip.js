@@ -628,88 +628,144 @@ async function clearLeftovers(storageAbs) {
   }
 }
 
-// Sends the Model folder `folderAbs` (directly in `rootAbs`) to Storage.
-async function storeModel({ rootAbs, folderAbs, onProgress }) {
+// Sends Model folders (directly in `rootAbs`) to Storage together: a Model
+// and its ALT folders, each its own archive. Every archive is written and
+// read back before any folder moves, so a failure part way leaves the library
+// as it was.
+async function storeModels({ rootAbs, folders }) {
   const root = path.resolve(String(rootAbs || ""));
-  const folder = path.resolve(String(folderAbs || ""));
-  if (path.dirname(folder) !== root) throw new Error("Only Models can go to Storage.");
-  const name = path.basename(folder);
-  const st = await fsp.stat(folder).catch(() => null);
-  if (!st || !st.isDirectory()) throw new Error(`${name} isn't in the library any more.`);
+  const list = (Array.isArray(folders) ? folders : [folders]).map((f) => path.resolve(String(f || "")));
+  if (!list.length) throw new Error("Nothing to store.");
   const storageAbs = path.join(root, STORAGE_DIR_NAME);
+  const jobs = [];
+  for (const folder of list) {
+    if (path.dirname(folder) !== root) throw new Error("Only Models can go to Storage.");
+    const name = path.basename(folder);
+    const st = await fsp.stat(folder).catch(() => null);
+    if (!st || !st.isDirectory()) throw new Error(`${name} isn't in the library any more.`);
+    const zipAbs = path.join(storageAbs, `${name}.zip`);
+    if (existsSync(zipAbs)) throw new Error(`Storage already holds a Model called ${name}.`);
+    jobs.push({ folder, name, zipAbs, partial: `${zipAbs}.partial` });
+  }
   await fsp.mkdir(storageAbs, { recursive: true });
   await clearLeftovers(storageAbs);
-  const zipAbs = path.join(storageAbs, `${name}.zip`);
-  if (existsSync(zipAbs)) throw new Error(`Storage already holds a Model called ${name}.`);
-  const { totalBytes } = await collectTree(folder);
+  let totalBytes = 0;
+  for (const job of jobs) totalBytes += (await collectTree(job.folder)).totalBytes;
   try {
     const fsStat = await fsp.statfs(storageAbs);
     const free = Number(fsStat.bavail) * Number(fsStat.bsize);
     if (free < totalBytes + 64 * 1024 * 1024)
       throw new Error(
-        `Not enough free space on the drive to store ${name} (it needs ${Math.ceil(totalBytes / 1e9)} GB free for a moment).`,
+        `Not enough free space on the drive to store ${jobs[0].name} (it needs ${Math.ceil(totalBytes / 1e9)} GB free for a moment).`,
       );
   } catch (err) {
     if (err && /Not enough free space/.test(err.message)) throw err;
   }
-  const partial = `${zipAbs}.partial`;
-  let summary;
+  const dropPartials = async () => {
+    for (const job of jobs) await fsp.rm(job.partial, { force: true }).catch(() => {});
+  };
   try {
-    summary = await writeStoredZip(folder, partial, name, onProgress);
-    // Read it back: every file the folder had, at the size it had.
-    const check = readZipIndexSync(partial);
-    const files = check.entries.filter((e) => !e.dir);
-    if (check.entries.length !== summary.entries || files.length !== summary.files)
-      throw new Error("the archive didn't read back whole");
+    for (const job of jobs) {
+      job.summary = await writeStoredZip(job.folder, job.partial, job.name);
+      // Read it back: every file the folder had.
+      const check = readZipIndexSync(job.partial);
+      const files = check.entries.filter((e) => !e.dir);
+      if (check.entries.length !== job.summary.entries || files.length !== job.summary.files)
+        throw new Error(`the archive of ${job.name} didn't read back whole`);
+    }
   } catch (err) {
-    await fsp.rm(partial, { force: true }).catch(() => {});
+    await dropPartials();
     throw err;
   }
-  // The folder steps aside (one rename), the archive takes its place, and the
-  // folder is removed last.
-  const aside = path.join(storageAbs, `.lg-storing-${Date.now()}-${name}`);
+  // Each folder steps aside (one rename), its archive takes its place, and
+  // the folders are removed last.
+  const stamp = Date.now();
+  const moved = [];
   try {
-    await fsp.rename(folder, aside);
+    for (const job of jobs) {
+      job.aside = path.join(storageAbs, `.lg-storing-${stamp}-${job.name}`);
+      try {
+        await fsp.rename(job.folder, job.aside);
+      } catch (err) {
+        throw new Error(`Couldn't move ${job.name}: ${err.message}. Check that no other app is using it.`);
+      }
+      moved.push(job);
+    }
+    for (const job of jobs) await fsp.rename(job.partial, job.zipAbs);
   } catch (err) {
-    await fsp.rm(partial, { force: true }).catch(() => {});
-    throw new Error(`Couldn't move ${name}: ${err.message}. Check that no other app is using it.`);
-  }
-  try {
-    await fsp.rename(partial, zipAbs);
-  } catch (err) {
-    await fsp.rename(aside, folder).catch(() => {});
-    await fsp.rm(partial, { force: true }).catch(() => {});
+    for (const job of moved) {
+      await fsp.rm(job.zipAbs, { force: true }).catch(() => {});
+      await fsp.rename(job.aside, job.folder).catch(() => {});
+    }
+    await dropPartials();
     throw err;
   }
-  await fsp.rm(aside, { recursive: true, force: true }).catch(() => {});
-  INDEX_CACHE.delete(zipAbs);
-  return { zipPath: zipAbs, files: summary.files, bytes: summary.bytes };
+  for (const job of jobs) {
+    await fsp.rm(job.aside, { recursive: true, force: true }).catch(() => {});
+    INDEX_CACHE.delete(job.zipAbs);
+  }
+  return {
+    zipPaths: jobs.map((j) => j.zipAbs),
+    files: jobs.reduce((n, j) => n + j.summary.files, 0),
+    bytes: jobs.reduce((n, j) => n + j.summary.bytes, 0),
+  };
 }
 
-// Takes the Model `name` out of Storage and puts it back in the root as the
-// folder it was.
-async function unstoreModel({ rootAbs, name }) {
+function storeModel({ rootAbs, folderAbs }) {
+  return storeModels({ rootAbs, folders: [folderAbs] });
+}
+
+// Takes Models out of Storage together and puts them back in the root as the
+// folders they were. `names[0]` must be there; the others (its ALTs) are
+// taken out when they are.
+async function unstoreModels({ rootAbs, names }) {
   const root = path.resolve(String(rootAbs || ""));
-  const modelName = String(name || "");
-  if (!modelName || modelName.includes("/") || modelName.startsWith("."))
-    throw new Error("That isn't a stored Model.");
   const storageAbs = path.join(root, STORAGE_DIR_NAME);
-  const zipAbs = path.join(storageAbs, `${modelName}.zip`);
-  if (!existsSync(zipAbs)) throw new Error(`${modelName} isn't in Storage any more.`);
-  const dest = path.join(root, modelName);
-  if (existsSync(dest)) throw new Error(`The library already has a folder called ${modelName}.`);
+  const list = (Array.isArray(names) ? names : [names]).map((n) => String(n || ""));
+  const jobs = [];
+  list.forEach((modelName, i) => {
+    if (!modelName || modelName.includes("/") || modelName.startsWith("."))
+      throw new Error("That isn't a stored Model.");
+    const zipAbs = path.join(storageAbs, `${modelName}.zip`);
+    if (!existsSync(zipAbs)) {
+      if (i === 0) throw new Error(`${modelName} isn't in Storage any more.`);
+      return;
+    }
+    const dest = path.join(root, modelName);
+    if (existsSync(dest)) throw new Error(`The library already has a folder called ${modelName}.`);
+    jobs.push({ modelName, zipAbs, dest });
+  });
   await clearLeftovers(storageAbs);
-  const work = path.join(storageAbs, `.lg-unstoring-${Date.now()}-${modelName}`);
+  const stamp = Date.now();
   try {
-    await extractStoredModel(zipAbs, work);
-    await fsp.rename(work, dest);
+    for (const job of jobs) {
+      job.work = path.join(storageAbs, `.lg-unstoring-${stamp}-${job.modelName}`);
+      await extractStoredModel(job.zipAbs, job.work);
+    }
   } catch (err) {
-    await fsp.rm(work, { recursive: true, force: true }).catch(() => {});
+    for (const job of jobs) if (job.work) await fsp.rm(job.work, { recursive: true, force: true }).catch(() => {});
     throw err;
   }
-  INDEX_CACHE.delete(zipAbs);
-  await fsp.rm(zipAbs, { force: true });
-  return { path: dest };
+  const placed = [];
+  try {
+    for (const job of jobs) {
+      await fsp.rename(job.work, job.dest);
+      placed.push(job);
+    }
+  } catch (err) {
+    for (const job of placed) await fsp.rename(job.dest, job.work).catch(() => {});
+    for (const job of jobs) await fsp.rm(job.work, { recursive: true, force: true }).catch(() => {});
+    throw err;
+  }
+  for (const job of jobs) {
+    INDEX_CACHE.delete(job.zipAbs);
+    await fsp.rm(job.zipAbs, { force: true });
+  }
+  return { paths: jobs.map((j) => j.dest), names: jobs.map((j) => j.modelName) };
+}
+
+function unstoreModel({ rootAbs, name }) {
+  return unstoreModels({ rootAbs, names: [name] });
 }
 
 module.exports = {
@@ -719,7 +775,9 @@ module.exports = {
   storedFileRange,
   extractStoredFile,
   storeModel,
+  storeModels,
   unstoreModel,
+  unstoreModels,
   _writeStoredZip: writeStoredZip,
   _readZipIndexSync: readZipIndexSync,
 };

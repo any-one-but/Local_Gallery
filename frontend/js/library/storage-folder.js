@@ -22,6 +22,13 @@
    out, while the directory index (core/directory-index.js) still counts each
    stored Model for its card.
 
+   A Model with ALT versions goes in and comes out with them: each ALT folder
+   is its own archive (`<Model> -- <Label>.zip`), moved in the same step
+   (store_model / unstore_model take the whole group). In Storage it is folded
+   like anywhere else but always shows its Original (finalizeFolderAltsForWorkspace
+   folds the Storage node without applying the saved ALT), and the ALT it was
+   on comes back with it.
+
    A stored Model is locked (storedItemIsLocked): it can't be opened, renamed,
    trashed, scored, tagged, favorited, hidden or have any setting or thumbnail
    changed. Its select menu holds Remove from Storage and nothing else. */
@@ -122,16 +129,67 @@ function refuseOpeningStoredModel(node) {
 }
 
 // A Model can go to Storage: directly in the root, on disk, not the Trash or
-// Storage, and without ALT versions (those are folders of their own beside it).
+// Storage.
 function storageRefusalForModelPath(path) {
   const p = normalizeWorkspaceRelPath(path);
   const node = p ? WS.dirByPath.get(p) : null;
   if (!node || node.parent !== WS.root || p.includes("/")) return "Only Models can go to Storage.";
   if (isPathOutsideLibrary(p)) return "Only Models can go to Storage.";
   if (node.isMissingPlaceholder) return "That Model isn't on disk.";
-  if (altSourceDiskPathsForNode(node).length)
-    return `${node.name} has ALT versions, which can't go to Storage yet.`;
   return "";
+}
+
+// The folder names a Model moves with: its own, then its ALT folders'.
+function storageGroupNamesForNode(node) {
+  const names = [String(node?.name || "")];
+  for (const alt of altSourceDiskPathsForNode(node)) names.push(alt.name);
+  return names.filter(Boolean);
+}
+
+// A Model and its ALT folders change parent in memory, everything filed under
+// each following it.
+function moveModelGroupInMemory(node, newParentNode) {
+  const join = (parent, name) => (parent ? `${parent}/${name}` : name);
+  const oldParentPath = String(node.parent?.path || "");
+  const newParentPath = newParentNode === WS.root ? "" : String(newParentNode?.path || "");
+  const name = String(node.name || "");
+  // A file's id holds its path, so every move gives it a new one; the ALT
+  // source trees list files by id and are pointed at the new ids after.
+  const variantRecords = [];
+  const eachVariantTree = (fn) => {
+    const walk = (source) => {
+      if (!source) return;
+      fn(source);
+      (source.childrenDirs || []).forEach(walk);
+    };
+    for (const label of Object.keys(node.altVariants || {})) walk(node.altVariants[label]);
+  };
+  eachVariantTree((source) => {
+    variantRecords.push([source, (source.childrenFiles || []).map((id) => WS.fileById.get(id) || id)]);
+  });
+  if (node.altVariants) {
+    for (const label of Object.keys(node.altVariants)) {
+      if (!label) continue;
+      const altName = formatAltFolderName(name, label);
+      const oldAlt = join(oldParentPath, altName);
+      const newAlt = join(newParentPath, altName);
+      remapAltSourceTreePaths(node.altVariants[label], oldAlt, newAlt);
+      updateFileRecordsForRename(oldAlt, newAlt);
+      updateMetaPathsForRename(oldAlt, newAlt);
+      if (WS.altSourcePaths && WS.altSourcePaths.delete(oldAlt)) WS.altSourcePaths.add(newAlt);
+      repointFileRecordsUnder(newAlt);
+    }
+    remapAltSourceTreePaths(
+      node.altVariants[ORIGINAL_ALT_LABEL],
+      join(oldParentPath, name),
+      join(newParentPath, name),
+    );
+  }
+  applyDirectoryMoveInMemory(node, newParentNode, name);
+  repointFileRecordsUnder(join(newParentPath, name));
+  for (const [source, recs] of variantRecords) {
+    source.childrenFiles = recs.map((rec) => (typeof rec === "string" ? rec : rec.id));
+  }
 }
 
 function canSendModelPathToStorage(path) {
@@ -172,6 +230,7 @@ function storageMoveTrackDirtyDocs() {
     META_DOC_IDS.scoreHistory,
     META_DOC_IDS.tags,
     META_DOC_IDS.appearanceAssignments,
+    META_DOC_IDS.prefGeneral,
   ]);
 }
 
@@ -199,15 +258,18 @@ async function sendModelPathsToStorage(paths) {
       const node = WS.dirByPath.get(path);
       if (!node) continue;
       try {
-        await lgInvoke("store_model", { root: rootAbs, folder: lgJoinPath(rootAbs, path) });
+        await lgInvoke("store_model", {
+          root: rootAbs,
+          folders: storageGroupNamesForNode(node).map((name) => lgJoinPath(rootAbs, name)),
+        });
       } catch (err) {
         failed.push(String(err || ""));
         continue;
       }
-      const storageNode = ensureStorageFolderRootNode();
-      const newPath = `${STORAGE_FOLDER_DIR_NAME}/${node.name}`;
-      applyDirectoryMoveInMemory(node, storageNode, node.name);
-      repointFileRecordsUnder(newPath);
+      // In Storage a Model shows its Original; the ALT it was on is kept.
+      if (node.altVariants && String(node.altLabel || ORIGINAL_ALT_LABEL) !== ORIGINAL_ALT_LABEL)
+        installFolderAltVariant(node, ORIGINAL_ALT_LABEL, { persist: false, refresh: false });
+      moveModelGroupInMemory(node, ensureStorageFolderRootNode());
       storageMoveTrackDirtyDocs();
       moved.push(path);
     }
@@ -254,15 +316,24 @@ async function removeStoredModelPaths(paths) {
         failed.push(`The library already has a folder called ${name}.`);
         continue;
       }
+      const names = node ? storageGroupNamesForNode(node) : [name];
+      if (names.slice(1).some((n) => WS.dirByPath.has(n))) {
+        failed.push(`The library already has a folder called ${names.find((n, i) => i && WS.dirByPath.has(n))}.`);
+        continue;
+      }
       try {
-        await lgInvoke("unstore_model", { root: rootAbs, name });
+        await lgInvoke("unstore_model", { root: rootAbs, names });
       } catch (err) {
         failed.push(String(err || ""));
         continue;
       }
       if (node) {
-        applyDirectoryMoveInMemory(node, WS.root, name);
-        repointFileRecordsUnder(name);
+        moveModelGroupInMemory(node, WS.root);
+        // Back on the ALT it was on when it went in.
+        if (node.altVariants) {
+          node._altApplied = false;
+          applySavedFolderAlts(node);
+        }
       } else {
         updateMetaPathsForRename(path, name);
       }

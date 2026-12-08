@@ -466,6 +466,16 @@ function finalizeFolderAltsForWorkspace() {
   try {
     foldAltFoldersInNode(WS.root);
     applySavedFolderAlts(WS.root);
+    // Storage is folded too, but a stored Model always shows its Original
+    // (library/storage-folder.js): its saved ALT is applied when it comes out.
+    const storageNode = WS.dirByPath && WS.dirByPath.get(STORAGE_FOLDER_DIR_NAME);
+    if (storageNode && !WS.root.childrenDirs.includes(storageNode)) {
+      foldAltFoldersInNode(storageNode);
+      for (const model of storageNode.childrenDirs || []) {
+        if (model && model.altVariants)
+          installFolderAltVariant(model, ORIGINAL_ALT_LABEL, { persist: false, refresh: false });
+      }
+    }
   } catch (err) {
     console.error("ALT folder setup failed.", err);
   }
