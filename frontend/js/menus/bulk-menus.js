@@ -44,6 +44,7 @@ function openPreviewBulkFolderActionMenu(paths, anchorPath, opts = {}) {
   const singleSelectedDirPath = String(singleSelectedDirNode?.path || "");
   const anyTrash = selectedPaths.some((path) => isPathInsideInternalTrash(path));
   const isStoredPath = (path) =>
+    storedItemIsLocked(path) ||
     hiddenFolderIsRestricted(path) ||
     isStorageStubDirNode(resolveDirNodeForPathOrStorageStub(path));
   const anyStorage = selectedPaths.some(isStoredPath);
@@ -104,6 +105,23 @@ function openPreviewBulkFolderActionMenu(paths, anchorPath, opts = {}) {
     return;
   }
 
+  // Storage (library/storage-folder.js): offered when every selected folder
+  // is a Model that can go.
+  if (selectedPaths.every((path) => canSendModelPathToStorage(path))) {
+    const sendButton = makeBtn("Send to Storage", async () => {
+      const count = selectedPaths.length;
+      const question =
+        count === 1
+          ? `Send '${selectedDirNodes[0]?.name || "this Model"}' to Storage?`
+          : `Send ${count} Models to Storage?`;
+      if (!(await showAppMenuConfirm(question, { danger: false }))) return;
+      await sendModelPathsToStorage(selectedPaths);
+      finalizeBulkSelectionAction();
+    });
+    sendButton.setAttribute("data-action", "send-to-storage-folder");
+    menu.appendChild(sendButton);
+  }
+
   const addToTagRow = createSelectMenuAddToTagRow(
     makeBtn(
       "Tag",
@@ -129,7 +147,11 @@ function openPreviewBulkFolderActionMenu(paths, anchorPath, opts = {}) {
   menu.appendChild(folderOptionsSlot);
 
   const bulkThumbnailSubmenu = createBulkThumbnailSubmenu(
-    bulkThumbnailTargetsFromSelection(selectedPaths, []),
+    // A stored Model's thumbnail stays as it went in.
+    bulkThumbnailTargetsFromSelection(
+      selectedPaths.filter((path) => !storedItemIsLocked(path)),
+      [],
+    ),
     {
       closeMenus: () => closePreviewContextMenu(),
     },

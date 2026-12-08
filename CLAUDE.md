@@ -888,8 +888,10 @@ Hidden, which the code still calls "storage" (`STORAGE_TAG`, special
 `"storage"`): every name for this one says *storage folder* or *stored Model*
 (`library/storage-folder.js`, `electron/stored-zip.js`).
 
-- **Send to Storage** (a Model's select menu, above Move to trash) and **Remove
-  from Storage** (the only thing a stored Model's select menu has) are
+- **Send to Storage** (a Model's select menu, above Move to trash; on a
+  multi-selection when every selected folder is a Model that can go) and
+  **Remove from Storage** (the only thing a stored Model's select menu has,
+  single or bulk) are
   `store_model` / `unstore_model`. Nothing is deleted until what replaces it
   has been written and checked: storing writes `<Model>.zip.partial`, reads its
   index back, renames the folder aside into the Storage folder, renames the
