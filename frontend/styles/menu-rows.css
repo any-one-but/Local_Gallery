@@ -273,3 +273,85 @@ button:has(> .menuRowHasKey) {
   white-space: nowrap;
   letter-spacing: 0.02em;
 }
+
+/* ---------------------------------------------------------------------------
+   Strict columns (alignMenuColumns, menus/menu-key-hints.js)
+   Name on the left; then, at the right end, the value, the key, the
+   checkmark and the chevron, each in a column of its own. A column is as wide
+   as its level needs and is kept on every row of that level, empty or not,
+   so the marks line up down the list.
+   --------------------------------------------------------------------------- */
+button.menuAligned {
+  display: flex;
+  align-items: center;
+}
+button.menuAligned > .menuAlignedLabel {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-right: 0;
+}
+.menuAlignedLabel > span:not(.appIcon):not(.menuRowValue):not(.menuRowKey) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.menuAlignedLabel > .menuRowValue {
+  flex: 0 0 auto;
+  margin-left: 0;
+  padding-left: 16px;
+  text-align: right;
+}
+.menuAlignedLabel > .menuRowKey,
+.menuAlignedLabel > .menuRowValue + .menuRowKey {
+  flex: 0 0 auto;
+  width: var(--menu-col-key, 0px);
+  margin-left: 0;
+  padding-left: 0;
+  text-align: right;
+}
+.menuColKeys > button.menuAligned > .menuAlignedLabel > .menuRowKey ,
+.menuColKeys > .dropdownMenuSubmenu > button.menuAligned > .menuAlignedLabel > .menuRowKey {
+  margin-left: 14px;
+}
+.menuAlignedLabel > .menuRowKey::before {
+  display: block;
+}
+
+/* The checkmark's column. The old marks (on the row's ::after, or before the
+   chevron) are taken off an aligned row; the check is drawn here instead. */
+button.menuAligned.menuToggleOn::after,
+button.menuAligned.menuToggleOn > .dropdownMenuSubmenuCaret::before {
+  content: none;
+  display: none;
+}
+button.menuAligned > .menuRowCheck {
+  flex: 0 0 auto;
+  width: 0;
+  height: 14px;
+}
+.menuColChecks > button.menuAligned > .menuRowCheck ,
+.menuColChecks > .dropdownMenuSubmenu > button.menuAligned > .menuRowCheck {
+  width: 14px;
+  margin-left: 12px;
+}
+button.menuAligned.menuToggleOn > .menuRowCheck {
+  background: currentColor;
+  -webkit-mask: var(--menu-check) center / contain no-repeat;
+  mask: var(--menu-check) center / contain no-repeat;
+}
+
+/* The chevron's column: a row without one keeps an empty one. */
+button.menuAligned > .dropdownMenuSubmenuCaret,
+button.menuAligned > .menuRowChevronSlot {
+  flex: 0 0 auto;
+  width: 0;
+  margin-left: 0;
+  padding-left: 0;
+}
+.menuColChevrons > button.menuAligned > .dropdownMenuSubmenuCaret,
+.menuColChevrons > .dropdownMenuSubmenu > button.menuAligned > .dropdownMenuSubmenuCaret,
+.menuColChevrons > button.menuAligned > .menuRowChevronSlot ,
+.menuColChevrons > .dropdownMenuSubmenu > button.menuAligned > .menuRowChevronSlot {
+  width: 14px;
+  margin-left: 10px;
+}

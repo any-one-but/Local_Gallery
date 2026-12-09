@@ -742,17 +742,22 @@ function syncAppMenuDrillHeader(menu) {
   const trigger = deepest.querySelector(
     ":scope > .dropdownMenuSubmenuTrigger",
   );
-  // Prefer the text label, stripping any caret/icon chrome.
+  // The level's own name: a cycler's value, a key hint, the caret and the
+  // icon are columns of the row, not part of its name ("Sort", not "SortName").
   let label = "";
   if (trigger) {
-    const labelEl =
-      trigger.querySelector(".dropdownMenuSubmenuLabelWithIcon span:last-child") ||
-      trigger.querySelector("span:not(.dropdownMenuSubmenuCaret):not(.dropdownMenuNum)");
-    label = String(
-      (labelEl && labelEl.textContent) || trigger.textContent || "",
-    )
+    const clone = trigger.cloneNode(true);
+    clone
+      .querySelectorAll(
+        ".menuRowValue, .menuRowKey, .dropdownMenuSubmenuCaret, .dropdownMenuNum, .appIcon",
+      )
+      .forEach((el) => el.remove());
+    label = String(clone.textContent || "")
       .replace(/\s+/g, " ")
-      .trim();
+      .trim()
+      .replace(/^[●○]\s*/, "");
+    const colon = label.indexOf(": ");
+    if (colon > 0) label = label.slice(0, colon);
   }
   if (!label) {
     if (header) header.remove();
