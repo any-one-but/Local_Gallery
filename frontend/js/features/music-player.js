@@ -348,6 +348,7 @@ function musicNowText() {
 
 // The progress line and the time, updated in place as the song plays.
 function renderMusicProgress() {
+  if (typeof renderTopPanelMusicProgress === "function") renderTopPanelMusicProgress();
   const now = document.querySelector("#appActionMenu.open .appMenuMusicNow");
   if (!now) return;
   const audio = MUSIC.audio;
@@ -363,6 +364,8 @@ function renderMusicProgress() {
 // Something about the player changed: redraw the Music section if it is on
 // screen, keeping the cursor where it is.
 function renderMusicPlayer() {
+  // The top bar's Music panel (features/top-bar-panels.js) follows too.
+  if (typeof renderTopPanel === "function") renderTopPanel("music");
   if (!musicMenuIsShowing() || typeof refreshAppMenuContents !== "function") return;
   refreshAppMenuContents(captureNumberedMenuKeyState(appActionMenuEl));
 }
