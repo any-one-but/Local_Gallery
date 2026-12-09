@@ -200,7 +200,9 @@ async function metaSaveFsNow(docIds = null) {
     const fh = metaFsHandleForDocId(docId);
     const obj = metaDocObjectForId(docId);
     if (!fh || !obj) continue;
-    await metaSaveFsDoc(fh, obj);
+    const txt = await metaSaveFsDoc(fh, obj);
+    // The tags file can also be changed by an AI tool (features/outside-edits.js).
+    if (docId === META_DOC_IDS.tags && txt) outsideEditsNoteTagsDocWritten(txt);
   }
   metaClearSavedDocIds(ids);
 }

@@ -98,12 +98,13 @@ rejects with its error as a plain string.
   page's own suppressors `preventDefault` everywhere but text fields, which
   stops Chromium asking, so the gallery itself still has no menu.
 - `session.js` -- the unlock-survives-a-reload state and the watchdog.
-- `library-cleanup.js` -- `retire_library_ai`: when a library opens
-  (`retireLibraryAiFiles`, end of `metaInitForCurrentWorkspaceFs`), deletes the
-  files earlier versions wrote there for AI tools (`AI-INSTRUCTIONS.md`,
-  `ai/lg.py`, `ai/app-status.json`, two old `CLAUDE.md`s), each only while its
-  opening lines are still the app's own. Everything else in `.local-gallery/ai/`
-  is left alone.
+- `library-ai.js` -- `library_ai_install`: writes `library-ai/AI-INSTRUCTIONS.md`
+  and `library-ai/lg.py` into each library opened (`.local-gallery/` and
+  `.local-gallery/ai/`), only when they differ, and removes two old
+  `CLAUDE.md`s an earlier version wrote; `markClosed` on quit. See "AI agents
+  and the library". `collage_frame` / `collage_duration` (in `commands.js`,
+  through `collageFfmpeg`: two at a time, one thread, utility priority, killed
+  after 30 s) are its video tools.
 - `system-auth.js` -- the macOS prompt behind the lock (Touch ID or the Mac
   password) and the focus handling around it; see "The app lock".
 - `dev.js` -- the development switches (`LG_DEV_WINDOWED`, `LG_DEV_SCRIPT`,
@@ -3063,17 +3064,47 @@ native view, so `dev_capture` (the page only) does not show it;
 `screencapture -l <window id>` of a shown dev window does. `dev_capture` (dev only) saves what the page
 shows as a PNG, hidden window included.
 
-### AI tools and the library
+### AI agents and the library (nothing on screen)
 
-The app has no AI features of its own beyond the Grok and Claude windows and
-Variations (which writes prompts and calls no model). It does not write
-instructions or tools into a library, watch for outside changes or take
-requests. Earlier versions did, and their leftovers in
-`<library>/.local-gallery/` are handled once at open by
-`electron/library-cleanup.js` (see "The Electron app"); the rest of
-`.local-gallery/ai/` (guides, backups, journals, contact sheets) belongs to
-whatever made it and is never touched. An outside tool that edits
-`tags.log.json` while the app is open is written over at the app's next save.
+An outside AI agent pointed at the library folder works through two files the
+app writes into it each time it opens it (`electron/library-ai.js`, from
+`library-ai/`): `.local-gallery/AI-INSTRUCTIONS.md` (its instructions, read
+first; the `media-library-curator` skill points there) and
+`.local-gallery/ai/lg.py` (the one tool it runs: reading the library, Tag
+changes checked and written all or nothing, batch plans, undo, a journal, and
+the set guides it keeps in `ai/models/<Model>/`). Back since 2026-12-09 after
+being removed in Checkpoint 0397, on one condition (Jo): **nothing of it is
+ever shown in the app** -- no menu row, no message, no dialog. Keep it so.
+
+The app's half (`features/outside-edits.js`, started from `boot.js`):
+
+- Every 1.5 s it stats `tags.log.json`; a file holding something other than
+  what the app last read (`outsideEditsNoteTagsDocRead`) or wrote
+  (`outsideEditsNoteTagsDocWritten`, from `metaSaveFsNow`) is loaded in place
+  (`metaApplyTagsDocLog`, one undo step) once the user is not in a menu, a
+  name field, the journal or Variations (`outsideEditsWaitReason`).
+- **No guard against the user and an agent writing Tags in the same moment**
+  (Jo's call, 2026-12-09: keep it simple); whoever writes last wins. The old
+  `ai/conflicts/` copy and re-apply are gone from both sides.
+- Requests lg.py leaves in `ai/requests/` (rename-tag, delete-tag, trash,
+  storage = Hidden, folder-moved) run with the app's own functions inside
+  `outsideEditsQuietly`, which makes `showStatusMessage` say nothing
+  (`outsideEditsIsQuiet`); answers go to `ai/results/`. `ai/app-status.json`
+  says the app is open and which tags file it holds (a SHA-256).
+- **Pictures** (`features/collages.js`, request kinds `collages`, `overview`,
+  `frames`, run in the background, one job at a time, `COLLAGE_JOB`): a Set's
+  contact sheets (`ai/models/<Model>/sheets/`, every photo plus six frames a
+  video; layout, names, order and signature must stay in step with lg.py's
+  `Knowledge`), a Model's overview (`ai/models/<Model>/overview.jpg`, one
+  numbered tile per Set from the grid's own 512px thumbnails of the picture its
+  card shows, `stillThumbnailRecordForDir`; the numbering is recorded in
+  `index.json`), and a frame strip of one video (`ai/work/frames/`). They exist
+  so an agent asks the app instead of decoding media itself, which costs it far
+  more usage. The pace is gentle on purpose (Checkpoint 0359: a library-wide
+  run at full width once locked the Mac up).
+- lg.py never draws pictures itself (its Pillow fallback is gone) and refuses
+  anything under the Storage folder. Its Tag rules mirror the app's: change
+  them together (Tag storage and Sources are `TAG_HOLDERS`).
 
 ### Nothing moves while nothing is happening (heat)
 

@@ -45,6 +45,7 @@
       "electron/**",
       "!electron/native/**",
       "frontend/**",
+      "library-ai/**",
       "package.json"
     ],
     "extraResources": [

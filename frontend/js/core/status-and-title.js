@@ -58,6 +58,8 @@ function showMainStatusMessage(text, options = null) {
 function showStatusMessage(text, sourceId = "", options = null) {
   const force = !!(options && options.force);
   if (!force && muteMessagesEnabled()) return;
+  // Work an AI tool asked for (features/outside-edits.js) is never announced.
+  if (typeof outsideEditsIsQuiet === "function" && outsideEditsIsQuiet()) return;
   showMainStatusMessage(text, options);
 }
 
