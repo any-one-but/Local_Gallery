@@ -367,32 +367,14 @@ function mouseClickCard(card, e) {
 /* ----- What is selected, made plain ----- */
 
 // While a selection of several is up, the cards in it are marked alike (ring,
-// fill and a check), the key cursor on a card outside it is not drawn as if it
+// fill, a thicker ring than one selected card; the key cursor inside the
+// selection thicker still), the key cursor on a card outside it is not drawn as if it
 // were picked, and the top bar says how many there are.
-const MOUSE_CHECK_SVG =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
-
 function syncSelectionMarks() {
   const bulk = hasBulkSelection();
   const root = document.documentElement;
   if (!bulk) MOUSE_SELECTION.started = false;
   root.classList.toggle("lgBulkSelecting", bulk);
-  if (previewBodyEl) {
-    previewBodyEl.querySelectorAll(".lgSelCheck").forEach((el) => {
-      const card = el.closest("[data-preview-item-key]");
-      if (!bulk || !card || !card.classList.contains("bulkSelected")) el.remove();
-    });
-    if (bulk) {
-      previewBodyEl.querySelectorAll("[data-preview-item-key].bulkSelected").forEach((card) => {
-        if (card.querySelector(":scope .lgSelCheck")) return;
-        const mark = document.createElement("span");
-        mark.className = "lgSelCheck";
-        mark.setAttribute("aria-hidden", "true");
-        mark.innerHTML = MOUSE_CHECK_SVG;
-        card.appendChild(mark);
-      });
-    }
-  }
   let count = document.getElementById("titleSelectionCount");
   const btns = document.getElementById("titleBtns");
   if (!count && btns) {

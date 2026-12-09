@@ -107,20 +107,29 @@ html.lgPointerActive #appActionMenu.appMenuDrillDown .appMenuDrillHeader:hover {
    key cursor on a card outside the selection is drawn as a thin grey ring
    only, so it no longer reads as one more picked card.
    --------------------------------------------------------------------------- */
+/* Every picked card has the same ring, thicker than a lone selection's; the
+   card the keys are on, when it is picked too, has a thicker one still. No
+   check badge (Jo, 2026-12-09). */
+html.lgBulkSelecting {
+  --lg-bulk-stroke: 4px;
+  --lg-bulk-cursor-stroke: 7px;
+}
 html.lgBulkSelecting #previewPane :is(.fileCard, .folderCard.folderThumbCard).bulkSelected,
-html.lgBulkSelecting #previewPane :is(.fileCard, .folderCard.folderThumbCard).previewSelected.bulkSelected {
-  outline: var(--ui-preview-selection-stroke) solid var(--anchor-internal-color2-primary);
-  outline-offset: 0;
+html.lgBulkSelecting #previewPane .previewTagFolderCard.bulkSelected .dirSquareCard {
+  outline: var(--lg-bulk-stroke) solid var(--anchor-internal-color2-primary) !important;
+  outline-offset: 0 !important;
   background: var(--ui-selection-fill);
 }
-html.lgBulkSelecting #previewPane .previewTagFolderCard.bulkSelected .dirSquareCard,
+html.lgBulkSelecting #previewPane :is(.fileCard, .folderCard.folderThumbCard).previewSelected.bulkSelected,
 html.lgBulkSelecting #previewPane .previewTagFolderCard.previewSelected.bulkSelected .dirSquareCard {
-  outline: var(--ui-preview-selection-stroke) solid var(--anchor-internal-color2-primary);
-  outline-offset: 0;
-  background: var(--ui-selection-fill);
+  outline-width: var(--lg-bulk-cursor-stroke) !important;
+}
+html.lgBulkSelecting:root:not([data-card-captions="on"]) #previewPane .gridFolders:not(.fitInsideJustified) :is(.folderCard.folderThumbCard, .previewTagFolderCard).bulkSelected :is(.cardPicture, .dirSquareMedia) {
+  outline: var(--lg-bulk-stroke) solid var(--anchor-internal-color2-primary) !important;
+  outline-offset: 0 !important;
 }
 html.lgBulkSelecting:root:not([data-card-captions="on"]) #previewPane .gridFolders:not(.fitInsideJustified) :is(.folderCard.folderThumbCard, .previewTagFolderCard).previewSelected.bulkSelected :is(.cardPicture, .dirSquareMedia) {
-  outline-width: var(--ui-preview-selection-stroke) !important;
+  outline-width: var(--lg-bulk-cursor-stroke) !important;
 }
 
 html.lgBulkSelecting #previewPane :is(.fileCard, .folderCard.folderThumbCard).previewSelected:not(.bulkSelected),
@@ -132,26 +141,6 @@ html.lgBulkSelecting #previewPane .previewTagFolderCard.previewSelected:not(.bul
 html.lgBulkSelecting:root:not([data-card-captions="on"]) #previewPane .gridFolders:not(.fitInsideJustified) :is(.folderCard.folderThumbCard, .previewTagFolderCard).previewSelected:not(.bulkSelected) :is(.cardPicture, .dirSquareMedia) {
   outline: 1px solid var(--color0-tertirary) !important;
   outline-offset: 2px !important;
-}
-
-/* The check: a round accent badge in the top-left corner of a picked card. */
-.lgSelCheck {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  z-index: 8;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  background: var(--anchor-internal-color2-primary);
-  color: var(--tint-base);
-  pointer-events: none;
-}
-.lgSelCheck svg {
-  width: 13px;
-  height: 13px;
 }
 
 /* "N selected" in the top bar, after the counts; a click clears it. */
