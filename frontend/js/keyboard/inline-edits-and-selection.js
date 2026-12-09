@@ -398,17 +398,9 @@ function toggleSelectionInBulkKeybindAction() {
       showStatusMessage("No item selected.");
       return false;
     }
-    if (!WS.view.bulkSelectMode) {
-      WS.view.bulkSelectMode = true;
-      addPreviewCardBulkSelection(card);
-    } else {
-      togglePreviewCardBulkSelection(card);
-    }
-    if (!hasBulkSelection()) WS.view.bulkSelectMode = false;
-    WS.view.previewSelectAnchorKey = String(
-      card.dataset.previewItemKey || "",
-    );
-    refreshBulkSelectionUiFromPreview();
+    // The same Finder rules as a ⌘-click (features/mouse-controls.js), so
+    // keys and clicks build one selection together.
+    mouseSelectToggle(card);
     return true;
   }
   const idx = Number(WS.nav.selectedIndex);
@@ -429,10 +421,10 @@ function toggleSelectionInBulkKeybindAction() {
   return true;
 }
 
-// Keyboard equivalent of Shift-clicking the current item. The anchor is the
-// item most recently used by the Cmd-click-style action (or the current item
-// when no anchor has been established yet), matching the pointer behavior in
-// both selection surfaces.
+// Keyboard equivalent of Shift-clicking the current item. In the grid it is
+// the mouse's own rule: the anchor is the last item picked (by either key or a
+// click); with nothing picked yet the first press picks the current item and
+// makes it the anchor, so move and press again to select the range.
 function selectRangeInBulkKeybindAction() {
   if (!WS.root) return false;
   if (previewPaneOwnsSelection()) {
@@ -442,13 +434,9 @@ function selectRangeInBulkKeybindAction() {
       showStatusMessage("No item selected.");
       return false;
     }
-    const anchorKey = String(
-      WS.view.previewSelectAnchorKey || targetKey,
-    );
-    addPreviewSelectionRange(anchorKey, targetKey, true);
-    WS.view.previewSelectAnchorKey = targetKey;
-    setPreviewSelectionKey(targetKey, { activate: true });
-    refreshBulkSelectionUiFromPreview();
+    // As a ⇧-click: the range from the anchor is added on top of what was
+    // picked before it, and a second range from the same anchor replaces it.
+    mouseSelectRange(card);
     return true;
   }
 
