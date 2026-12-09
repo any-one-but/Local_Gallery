@@ -19,6 +19,7 @@ const APP_MENU_ROW_KEY_ACTIONS = Object.freeze({
   }),
   Filters: Object.freeze({
     Preset: "cycleAppearancePresets",
+    "Filters on": "cycleAppearancePresets",
     "Animated filters": "toggleAnimatedFilters",
   }),
   Appearance: Object.freeze({
@@ -135,8 +136,8 @@ function decorateMenuRowKeyHints(menu) {
 
 // Every row of a menu level is laid out in the same columns, so nothing
 // shifts from row to row: icon and name on the left, then the current value
-// (right-aligned), the key, the checkmark and the chevron, each in a column of
-// its own width at the right end. A column takes room only in a level where
+// (right-aligned), the key, and at the very end one column shared by the
+// checkmark and the chevron (a row is a toggle or opens a list, never both). A column takes room only in a level where
 // some row uses it. Rows drawn their own way (Controls, Filters, Jump to...,
 // a day page) are left alone: they have no icon-and-name label.
 function menuColumnRows(panel) {
@@ -173,19 +174,20 @@ function alignMenuColumns(menu) {
     const rows = menuColumnRows(panel);
     if (!rows.length) return;
     let keyWidth = 0;
-    let anyCheck = false;
-    let anyChevron = false;
+    let anyEnd = false;
     rows.forEach((row) => {
       const key = row.querySelector(":scope > .dropdownMenuSubmenuLabelWithIcon > .menuRowKey");
       if (key) keyWidth = Math.max(keyWidth, menuColumnTextWidth(key.getAttribute("data-key"), font));
-      if (row.classList.contains("menuToggleOn") || row.classList.contains("menuToggleOff"))
-        anyCheck = true;
-      if (row.classList.contains("dropdownMenuSubmenuTrigger")) anyChevron = true;
+      if (
+        row.classList.contains("menuToggleOn") ||
+        row.classList.contains("menuToggleOff") ||
+        row.classList.contains("dropdownMenuSubmenuTrigger")
+      )
+        anyEnd = true;
     });
     panel.style.setProperty("--menu-col-key", keyWidth ? `${Math.ceil(keyWidth) + 1}px` : "0px");
     panel.classList.toggle("menuColKeys", keyWidth > 0);
-    panel.classList.toggle("menuColChecks", anyCheck);
-    panel.classList.toggle("menuColChevrons", anyChevron);
+    panel.classList.toggle("menuColEnd", anyEnd);
     rows.forEach((row) => {
       row.classList.add("menuAligned");
       const label = row.querySelector(":scope > .dropdownMenuSubmenuLabelWithIcon");
@@ -195,13 +197,6 @@ function alignMenuColumns(menu) {
         empty.className = "menuRowKey menuRowKeyEmpty";
         empty.setAttribute("aria-hidden", "true");
         label.appendChild(empty);
-      }
-      if (!row.querySelector(":scope > .menuRowCheck")) {
-        const check = document.createElement("span");
-        check.className = "menuRowCheck";
-        check.setAttribute("aria-hidden", "true");
-        const caret = row.querySelector(":scope > .dropdownMenuSubmenuCaret");
-        row.insertBefore(check, caret || null);
       }
       if (
         !row.classList.contains("dropdownMenuSubmenuTrigger") &&

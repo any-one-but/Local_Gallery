@@ -317,41 +317,32 @@ button.menuAligned > .menuAlignedLabel {
   display: block;
 }
 
-/* The checkmark's column. The old marks (on the row's ::after, or before the
-   chevron) are taken off an aligned row; the check is drawn here instead. */
+/* One column at the very end, shared by the checkmark and the chevron: a
+   row either is a toggle or opens a list. The old marks (the row's ::after,
+   or before the chevron) are taken off; a toggle's check is drawn in the
+   slot a chevron would use. */
 button.menuAligned.menuToggleOn::after,
 button.menuAligned.menuToggleOn > .dropdownMenuSubmenuCaret::before {
   content: none;
   display: none;
 }
-button.menuAligned > .menuRowCheck {
-  flex: 0 0 auto;
-  width: 0;
-  height: 14px;
-}
-.menuColChecks > button.menuAligned > .menuRowCheck ,
-.menuColChecks > .dropdownMenuSubmenu > button.menuAligned > .menuRowCheck {
-  width: 14px;
-  margin-left: 12px;
-}
-button.menuAligned.menuToggleOn > .menuRowCheck {
-  background: currentColor;
-  -webkit-mask: var(--menu-check) center / contain no-repeat;
-  mask: var(--menu-check) center / contain no-repeat;
-}
-
-/* The chevron's column: a row without one keeps an empty one. */
 button.menuAligned > .dropdownMenuSubmenuCaret,
 button.menuAligned > .menuRowChevronSlot {
   flex: 0 0 auto;
   width: 0;
+  height: 14px;
   margin-left: 0;
   padding-left: 0;
 }
-.menuColChevrons > button.menuAligned > .dropdownMenuSubmenuCaret,
-.menuColChevrons > .dropdownMenuSubmenu > button.menuAligned > .dropdownMenuSubmenuCaret,
-.menuColChevrons > button.menuAligned > .menuRowChevronSlot ,
-.menuColChevrons > .dropdownMenuSubmenu > button.menuAligned > .menuRowChevronSlot {
+.menuColEnd > button.menuAligned > .dropdownMenuSubmenuCaret,
+.menuColEnd > .dropdownMenuSubmenu > button.menuAligned > .dropdownMenuSubmenuCaret,
+.menuColEnd > button.menuAligned > .menuRowChevronSlot,
+.menuColEnd > .dropdownMenuSubmenu > button.menuAligned > .menuRowChevronSlot {
   width: 14px;
-  margin-left: 10px;
+  margin-left: 12px;
+}
+button.menuAligned.menuToggleOn > .menuRowChevronSlot {
+  background: currentColor;
+  -webkit-mask: var(--menu-check) center / contain no-repeat;
+  mask: var(--menu-check) center / contain no-repeat;
 }
