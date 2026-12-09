@@ -49,9 +49,15 @@ document.addEventListener(
   },
   true,
 );
+// Any key but a modifier hands back to the keyboard. ⌘, ⇧, ⌥ and ⌃ alone
+// are the mouse's own (⌘-click, ⇧-click): letting them end "in use" made the
+// card under a resting pointer stop taking clicks, so a ⌘-click on the card
+// already selected fell through to the space behind it.
+const MOUSE_MODIFIER_KEYS = new Set(["Meta", "Shift", "Control", "Alt", "CapsLock", "Fn", "OS"]);
 window.addEventListener(
   "keydown",
-  () => {
+  (e) => {
+    if (MOUSE_MODIFIER_KEYS.has(e.key)) return;
     document.documentElement.classList.remove(MOUSE_IN_USE_CLASS);
   },
   true,
@@ -299,20 +305,11 @@ function mouseSelectToggle(card) {
   const key = String(card?.dataset?.previewItemKey || "");
   if (!key) return;
   if (!WS.view.bulkSelectMode) {
-    // Starting a selection of several: the card picked before joins it only
-    // if it was picked (clicked) -- not merely where the keys left the cursor.
-    const prior = String(WS.view.previewSelectedKey || "");
+    // Starting a selection: ⌘-click picks exactly the card clicked. The card
+    // the cursor was on is not pulled in with it (Jo's call: it read as two
+    // cards picked by one click).
     mouseSelectionRestore(null);
     WS.view.bulkSelectMode = true;
-    if (
-      prior &&
-      prior !== key &&
-      prior === MOUSE_SELECTION.anchorKey &&
-      MOUSE_SELECTION.context === mouseSelectionContext()
-    ) {
-      const priorCard = findPreviewSelectableCardByKey(prior);
-      if (priorCard) addPreviewCardBulkSelection(priorCard);
-    }
   }
   togglePreviewCardBulkSelection(card);
   WS.view.previewSelectAnchorKey = key;
@@ -451,8 +448,24 @@ function mouseHoverMenuRow(target) {
   if (APP_MENU_FILTER_EDIT_KEY) return;
   if (APP_MENU_HISTORY_DELETE_FOCUS_ROOT) return;
   if (!mouseMenuOptionsInView(menu).includes(btn)) return;
+  // A cursor put back after a rebuild must not pull the highlight off the row
+  // under the pointer on the next frame.
+  PENDING_MENU_KEY_STATE = null;
   clearMenuHighlight(menu);
   btn.classList.add(MENU_KEY_ACTIVE_CLASS);
+}
+
+function mouseFollowPointerInMenu() {
+  if (!mouseIsInUse() || !MOUSE_LAST_POS) return;
+  const under = document.elementFromPoint(MOUSE_LAST_POS.x, MOUSE_LAST_POS.y);
+  const menu = appActionMenuEl;
+  const btn = under?.closest?.("button");
+  if (!menu || !btn || !menu.contains(btn)) return;
+  if (btn.classList.contains(MENU_KEY_ACTIVE_CLASS)) {
+    PENDING_MENU_KEY_STATE = null;
+    return;
+  }
+  mouseHoverMenuRow(under);
 }
 
 // A stand-in for the key event the menu's own key handlers are given.

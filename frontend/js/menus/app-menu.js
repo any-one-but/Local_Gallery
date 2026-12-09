@@ -219,10 +219,38 @@ function showAppMenuConfirm(message, opts = {}) {
 // and the open submenu chain back where they were.
 let APP_MENU_REBUILD_GENERATION = 0;
 
+// A rebuild puts every list back at its top, so a long list (Songs, Edit
+// tags, Controls) jumped under a resting pointer and the row under it changed:
+// the highlight flickered. Each scrolled list keeps its place, found again by
+// the name of the level it is.
+function appMenuScrollKey(el, menu) {
+  if (el === menu) return "@menu";
+  const trigger = el.parentElement?.querySelector?.(":scope > .dropdownMenuSubmenuTrigger");
+  const name = trigger
+    ? trigger.dataset.menuStateKey || String(trigger.textContent || "").trim()
+    : "";
+  return `${el.className}|${name}`;
+}
+function captureAppMenuScrolls(menu) {
+  const out = new Map();
+  [menu].concat(Array.from(menu.querySelectorAll("*"))).forEach((el) => {
+    if (el.scrollTop > 0) out.set(appMenuScrollKey(el, menu), el.scrollTop);
+  });
+  return out;
+}
+function restoreAppMenuScrolls(menu, scrolls) {
+  if (!scrolls || !scrolls.size) return;
+  [menu].concat(Array.from(menu.querySelectorAll("*"))).forEach((el) => {
+    const top = scrolls.get(appMenuScrollKey(el, menu));
+    if (top != null && el.scrollHeight > el.clientHeight) el.scrollTop = top;
+  });
+}
+
 function refreshAppMenuContents(keyState) {
   const menu = appActionMenuEl;
   if (!menu || !APP_MENU_STATE || !menu.classList.contains("open")) return;
   APP_MENU_REBUILD_GENERATION++;
+  const scrolls = captureAppMenuScrolls(menu);
   menu.innerHTML = "";
   menu.classList.add("appMenuDrillDown");
   buildAppMenuItems().forEach((item) => menu.appendChild(item));
@@ -230,6 +258,10 @@ function refreshAppMenuContents(keyState) {
   alignMenuColumns(menu);
   decorateNumberedMenuOptions(menu);
   applyNumberedMenuKeyState(menu, keyState);
+  restoreAppMenuScrolls(menu, scrolls);
+  // With the mouse in use the row under the pointer is the cursor, rebuild or
+  // not (features/mouse-controls.js).
+  if (typeof mouseFollowPointerInMenu === "function") mouseFollowPointerInMenu();
   applyAppMenuFilterEditVisuals();
   // Rebuild can wipe the Controls edit/capture pills; re-apply them in place.
   if (APP_MENU_CONTROLS_EDIT_ID || APP_MENU_CONTROLS_CAPTURE_ID) {
