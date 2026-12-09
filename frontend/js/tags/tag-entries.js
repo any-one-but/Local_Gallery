@@ -100,15 +100,13 @@ function getTagFolderEntriesForDir(dirNode, opts = null) {
     }
   }
   if (dirNode === WS.root && showTagStorageFolderEnabled()) {
-    const count = getChildTagEntriesForTag(TAG_STORAGE_NAME).length;
-    if (count) {
-      entries.push({
-        kind: "tag",
-        tag: TAG_STORAGE_NAME,
-        label: TAG_STORAGE_LABEL,
-        count,
-        originPath,
-      });
+    for (const [tag, label] of [
+      [TAG_STORAGE_NAME, TAG_STORAGE_LABEL],
+      [SOURCES_NAME, SOURCES_LABEL],
+    ]) {
+      const count = getChildTagEntriesForTag(tag).length;
+      if (!count) continue;
+      entries.push({ kind: "tag", tag, label, count, originPath });
     }
   }
   if (dirNode === WS.root) {
@@ -453,6 +451,7 @@ function getTagEntryIconKey(entry) {
   if (tag === ALL_SETS_NAME) return "allSets";
   if (tag === CERTIFIED_FRESH_NAME) return "certifiedFresh";
   if (tag === TAG_STORAGE_NAME) return "tagStorage";
+  if (tag === SOURCES_NAME) return "sources";
   const modelView = parseModelMediaViewName(tag);
   if (modelView) return modelView.kind.icon;
   return "tag";

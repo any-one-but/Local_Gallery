@@ -1,6 +1,6 @@
 /* Tag names
    Reserved and internal Tag names: All tags, All Models/Sets, Certified fresh,
-   Tag storage, model media views. */
+   Tag storage, Sources, model media views. */
 
 const TAGS_SCHEMA_VERSION = 3;
 // The utility containers that are Tag-shaped are keyed by an internal name in
@@ -34,11 +34,25 @@ const TAG_STORAGE_NAME = "__tag_storage__";
 // under an older one has its links moved here once at load
 // (metaApplyTagsDocLog); the old name is an ordinary Tag name from then on.
 const TAG_STORAGE_FIRST_NAME = "sources";
+// "Sources" (a utility container) is a second Tag storage, made for the Tags
+// that name where things came from (OnlyFans, Patreon, ...): the same real Tag
+// under an internal name, holding only Tags and always Exclusive, with its own
+// card beside Tag storage's. It replaced an ordinary Tag called "sources" kept
+// inside Tag storage; the Tags in that one move here once at load
+// (metaApplyTagsDocLog, recorded in the tags document's `sources`).
+const SOURCES_LABEL = "Sources";
+const SOURCES_NAME = "__sources__";
+const SOURCES_FIRST_NAME = "sources";
+// The containers that hold only Tags and are always Exclusive.
+const TAG_HOLDER_NAMES = new Set([TAG_STORAGE_NAME, SOURCES_NAME]);
+function isTagHolderName(name) {
+  return TAG_HOLDER_NAMES.has(name);
+}
 // The Tag-shaped views that are not Tags: nothing to rename, tag or delete.
-const VIEW_ONLY_TAG_NAMES = new Set([ALL_TAGS_NAME, ALL_MODELS_NAME, ALL_SETS_NAME, CERTIFIED_FRESH_NAME, TAG_STORAGE_NAME]);
+const VIEW_ONLY_TAG_NAMES = new Set([ALL_TAGS_NAME, ALL_MODELS_NAME, ALL_SETS_NAME, CERTIFIED_FRESH_NAME, TAG_STORAGE_NAME, SOURCES_NAME]);
 // The only names a Tag cannot take: the internal keys above. Anything else is
 // free as long as no other Tag has it.
-const INTERNAL_TAG_NAMES = new Set([ALL_TAGS_NAME, ALL_MODELS_NAME, ALL_SETS_NAME, CERTIFIED_FRESH_NAME, TAG_STORAGE_NAME]);
+const INTERNAL_TAG_NAMES = new Set([ALL_TAGS_NAME, ALL_MODELS_NAME, ALL_SETS_NAME, CERTIFIED_FRESH_NAME, TAG_STORAGE_NAME, SOURCES_NAME]);
 
 // "<Model>'s Images", "<Model>'s Videos" and "<Model>'s Text" (utility
 // containers) are the one kind that lives inside each Model rather than the
@@ -120,6 +134,7 @@ function isLibraryShapeViewName(name) {
 function tagDisplayName(name) {
   const tag = normalizeTag(name);
   if (tag === TAG_STORAGE_NAME) return TAG_STORAGE_LABEL;
+  if (tag === SOURCES_NAME) return SOURCES_LABEL;
   if (tag === ALL_TAGS_NAME) return "All tags";
   if (tag === ALL_MODELS_NAME) return "All Models";
   if (tag === ALL_SETS_NAME) return "All Sets";

@@ -129,6 +129,24 @@ function metaApplyTagsDocLog(log) {
     if (WS.meta.exclusiveTags.delete(storedTagStorageName)) moved = true;
     if (moved) metaTrackDirtyDocIds([META_DOC_IDS.tags]);
   }
+  // Written before Sources was a utility container: the Tags in the ordinary
+  // Tag "sources" move into it, and "sources" (left empty) leaves Tag storage.
+  // Its own settings are left where they are, as for any Tag with nothing in
+  // it.
+  if (log.sources !== SOURCES_NAME) {
+    let moved = false;
+    for (const [child, parents] of Array.from(WS.meta.tagParents.entries())) {
+      if (child === SOURCES_FIRST_NAME) {
+        if (parents.delete(TAG_STORAGE_NAME)) moved = true;
+        if (!parents.size) WS.meta.tagParents.delete(child);
+        continue;
+      }
+      if (!parents.delete(SOURCES_FIRST_NAME)) continue;
+      parents.add(SOURCES_NAME);
+      moved = true;
+    }
+    if (moved) metaTrackDirtyDocIds([META_DOC_IDS.tags]);
+  }
   bumpScoreRevision();
   invalidateDirMetricsCaches();
 }

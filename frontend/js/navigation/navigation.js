@@ -557,7 +557,7 @@ function exclusiveTagShowing(path, tag) {
   const exclusive = new Set(
     WS.meta && WS.meta.exclusiveTags instanceof Set ? WS.meta.exclusiveTags : [],
   );
-  exclusive.add(TAG_STORAGE_NAME);
+  for (const holder of TAG_HOLDER_NAMES) exclusive.add(holder);
   for (const holder of exclusive) {
     const held = path ? model.membersByTag.get(holder) : model.childrenByTag.get(holder);
     if ((held || []).includes(path || tag)) return holder;

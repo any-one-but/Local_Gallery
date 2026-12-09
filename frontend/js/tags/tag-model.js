@@ -16,7 +16,7 @@ function getTagModel() {
         if (
           !tag ||
           isReservedFolderTag(tag) ||
-          tag === TAG_STORAGE_NAME
+          isTagHolderName(tag)
         )
           continue;
         names.add(tag);
@@ -70,8 +70,9 @@ function getTagModel() {
   const exclusive = new Set(
     WS.meta && WS.meta.exclusiveTags instanceof Set ? WS.meta.exclusiveTags : [],
   );
-  // Tag storage is always Exclusive (it holds only Tags, so only they move).
-  exclusive.add(TAG_STORAGE_NAME);
+  // Tag storage and Sources are always Exclusive (they hold only Tags, so only
+  // they move).
+  for (const holder of TAG_HOLDER_NAMES) exclusive.add(holder);
   const exclusiveFolders = new Set();
   const exclusiveChildTags = new Set();
   // An Exclusive Tag with a media type override takes only the files that pass
@@ -99,7 +100,7 @@ function getTagModel() {
   const byName = (a, b) => String(a).localeCompare(String(b));
   const tagsByPlacement = new Map();
   for (const [tag, where] of placement.entries()) {
-    if (where == null || exclusiveChildTags.has(tag) || tag === TAG_STORAGE_NAME) continue;
+    if (where == null || exclusiveChildTags.has(tag) || isTagHolderName(tag)) continue;
     if (!tagsByPlacement.has(where)) tagsByPlacement.set(where, []);
     tagsByPlacement.get(where).push(tag);
   }
@@ -601,11 +602,11 @@ function tagUsesAnywhere(name) {
   return !!tag && !!set && set.has(tag);
 }
 
-// Real Tags only: Tag storage, the utility containers and the special buckets
+// Real Tags only: Tag storage, Sources, the utility containers and the special buckets
 // have no place to be held to.
 function tagCanBeHeld(name) {
   const tag = normalizeTag(name);
-  return !!tag && tag !== TAG_STORAGE_NAME && !isInternalTagName(tag);
+  return !!tag && !isTagHolderName(tag) && !isInternalTagName(tag);
 }
 
 // Content that is Models and nothing else.

@@ -198,10 +198,12 @@ function addToTagChoiceNames(targets) {
     .filter((target) => target.kind === "dir")
     .map((target) => normalizeDirPathValue(target.path))
     .filter(Boolean);
-  // Tag storage takes Tags and nothing else, so it is offered only when every
-  // selected item is a Tag.
+  // Tag storage and Sources take Tags and nothing else, so they are offered
+  // only when every selected item is a Tag.
   const sources =
-    tagTargets.length && tagTargets.length === targets.length ? [TAG_STORAGE_NAME] : [];
+    tagTargets.length && tagTargets.length === targets.length
+      ? [TAG_STORAGE_NAME, SOURCES_NAME]
+      : [];
   const offered = addToTagOfferedNames(
     (name) =>
       // A Tag every selected item is already in is always listed, so it can be

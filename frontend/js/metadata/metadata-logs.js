@@ -304,6 +304,7 @@ function metaMakeTagsDocObject() {
     exclusiveTags,
     useAnywhereTags,
     tagStorage: TAG_STORAGE_NAME,
+    sources: SOURCES_NAME,
   };
 }
 

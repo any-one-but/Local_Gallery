@@ -388,7 +388,7 @@ which list to build.
   `APP_MENU_REBUILD_GENERATION`), which is what keeps every ●/○ toggle live.
 
 **Utility containers** -- Trash, Storage (once it holds a Model), Hidden (only while hidden items are revealed too), Untagged, All tags, All Models,
-All Sets, Certified fresh, Tag storage and each Model's media views -- are shown and hidden together by one switch: `showUtilityContainers`
+All Sets, Certified fresh, Tag storage, Sources and each Model's media views -- are shown and hidden together by one switch: `showUtilityContainers`
 (on by default), the `Utility containers` toggle in Basics and the one bindable
 `toggleUtilityContainers` action (`u` by default). The six per-container
 accessors (`showTrashFolderEnabled` and friends) all read it, and the old
@@ -2660,6 +2660,17 @@ something) and it is skipped in `tagsByPlacement`; it is in
 leaves it out). Hiding the utility containers hides
 the Tags in it too; they never fall back into the root. `tagDisplayName` shows
 it by its label in the menus.
+
+**Sources** (`SOURCES_NAME` = `"__sources__"`, labelled `SOURCES_LABEL`,
+2026-12-09, Jo's ask) is a second Tag storage, for the Tags naming where
+things came from: everything above holds for it too. The two are
+`TAG_HOLDER_NAMES` (`isTagHolderName`), which is what every rule reads; its
+card sits after Tag storage's, under the same utility containers switch, with
+a lucide library icon (`sources`). It replaced an ordinary Tag called
+"sources" kept inside Tag storage: a tags document without `sources:
+"__sources__"` has that Tag's Tags moved into Sources once at load and
+"sources" taken out of Tag storage (`metaApplyTagsDocLog`); the old Tag's own
+settings stay filed under its name.
 
 #### Libraries from before Tags
 
