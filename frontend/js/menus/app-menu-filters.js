@@ -414,7 +414,17 @@ function buildAppMenuFilterControlButton(control) {
   const value = document.createElement("span");
   value.className = "appMenuFilterValue";
   value.textContent = filterMenuControlLabel(control);
-  btn.append(label, value);
+  // − and + for the mouse (features/mouse-controls.js), shown only while the
+  // mouse is in use; the keys step the value as before.
+  const stepper = (dir, text) => {
+    const el = document.createElement("span");
+    el.className = "lgFilterStep";
+    el.dataset.step = String(dir);
+    el.setAttribute("aria-hidden", "true");
+    el.textContent = text;
+    return el;
+  };
+  btn.append(label, stepper(-1, "−"), value, stepper(1, "+"));
   btn.addEventListener("click", (e) => {
     e.stopPropagation();
     suppressMenuAutoClose();

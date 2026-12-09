@@ -2,10 +2,11 @@
    The top bar's settings button, the ⋯ on a card, and the menu as the mouse
    sees it (js/features/mouse-controls.js). Everything else is unchanged. */
 
-/* The settings button: last in the top bar, after the key hint. Drawn like
+/* The settings button: first in the top bar, before the path. Drawn like
    the buttons in Variations' top bar -- no fill until hovered. */
 #titleSettingsBtn {
-  grid-column: 5;
+  grid-column: 1;
+  margin-left: -4px;
   grid-row: 1;
   display: grid;
   place-items: center;
@@ -97,4 +98,111 @@ html.lgPointerActive #appActionMenu.appMenuDrillDown .appMenuDrillHeader::before
 }
 html.lgPointerActive #appActionMenu.appMenuDrillDown .appMenuDrillHeader:hover {
   color: var(--color0-primary);
+}
+
+/* ---------------------------------------------------------------------------
+   A selection of several, made plain (syncSelectionMarks)
+   While several cards are picked, every card in it looks the same -- one
+   ring, one fill, a check in its corner -- whichever was picked last. The
+   key cursor on a card outside the selection is drawn as a thin grey ring
+   only, so it no longer reads as one more picked card.
+   --------------------------------------------------------------------------- */
+html.lgBulkSelecting #previewPane :is(.fileCard, .folderCard.folderThumbCard).bulkSelected,
+html.lgBulkSelecting #previewPane :is(.fileCard, .folderCard.folderThumbCard).previewSelected.bulkSelected {
+  outline: var(--ui-preview-selection-stroke) solid var(--anchor-internal-color2-primary);
+  outline-offset: 0;
+  background: var(--ui-selection-fill);
+}
+html.lgBulkSelecting #previewPane .previewTagFolderCard.bulkSelected .dirSquareCard,
+html.lgBulkSelecting #previewPane .previewTagFolderCard.previewSelected.bulkSelected .dirSquareCard {
+  outline: var(--ui-preview-selection-stroke) solid var(--anchor-internal-color2-primary);
+  outline-offset: 0;
+  background: var(--ui-selection-fill);
+}
+html.lgBulkSelecting:root:not([data-card-captions="on"]) #previewPane .gridFolders:not(.fitInsideJustified) :is(.folderCard.folderThumbCard, .previewTagFolderCard).previewSelected.bulkSelected :is(.cardPicture, .dirSquareMedia) {
+  outline-width: var(--ui-preview-selection-stroke) !important;
+}
+
+html.lgBulkSelecting #previewPane :is(.fileCard, .folderCard.folderThumbCard).previewSelected:not(.bulkSelected),
+html.lgBulkSelecting #previewPane .previewTagFolderCard.previewSelected:not(.bulkSelected) .dirSquareCard {
+  outline: 1px solid var(--color0-tertirary);
+  outline-offset: 2px;
+  background: transparent;
+}
+html.lgBulkSelecting:root:not([data-card-captions="on"]) #previewPane .gridFolders:not(.fitInsideJustified) :is(.folderCard.folderThumbCard, .previewTagFolderCard).previewSelected:not(.bulkSelected) :is(.cardPicture, .dirSquareMedia) {
+  outline: 1px solid var(--color0-tertirary) !important;
+  outline-offset: 2px !important;
+}
+
+/* The check: a round accent badge in the top-left corner of a picked card. */
+.lgSelCheck {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--anchor-internal-color2-primary);
+  color: var(--tint-base);
+  pointer-events: none;
+}
+.lgSelCheck svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* "N selected" in the top bar, after the counts; a click clears it. */
+#titleSelectionCount {
+  flex: 0 0 auto;
+  height: 22px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--color0-primary);
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+#titleSelectionCount[hidden] {
+  display: none;
+}
+#titleSelectionCount:hover {
+  background: var(--ui-control-bg);
+}
+
+/* A filter row's − and +: a fixed column either side of the value, always
+   laid out (so the row never changes width) and shown while the mouse is in
+   use. */
+#appActionMenu .appMenuAppearancePanel > button.appMenuFilterControl {
+  grid-template-columns: minmax(150px, 1fr) 24px 56px 24px;
+}
+#appActionMenu .lgFilterStep {
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-md);
+  color: var(--color0-secondary);
+  font-variant-numeric: tabular-nums;
+  visibility: hidden;
+}
+html.lgPointerActive #appActionMenu .lgFilterStep {
+  visibility: visible;
+}
+html.lgPointerActive #appActionMenu .lgFilterStep:hover {
+  background: var(--ui-control-bg);
+  color: var(--color0-primary);
+}
+
+/* A Controls row with the mouse: the key and Clear are cells you click, so
+   they look clickable under the pointer. */
+html.lgPointerActive #appActionMenu button.appMenuControlRow:not(.appMenuControlLocked) :is(.appMenuControlAssign, .appMenuControlClear:not(.appMenuControlClearEmpty)):hover {
+  background: var(--ui-control-bg);
+  color: var(--color0-primary);
+}
+html.lgPointerActive #appActionMenu button.appMenuControlRow:hover:not(.appMenuControlEditing) .appMenuControlName {
+  background: transparent;
 }

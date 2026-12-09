@@ -84,7 +84,7 @@ function openSettingsMenuFromButton(btn) {
     if (appMenuShowsAsSidebar()) return;
     const b = btn.getBoundingClientRect();
     const m = menu.getBoundingClientRect();
-    const left = Math.max(4, Math.min(b.right - m.width, window.innerWidth - m.width - 4));
+    const left = Math.max(4, Math.min(b.left, window.innerWidth - m.width - 4));
     const top = Math.max(4, Math.min(b.bottom + 6, window.innerHeight - m.height - 4));
     APP_MENU_DOCK_POS = { left, top };
     menu.style.left = `${left}px`;
@@ -100,10 +100,57 @@ function previewCardForEventTarget(target) {
   return el;
 }
 
+// What the select menu would be about if this card were the selection --
+// the card branch of appMenuSelectionTarget.
+function selectMenuTargetForCard(card) {
+  const kind = String(card?.dataset?.previewItemKind || "");
+  if (kind === "file") {
+    const rec = WS.fileById.get(String(previewFileIdForCard(card) || ""));
+    return rec ? { kind: "file", rec, card } : null;
+  }
+  if (kind === "dir") {
+    const path = String(previewDirPathForCard(card) || "");
+    const node =
+      resolveDirNodeForPathOrStorageStub(path) || WS.dirByPath.get(path) || null;
+    return node ? { kind: "dir", node, card } : null;
+  }
+  if (kind === "tag") {
+    const entry = card.__previewTagEntry || null;
+    return entry ? { kind: "tag", entry, card } : null;
+  }
+  return null;
+}
+
+// Does this card have a select menu right now? Utility containers never do,
+// and the Trash has one only while it holds something; a card without one gets
+// no ⋯ and right-click on it only selects it. Asked of the same builder the
+// select menu uses, so the two can never disagree.
+function cardHasSelectMenu(card) {
+  const target = selectMenuTargetForCard(card);
+  if (!target) return false;
+  if (target.kind === "dir") {
+    if (isStorageFolderPortalNode(target.node)) return false;
+    if (isTrashRootPortalNode(target.node) && !internalTrashHasItems()) return false;
+  }
+  try {
+    const items = selectedItemMenuSectionItems({ target });
+    return !!(items && items.some((el) => el && el.nodeType === 1));
+  } catch {
+    return false;
+  }
+}
+
 function ensureCardMenuButton(card) {
-  if (!card || card.querySelector(":scope .lgCardMenuBtn")) return;
-  // Missing placeholders (an ALT without this item) have no actions.
-  if (card.classList.contains("isMissingPlaceholder")) return;
+  if (!card) return;
+  const existing = card.querySelector(":scope .lgCardMenuBtn");
+  // Asked again each time the pointer comes onto the card: whether it has a
+  // menu can change (the Trash emptied) without the card being redrawn.
+  const wanted = cardIsInBulkSelection(card) || cardHasSelectMenu(card);
+  if (!wanted) {
+    if (existing) existing.remove();
+    return;
+  }
+  if (existing) return;
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = "lgCardMenuBtn";
@@ -117,7 +164,11 @@ document.addEventListener(
   "pointerover",
   (e) => {
     const card = previewCardForEventTarget(e.target);
-    if (card) ensureCardMenuButton(card);
+    if (!card) return;
+    // Only when the pointer comes onto the card, not moving inside it.
+    const from = previewCardForEventTarget(e.relatedTarget);
+    if (from === card) return;
+    ensureCardMenuButton(card);
   },
   true,
 );
@@ -142,13 +193,8 @@ function openSelectMenuForCard(card) {
   const key = String(card.dataset.previewItemKey || "");
   if (!key) return;
   if (!cardIsInBulkSelection(card)) {
-    if (hasBulkSelection()) {
-      clearBulkTagSelection();
-      WS.view.bulkSelectMode = false;
-      refreshBulkSelectionUiFromPreview();
-    }
-    WS.view.previewSelectAnchorKey = key;
-    setPreviewSelectionKey(key, { activate: true, skipReveal: true });
+    mouseSelectOnly(card);
+    if (!cardHasSelectMenu(card)) return;
   }
   const menuOpenOnIt =
     appActionMenuEl?.classList?.contains("open") &&
@@ -160,6 +206,231 @@ function openSelectMenuForCard(card) {
     return;
   }
   openAppMenuForSelectionKeybindAction();
+}
+
+/* ----- Choosing cards with the mouse, as Finder does ----- */
+
+/* A click picks one card. ⌘-click adds a card or takes it out. ⇧-click adds
+   everything from the anchor (the last card picked with a click or ⌘-click)
+   to the card clicked, on top of what was picked before that range -- so
+   ⌘ and ⇧ weave together freely, and a second ⇧-click from the same anchor
+   replaces that range instead of adding a new one, as Finder does. */
+const MOUSE_SELECTION = {
+  context: "", // the grid these belong to
+  anchorKey: "",
+  base: null, // what was picked before the anchor's range
+  last: null, // what the last mouse pick left, to notice key changes since
+  started: false, // the bulk selection was started with the mouse
+};
+
+function mouseSelectionContext() {
+  return String(currentPreviewSelectionContextKeyFromState() || "");
+}
+
+function mouseSelectionSnapshot() {
+  return {
+    p: Array.from(WS.view.bulkTagSelectedPaths || []),
+    t: Array.from(WS.view.bulkTagFolderSelectedKeys || []),
+    f: Array.from(WS.view.bulkFileSelectedIds || []),
+  };
+}
+
+function mouseSelectionSnapshotKey(snap) {
+  if (!snap) return "";
+  return [snap.p.slice().sort(), snap.t.slice().sort(), snap.f.slice().sort()]
+    .map((list) => list.join("\u0000"))
+    .join("\u0001");
+}
+
+// The sets are shared per folder (syncBulkSelectionForCurrentDir), so they are
+// refilled in place, never replaced.
+function mouseSelectionRestore(snap) {
+  WS.view.bulkTagSelectedPaths.clear();
+  WS.view.bulkTagFolderSelectedKeys.clear();
+  WS.view.bulkFileSelectedIds.clear();
+  if (!snap) return;
+  snap.p.forEach((v) => WS.view.bulkTagSelectedPaths.add(v));
+  snap.t.forEach((v) => WS.view.bulkTagFolderSelectedKeys.add(v));
+  snap.f.forEach((v) => WS.view.bulkFileSelectedIds.add(v));
+}
+
+function mouseSelectionCardCount() {
+  return (
+    WS.view.bulkTagSelectedPaths.size +
+    WS.view.bulkTagFolderSelectedKeys.size +
+    WS.view.bulkFileSelectedIds.size
+  );
+}
+
+function mouseSelectionFinish(key) {
+  if (!mouseSelectionCardCount()) WS.view.bulkSelectMode = false;
+  MOUSE_SELECTION.context = mouseSelectionContext();
+  MOUSE_SELECTION.last = mouseSelectionSnapshot();
+  MOUSE_SELECTION.started = !!WS.view.bulkSelectMode;
+  setPreviewSelectionKey(key, { activate: true, skipReveal: true });
+  refreshBulkSelectionUiFromPreview();
+}
+
+// The mouse's picks are still what is selected (no key or other grid has
+// changed them since).
+function mouseSelectionIsCurrent() {
+  return (
+    MOUSE_SELECTION.context === mouseSelectionContext() &&
+    !!WS.view.bulkSelectMode &&
+    mouseSelectionSnapshotKey(MOUSE_SELECTION.last) ===
+      mouseSelectionSnapshotKey(mouseSelectionSnapshot())
+  );
+}
+
+function mouseSelectOnly(card) {
+  const key = String(card?.dataset?.previewItemKey || "");
+  if (!key) return;
+  if (WS.view.bulkSelectMode || mouseSelectionCardCount()) {
+    clearBulkTagSelection();
+    WS.view.bulkSelectMode = false;
+  }
+  WS.view.previewSelectAnchorKey = key;
+  MOUSE_SELECTION.anchorKey = key;
+  MOUSE_SELECTION.base = { p: [], t: [], f: [] };
+  mouseSelectionFinish(key);
+}
+
+function mouseSelectToggle(card) {
+  const key = String(card?.dataset?.previewItemKey || "");
+  if (!key) return;
+  if (!WS.view.bulkSelectMode) {
+    // Starting a selection of several: the card picked before joins it only
+    // if it was picked (clicked) -- not merely where the keys left the cursor.
+    const prior = String(WS.view.previewSelectedKey || "");
+    mouseSelectionRestore(null);
+    WS.view.bulkSelectMode = true;
+    if (
+      prior &&
+      prior !== key &&
+      prior === MOUSE_SELECTION.anchorKey &&
+      MOUSE_SELECTION.context === mouseSelectionContext()
+    ) {
+      const priorCard = findPreviewSelectableCardByKey(prior);
+      if (priorCard) addPreviewCardBulkSelection(priorCard);
+    }
+  }
+  togglePreviewCardBulkSelection(card);
+  WS.view.previewSelectAnchorKey = key;
+  MOUSE_SELECTION.anchorKey = key;
+  MOUSE_SELECTION.base = mouseSelectionSnapshot();
+  mouseSelectionFinish(key);
+}
+
+function mouseSelectRange(card) {
+  const key = String(card?.dataset?.previewItemKey || "");
+  if (!key) return;
+  let anchor = "";
+  let base = null;
+  if (mouseSelectionIsCurrent() && MOUSE_SELECTION.anchorKey) {
+    anchor = MOUSE_SELECTION.anchorKey;
+    base = MOUSE_SELECTION.base;
+  } else if (WS.view.bulkSelectMode) {
+    // Changed by the keys since: build on what is selected now.
+    anchor = String(WS.view.previewSelectAnchorKey || WS.view.previewSelectedKey || key);
+    base = mouseSelectionSnapshot();
+  } else {
+    anchor = String(WS.view.previewSelectedKey || key);
+    base = { p: [], t: [], f: [] };
+  }
+  if (!findPreviewSelectableCardByKey(anchor)) anchor = key;
+  mouseSelectionRestore(base);
+  addPreviewSelectionRange(anchor, key, false);
+  WS.view.bulkSelectMode = true;
+  WS.view.previewSelectAnchorKey = anchor;
+  MOUSE_SELECTION.anchorKey = anchor;
+  MOUSE_SELECTION.base = base;
+  mouseSelectionFinish(key);
+}
+
+function mouseOpenCard(card) {
+  const key = String(card?.dataset?.previewItemKey || "");
+  if (!key) return;
+  if (WS.view.previewSelectedKey !== key) mouseSelectOnly(card);
+  if (typeof card.__previewOpenAction === "function") card.__previewOpenAction();
+  else openSelectedPreviewItem();
+}
+
+function mouseClickCard(card, e) {
+  if (!previewThumbnailSelectionEnabled()) {
+    mouseOpenCard(card);
+    return;
+  }
+  const cmd = e.metaKey || e.ctrlKey;
+  if (e.shiftKey) mouseSelectRange(card);
+  else if (cmd) mouseSelectToggle(card);
+  else if (e.detail >= 2) mouseOpenCard(card);
+  else mouseSelectOnly(card);
+}
+
+/* ----- What is selected, made plain ----- */
+
+// While a selection of several is up, the cards in it are marked alike (ring,
+// fill and a check), the key cursor on a card outside it is not drawn as if it
+// were picked, and the top bar says how many there are.
+const MOUSE_CHECK_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+
+function syncSelectionMarks() {
+  const bulk = hasBulkSelection();
+  const root = document.documentElement;
+  if (!bulk) MOUSE_SELECTION.started = false;
+  root.classList.toggle("lgBulkSelecting", bulk);
+  if (previewBodyEl) {
+    previewBodyEl.querySelectorAll(".lgSelCheck").forEach((el) => {
+      const card = el.closest("[data-preview-item-key]");
+      if (!bulk || !card || !card.classList.contains("bulkSelected")) el.remove();
+    });
+    if (bulk) {
+      previewBodyEl.querySelectorAll("[data-preview-item-key].bulkSelected").forEach((card) => {
+        if (card.querySelector(":scope .lgSelCheck")) return;
+        const mark = document.createElement("span");
+        mark.className = "lgSelCheck";
+        mark.setAttribute("aria-hidden", "true");
+        mark.innerHTML = MOUSE_CHECK_SVG;
+        card.appendChild(mark);
+      });
+    }
+  }
+  let count = document.getElementById("titleSelectionCount");
+  const btns = document.getElementById("titleBtns");
+  if (!count && btns) {
+    count = document.createElement("button");
+    count.type = "button";
+    count.id = "titleSelectionCount";
+    count.title = "Clear the selection";
+    btns.insertBefore(count, btns.querySelector("#titleFilterChips"));
+  }
+  if (count) {
+    const n = bulk ? mouseSelectionCardCount() : 0;
+    count.hidden = !n;
+    count.textContent = n ? `${n} selected` : "";
+  }
+}
+
+// Every change of selection is drawn by updatePreviewSelectionClasses, keys or
+// mouse; the marks follow it. (Top-level functions are window properties, so
+// replacing it reaches every caller, as debug mode's timings do.)
+(function wrapSelectionClassesForMarks() {
+  const original = window.updatePreviewSelectionClasses;
+  if (typeof original !== "function") return;
+  window.updatePreviewSelectionClasses = function () {
+    const result = original.apply(this, arguments);
+    try {
+      syncSelectionMarks();
+    } catch {}
+    return result;
+  };
+})();
+
+function clearSelectionFromTopBar() {
+  clearBulkTagSelection();
+  WS.view.bulkSelectMode = false;
+  refreshBulkSelectionUiFromPreview();
 }
 
 /* ----- Clicking through the menus ----- */
@@ -257,19 +528,31 @@ function mouseClickInAppMenu(menu, e) {
     return true;
   }
   if (btn.dataset.appMenuControl) {
-    // A Controls row: the first click opens its key cells, the next one waits
-    // for the new key (or clears, on the Clear cell).
+    // A Controls row, one click per job: the key cell (or the name) waits for
+    // the new key -- "Press key…", then any key -- and Clear clears. A click
+    // on the waiting cell again stops waiting.
     const id = btn.dataset.appMenuControl;
-    if (APP_MENU_CONTROLS_EDIT_ID !== id) {
-      startAppMenuControlsEdit(id);
-    } else {
-      const clearCell = target.closest(
-        ".appMenuControlClear:not(.appMenuControlClearEmpty)",
-      );
-      APP_MENU_CONTROLS_EDIT_BTN = clearCell ? 1 : 0;
+    if (APP_MENU_CONTROLS_CAPTURE_ID === id) {
+      APP_MENU_CONTROLS_CAPTURE_ID = "";
       renderAppMenuControlRow(id);
-      handleAppMenuControlsKey(menu, "enterDir", MOUSE_FAKE_KEY_EVENT);
+      return true;
     }
+    if (APP_MENU_CONTROLS_EDIT_ID !== id) startAppMenuControlsEdit(id);
+    const clearCell = target.closest(
+      ".appMenuControlClear:not(.appMenuControlClearEmpty)",
+    );
+    APP_MENU_CONTROLS_EDIT_BTN = clearCell ? 1 : 0;
+    renderAppMenuControlRow(id);
+    handleAppMenuControlsKey(menu, "enterDir", MOUSE_FAKE_KEY_EVENT);
+    return true;
+  }
+  const step = target.closest(".lgFilterStep");
+  if (step && btn.dataset.appMenuFilterControl) {
+    // A filter's − and +: five points a click, as the keys step it.
+    suppressMenuAutoClose();
+    APP_MENU_FILTER_EDIT_KEY = btn.dataset.appMenuFilterControl;
+    setMenuHighlight(menu, btn);
+    stepAppMenuFilterEdit(Number(step.dataset.step) < 0 ? -1 : 1);
     return true;
   }
   if (btn.classList.contains("dropdownMenuSubmenuTrigger")) {
@@ -312,12 +595,48 @@ window.addEventListener(
       return;
     }
 
+    if (target.closest("#titleSelectionCount")) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      clearSelectionFromTopBar();
+      return;
+    }
+
     const menu = appActionMenuEl;
-    if (menu && menu.classList.contains("open") && menu.contains(target)) {
+    const menuOpen = !!(menu && menu.classList.contains("open"));
+    if (menuOpen && menu.contains(target)) {
       if (mouseClickInAppMenu(menu, e)) {
         e.preventDefault();
         e.stopImmediatePropagation();
       }
+      return;
+    }
+
+    // Waiting for a key for a Controls row: a click anywhere else cancels.
+    if (APP_MENU_CONTROLS_CAPTURE_ID) stopAppMenuControlsEdit();
+
+    const card = previewCardForEventTarget(target);
+    if (card && !target.closest("input, textarea, .tagEditInput")) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (menuOpen) {
+        allowMenuClose();
+        closeAppMenu();
+      }
+      mouseClickCard(card, e);
+      return;
+    }
+
+    // A click on the empty space around the cards lets go of a selection of
+    // several, as in Finder.
+    if (
+      !card &&
+      previewBodyEl &&
+      previewBodyEl.contains(target) &&
+      !target.closest("input, textarea, button") &&
+      hasBulkSelection()
+    ) {
+      clearSelectionFromTopBar();
     }
   },
   true,
