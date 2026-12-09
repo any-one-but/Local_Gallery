@@ -601,6 +601,16 @@ the only loud thing. What that put in place, and what new work should follow:
   spacing.
 - **Keys are written as macOS writes them**: `keyLabel` gives ⌃⌥⇧⌘ in Apple's
   order run into the key (⇧⌘W, ⌥↑, Esc), for every list of keys.
+- **Menu rows are in strict columns** (`alignMenuColumns`, end of
+  `menus/menu-key-hints.js`, run after `decorateMenuRowKeyHints`): icon and
+  name on the left, then value (right-aligned), key, checkmark and chevron,
+  each its own column, kept empty on rows that lack it so the marks line up
+  down a level. A column takes room only in a level where a row uses it; the
+  key column is as wide as the level's widest key (measured on a canvas). The
+  check is drawn in `.menuRowCheck`, not the old `::after`. Rows drawn their
+  own way (Controls, Filters, Jump to..., day pages) have no icon-and-name
+  label and are left alone. The drill-down heading takes the level's name
+  only, never its value or key (it used to read "SortName").
 - **Menu rows show their own key** (`menus/menu-key-hints.js`,
   `decorateMenuRowKeyHints`, run after each build in `openAppMenu` and
   `refreshAppMenuContents`): a row that runs a bound control shows its key in
@@ -1609,21 +1619,43 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   do cards and `#appActionMenu` take the pointer (`keyboard-only.css` keeps
   them `pointer-events: none` otherwise), does the ⋯ show and does hovering
   move the menu's cursor. A keyboard user sees nothing new.
-- **Top bar settings button** (`#titleSettingsBtn`, grid column 5): opens the
-  settings menu as Tab does, then drops it under the button
-  (`APP_MENU_DOCK_POS`); a second click closes it.
+- **Top bar settings button** (`#titleSettingsBtn`, grid column 1, left of
+  the path): opens the settings menu as Tab does, then drops it under the
+  button (`APP_MENU_DOCK_POS`); a second click closes it. Because of it the
+  top bar can no longer be hidden (`topBarEnabled` is always true; a stored
+  `showTopBar: false` is ignored, and the Appearance row is gone).
 - **⋯ on a card** (`.lgCardMenuBtn`, added on hover, top-right like the
   score pill) and **right-click on a card**: the select menu for that card,
-  or for the whole selection when the card is part of it.
+  or for the whole selection when the card is part of it. A card with no
+  select menu gets no ⋯ (`cardHasSelectMenu` asks the select menu's own
+  builder: the utility containers never have one, an empty Trash has none),
+  and right-click on it only selects it.
 - **In the menu**: hover is the cursor (`menuKeyActive`), a chevron row opens
   its level (`enterMenuSubmenuFromTrigger`; a cycler's list, never the next
   value), the level's name gets a back chevron and steps out, as does a
   right-click; Jump to..., Calendar, a day page and Controls rows are driven
   through their own key handlers with a stand-in event. The legacy
   hover-opens-submenu listeners skip `#appActionMenu`.
-- **Selection** is the old `handlePreviewCardSelection` (click, ⌘-click,
-  ⇧-click), with one change: a single trusted click on the selected card no
-  longer opens it; a double-click does.
+- **Selection is Finder's** (`MOUSE_SELECTION`, the window capture click
+  router; `handlePreviewCardSelection` no longer sees mouse clicks). A click
+  picks one card, a double-click opens it, ⌘-click adds or takes out one,
+  ⇧-click adds the range from the anchor (the last card clicked or
+  ⌘-clicked) **on top of** what was picked before it, so ⌘ and ⇧ weave freely;
+  a second ⇧-click from the same anchor replaces that range. The card the keys
+  left the cursor on joins a ⌘-click selection only if it was itself clicked.
+  If the keys changed the selection since, ⇧ builds on what is selected now.
+  A click on empty grid space lets go of the selection.
+- **A selection of several is drawn plainly** (`syncSelectionMarks`, which
+  wraps `updatePreviewSelectionClasses`): every picked card has the same ring
+  and fill plus a check badge (`.lgSelCheck`), the key cursor on an unpicked
+  card is only a thin grey ring (`html.lgBulkSelecting`), and the top bar
+  shows "N selected" (`#titleSelectionCount`; a click clears it). This holds
+  for a selection made with the keys too.
+- **Controls with the mouse**: a click on a row's key cell (or name) waits
+  for the new key ("Press key…"), a click on Clear clears; a click elsewhere
+  cancels the wait. **Filters**: each row has − and + (`.lgFilterStep`, in
+  `buildAppMenuFilterControlButton`, shown only while the mouse is in use)
+  stepping it as the keys do.
 - The mouse's back button is the back key (or a level back in the menu).
 - `dev_send_mouse` (dev only) sends real moves, clicks and wheel turns.
 
@@ -2248,7 +2280,7 @@ on screen in place. How:
   `align-items: flex-end` -- which is what gives a lone bubble a positioning
   context the size of the card.
 
-**`Appearance`** holds Theme, Theme color, Accent color, Top bar, bubble
+**`Appearance`** holds Theme, Theme color, Accent color, Key hint, bubble
 styling, float tags and float utility containers. **Thumbnails** (which holds
 Icon placement, Score placement and Trim before last dash) is a top-level menu
 entry of its own, right after it; Menu placement and Select Menu are in
@@ -2282,13 +2314,11 @@ at any depth, those of the Tags it holds (`getActiveTagPreviewMetricNodes`);
 with nothing to count they read "Empty" -- they used to fall back to the
 place's trimmed name, which read as a stray word after the path. A new filter or override belongs in that list.
 
-**Top bar** (`showTopBar`, on by default; `topBarEnabled`,
-`applyTopBarFromOptions`) hides `#titlePane` everywhere with
-`#app.topBarHidden`, the same zero-height row open media uses. The search lives
-in that bar, so off means no search at all: a search in progress is cleared
-when it is hidden, the field is disabled (`syncButtons` keeps it so), and the
-`/` and `.` keys that focus it do nothing. (Menu placement and Select Menu:
-see "Two menus".)
+**Top bar** is always shown (on the `mouse-controls` branch: it holds the
+settings button, so the `showTopBar` switch was removed from Appearance and
+`topBarEnabled` answers true; `applyTopBarFromOptions` and the
+`#app.topBarHidden` rule remain). (Menu placement and Select Menu: see "Two
+menus".)
 
 **Theme color / Accent color** (`uiTint`, `uiHighlight`, cyclers under
 Theme; called UI color tint and UI highlight color until 2026-10-23, and
