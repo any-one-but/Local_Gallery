@@ -399,6 +399,11 @@ function buildAppMenuMusicSubmenu() {
     musicMenuRow("Previous song", "music:previous", () => musicPrevious()),
     musicMenuRow("Shuffle", "music:shuffle", () => musicToggleOption("musicShuffle", "Shuffle"), musicShuffleEnabled()),
     musicMenuRow("Repeat song", "music:repeat", () => musicToggleOption("musicRepeat", "Repeat song"), musicRepeatEnabled()),
+    // Every other sound in the app (videos), the same switch as the mute key.
+    musicMenuRow("Video sound", "music:videosound", () => {
+      toggleDefaultVideoAudioMode();
+      renderMusicPlayer();
+    }, previewVideoMode() !== "muted"),
   ];
   if (MUSIC.tracks.length) {
     rows.push(

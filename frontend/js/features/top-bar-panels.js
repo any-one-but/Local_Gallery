@@ -369,7 +369,12 @@ function renderMusicPanel(panel) {
       musicToggleOption("musicRepeat", "Repeat song"),
     ),
   );
-  panel.append(now, transport);
+  panel.append(now, transport, tpVolumeRow());
+  panel.append(
+    tpSwitchRow("luFilm", "Video sound", previewVideoMode() !== "muted", () =>
+      toggleDefaultVideoAudioMode(),
+    ),
+  );
 
   if (MUSIC.tracks.length) {
     panel.append(tpHead("Songs"));
@@ -388,6 +393,51 @@ function renderMusicPanel(panel) {
     panel.append(list);
   }
   renderTopPanelMusicProgress();
+}
+
+const TP_VOLUME_SPEAKER =
+  '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/>';
+function tpVolumeIcon(percent) {
+  const waves =
+    percent <= 0
+      ? '<line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/>'
+      : percent < 50
+        ? '<path d="M16 9a5 5 0 0 1 0 6"/>'
+        : '<path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TP_VOLUME_SPEAKER}${waves}</svg>`;
+}
+
+/* The app's one volume (App volume, Option+Up / Option+Down), as a slider.
+   Dragging changes it live; the panel is not redrawn under the drag. */
+function tpVolumeRow() {
+  const row = tpEl("div", "tpVolume");
+  const icon = tpEl("span", "tpVolumeIcon");
+  const slider = document.createElement("input");
+  slider.type = "range";
+  slider.className = "tpSlider";
+  slider.min = "0";
+  slider.max = "100";
+  slider.step = "5";
+  slider.setAttribute("aria-label", "Volume");
+  const label = tpEl("span", "tpVolumeValue");
+  const show = (v) => {
+    icon.innerHTML = tpVolumeIcon(v);
+    label.textContent = `${v}%`;
+    slider.style.setProperty("--tp-fill", `${v}%`);
+  };
+  const now = appVolumePercent();
+  slider.value = String(now);
+  show(now);
+  slider.addEventListener("input", () => {
+    const v = normalizeAppVolumeValue(Number(slider.value));
+    setOptionValue("appVolume", v);
+    applyAppVolumeEverywhere();
+    show(v);
+  });
+  slider.addEventListener("change", () => metaScheduleSave());
+  slider.addEventListener("click", (e) => e.stopPropagation());
+  row.append(icon, slider, label);
+  return row;
 }
 
 function renderTopPanelMusicProgress() {
