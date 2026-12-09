@@ -24,9 +24,7 @@ const APP_MENU_ROW_KEY_ACTIONS = Object.freeze({
   }),
   Appearance: Object.freeze({
     Theme: "cycleAppTheme",
-    "Bubble diffusion": "cycleGlassDiffusion",
     "Float tags": "toggleFloatTags",
-    "Float utility containers": "toggleFloatSpecialContainers",
   }),
   Thumbnails: Object.freeze({
     "Thumbnail size": "cycleThumbnailSize",
@@ -39,6 +37,7 @@ const APP_MENU_ROW_KEY_ACTIONS = Object.freeze({
     "Previous song": "musicPrevious",
     Shuffle: "musicToggleShuffle",
     "Repeat song": "musicToggleRepeat",
+    "Video sound": "muteToggle",
   }),
 });
 

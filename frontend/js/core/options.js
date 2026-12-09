@@ -1512,7 +1512,44 @@ function normalizeOptions(o) {
     filmCornerOverlayIntensity,
   };
   Object.assign(out, normalizedThumbnailVisibility);
+  // Run through the same normalisers as everything else, so a pinned value
+  // has exactly the shape a stored one would.
+  const fixed = fixedOptionValues();
+  Object.assign(out, fixed, {
+    appMenuDistance: normalizeAppMenuDistanceValue(fixed.appMenuDistance, d.appMenuDistance),
+    appMenuHeight: normalizeAppMenuHeightValue(fixed.appMenuHeight, d.appMenuHeight),
+    appMenuPlacement: normalizeAppMenuPlacementValue(fixed.appMenuPlacement, d.appMenuPlacement),
+    bubbleTint: normalizeBubbleTintValue(fixed.bubbleTint, d.bubbleTint),
+    glassDiffusion: getGlassDiffusionFromOptions({ glassDiffusion: fixed.glassDiffusion }),
+    cardCaptions: normalizeCardCaptionsValue(fixed.cardCaptions, d.cardCaptions),
+  });
   return out;
+}
+
+// Settings that are no longer settings (2026-12-09, Jo): each is pinned to the
+// value Jo's library had, whatever a settings file says, and has no row in the
+// menus. A function, not a const, because normalizeOptions runs at load.
+function fixedOptionValues() {
+  return {
+    // Experimental
+    thumbnailEdits: true,
+    defaultThumbnailsOnly: false,
+    appMenuSidebar: "off",
+    selectMenuSidebar: "off",
+    appMenuPlacement: "item",
+    appMenuDistance: 3,
+    appMenuHeight: 4,
+    cardCaptions: "on",
+    // Appearance
+    showKeyHint: false,
+    showSpecialContainerSpacerRow: false,
+    glassDiffusion: 30,
+    bubbleTint: 60,
+    // Thumbnails
+    typeIconPlacement: "name",
+    scorePlacement: "name",
+    mediaThumbnails: true,
+  };
 }
 
 // Called by normalizeOptions, which runs before this block is reached at load,

@@ -301,7 +301,6 @@ const APP_ITEM_MENU_ACTION_KEYBIND_IDS = new Set([
   "renameSelection",
   "toggleMuteMessages",
   "toggleFloatTags",
-  "toggleFloatSpecialContainers",
   "cycleThumbnailSize",
   "cycleVideoSkipStep",
   "cycleVideoEndBehavior",
@@ -501,23 +500,10 @@ const KEYBIND_ACTIONS = [
     section: "panes",
   },
   {
-    id: "toggleFloatSpecialContainers",
-    label: "Float utility containers",
-    hint: "Toggle the blank spacer row separating the utility containers (and Favorites) from the Tags below them.",
-    section: "panes",
-  },
-  {
     id: "cycleThumbnailSize",
     label: "Next thumbnail size",
     hint: "Cycle how large media thumbnails are in the preview grid.",
     section: "thumbnails",
-  },
-  {
-    id: "cycleGlassDiffusion",
-    label: "Next diffusion",
-    hint: "Cycle how hard every translucent surface frosts, from Off to 100%.",
-    section: "thumbnails",
-    hiddenInUi: true,
   },
   {
     id: "toggleHideBeforeLastDash",

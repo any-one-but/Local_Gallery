@@ -942,6 +942,7 @@ const APP_MENU_NESTED_ICON_KEYS = Object.freeze({
     "Previous song": "luSkipBack",
     Shuffle: "luShuffle",
     "Repeat song": "luRepeat1",
+    "Video sound": "luFilm",
     Songs: "luListOrdered",
   }),
   Songs: Object.freeze({

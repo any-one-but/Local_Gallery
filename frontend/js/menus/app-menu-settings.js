@@ -156,15 +156,6 @@ function buildAppMenuThumbnailsSubmenu() {
   const fullRes = fullResThumbnailsEnabled(options);
   const mediaThumbs = mediaThumbnailsEnabled(options);
   return createDropdownMenuSubmenu("Thumbnails", [
-    // First because it gates everything below it: off, no tile paints media at
-    // all. closeAfter for the same reason as Full resolution — it refreshes the
-    // workspace, so there is no tree left to rebuild the markers over.
-    appMenuChoiceButton(
-      "Media thumbnails",
-      () => setAppMenuMediaThumbnails(!mediaThumbs),
-      mediaThumbs,
-      true,
-    ),
     buildAppMenuCycleButton(
       "Thumbnail size",
       THUMBNAIL_SIZE_CYCLE,
@@ -178,19 +169,6 @@ function buildAppMenuThumbnailsSubmenu() {
       () => setAppMenuFullResThumbnails(!fullRes),
       fullRes,
       true,
-    ),
-    // What shares the name's pill on a card -- see arrangeCardPills.
-    buildAppMenuCycleButton(
-      "Icon placement",
-      TYPE_ICON_PLACEMENT_CYCLE,
-      typeIconPlacement(),
-      setAppMenuTypeIconPlacement,
-    ),
-    buildAppMenuCycleButton(
-      "Score placement",
-      SCORE_PLACEMENT_CYCLE,
-      scorePlacement(),
-      setAppMenuScorePlacement,
     ),
     appMenuChoiceButton(
       "Trim before last dash",
@@ -244,52 +222,10 @@ function applyExperimentalThumbnailModeChange(message) {
 }
 
 function buildAppMenuExperimentalSubmenu() {
-  const options = WS.meta?.options || {};
-  const edits = thumbnailEditsEnabled(options);
-  const defaultsOnly = defaultThumbnailsOnlyEnabled(options);
-  // Only the switches that live nowhere else. Media thumbnails, Full
-  // resolution and Thumbnail size are under Appearance -> Thumbnails, Animated
-  // filters under the filters and Utility containers in Basics.
+  // Fixed since 2026-12-09 (Jo): Thumbnail edits, Default thumbnails only,
+  // both sidebars, Menu placement, Select Menu and Folder names are no longer
+  // settings; their values are pinned in fixedOptionValues (core/options.js).
   return createDropdownMenuSubmenu("Experimental", [
-    // closeAfter on every switch that refreshes the workspace, as under
-    // Thumbnails: there is no tree left to rebuild the markers over.
-    appMenuChoiceButton(
-      "Thumbnail edits",
-      () => setAppMenuThumbnailEdits(!edits),
-      edits,
-      true,
-    ),
-    appMenuChoiceButton(
-      "Default thumbnails only",
-      () => setAppMenuDefaultThumbnailsOnly(!defaultsOnly),
-      defaultsOnly,
-      true,
-    ),
-    buildAppMenuCycleButton(
-      "Sidebar settings menu",
-      MENU_SIDEBAR_CYCLE,
-      appMenuSidebarSide(options),
-      setAppMenuSidebar,
-    ),
-    buildAppMenuCycleButton(
-      "Sidebar select menu",
-      MENU_SIDEBAR_CYCLE,
-      selectMenuSidebarSide(options),
-      setSelectMenuSidebar,
-    ),
-    // Where the app menu opens when it is not a sidebar, and (Select Menu)
-    // how far from the item and how high either menu sits when it opens at
-    // the item. Moved here from Appearance.
-    buildAppMenuPlacementButton(options),
-    buildAppMenuSelectMenuSubmenu(),
-    // Where a folder card's name goes: under the picture or on it
-    // (card-captions.css).
-    buildAppMenuCycleButton(
-      "Folder names",
-      CARD_CAPTIONS_CYCLE,
-      cardCaptions(),
-      setAppMenuCardCaptions,
-    ),
     // Whether a picture opened from the grid grows out of its card
     // (media/open-zoom.js).
     buildAppMenuCycleButton(
@@ -476,41 +412,9 @@ function buildAppMenuAppearanceSettingsSubmenu() {
     buildAppMenuUiTintButton(options),
     buildAppMenuUiHighlightButton(options),
     appMenuChoiceButton(
-      "Key hint",
-      () => setAppMenuKeyHint(!keyHintEnabled()),
-      keyHintEnabled(),
-    ),
-    // Diffusion lives here rather than under Thumbnails because it is not a
-    // thumbnail setting any more -- it reaches the title bar, the menus, the
-    // overlays and the search field as well as the pills on each card.
-    buildAppMenuCycleButton(
-      "Bubble diffusion",
-      GLASS_DIFFUSION_CYCLE,
-      getGlassDiffusionFromOptions(options),
-      setAppMenuGlassDiffusion,
-    ),
-    buildAppMenuCycleButton(
-      "Bubble tint",
-      BUBBLE_TINT_CYCLE,
-      getBubbleTintFromOptions(options),
-      (value) => {
-        setOptionValue("bubbleTint", normalizeBubbleTintValue(value));
-        applyOptionsEverywhere(false);
-        showStatusMessage(
-          `Bubble tint: ${labelForCycleValue(BUBBLE_TINT_CYCLE, getBubbleTintFromOptions())}`,
-        );
-        return true;
-      },
-    ),
-    appMenuChoiceButton(
       "Float tags",
       () => handleExtrasKeybindAction("toggleFloatTags"),
       !!options.showTagFolderSpacerRow,
-    ),
-    appMenuChoiceButton(
-      "Float utility containers",
-      () => handleExtrasKeybindAction("toggleFloatSpecialContainers"),
-      !!options.showSpecialContainerSpacerRow,
     ),
   ]);
 }

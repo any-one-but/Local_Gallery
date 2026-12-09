@@ -172,25 +172,11 @@ function handleExtrasKeybindAction(action) {
       showStatusMessage(`Float tags: ${next ? "On" : "Off"}`);
       return true;
     }
-    case "toggleFloatSpecialContainers": {
-      const next = toggleOptionValue("showSpecialContainerSpacerRow");
-      applyOptionsEverywhere(false);
-      showStatusMessage(`Float utility containers: ${next ? "On" : "Off"}`);
-      return true;
-    }
     case "cycleThumbnailSize": {
       const next = cycleOptionValue("thumbnailSize", THUMBNAIL_SIZE_CYCLE);
       applyOptionsEverywhere(false);
       showStatusMessage(
         `Thumbnail size: ${labelForCycleValue(THUMBNAIL_SIZE_CYCLE, next)}`,
-      );
-      return true;
-    }
-    case "cycleGlassDiffusion": {
-      const next = cycleOptionValue("glassDiffusion", GLASS_DIFFUSION_CYCLE);
-      applyOptionsEverywhere(false);
-      showStatusMessage(
-        `Diffusion: ${labelForCycleValue(GLASS_DIFFUSION_CYCLE, next)}`,
       );
       return true;
     }
