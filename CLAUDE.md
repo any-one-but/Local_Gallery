@@ -167,8 +167,6 @@ verbatim, and served by `lgapp://local/` like the page itself:
   `getAppMetaDirectoryHandle`).
 - `frontend/js/theme-boot.js` -- the tiny `<head>` script that paints the
   remembered look before anything else.
-- `frontend/js/no-mouse-scroll.js` -- stops the mouse wheel and trackpad from
-  scrolling anything (see "No scroll bars").
 - `frontend/js/<area>/*.js` -- the gallery script, by feature: `core/` (host
   detection, names and paths, ALT folders, options, `WS`, UI references,
   status, dialogs), `appearance/` (colour schemes, theme, filters, the filter
@@ -622,14 +620,12 @@ the only loud thing. What that put in place, and what new work should follow:
   `TITLE_PATH_SEPARATOR` (" › ") and `updateTitleLabel` splits on it to draw the
   crumbs (grey, then the current one in the title colour). The search field
   has a magnifier and a "/" key cap inside it.
-- **No scroll bars, and no scrolling by mouse or trackpad** (Jo, 2026-12-07:
-  the grids are built to be moved through with the keys, not at whatever
-  speed a wheel goes). `styles/base-layout.css` hides every bar, and
-  `js/no-mouse-scroll.js` (loaded right after `theme-boot.js`) stops every
-  wheel except in a text field, anywhere in Variations, over an open document (`.mdPreview`) and over a very tall or wide picture
-  (`tallScrollMode` / `wideScrollMode`). Zooming a picture by wheel or pinch
-  still works, since its viewer reads the wheel first. Nothing sets the
-  pointing-hand cursor.
+- **No scroll bars, but the wheel scrolls** (bars hidden 2026-12-07; the
+  wheel was stopped too until the `mouse-controls` branch, 2026-12-09, Jo:
+  mouse controls on top of the keys). `styles/base-layout.css` hides every
+  bar; nothing stops the wheel any more (`js/no-mouse-scroll.js` is gone).
+  Zooming a picture by wheel or pinch still works, since its viewer reads the
+  wheel first. Nothing sets the pointing-hand cursor.
 - **Card names go under the picture** for folder and Tag cards
   (`styles/card-captions.css`; Experimental -> Folder names, `cardCaptions`,
   "below" by default, "on" puts the pills back exactly; a root with no
@@ -1601,6 +1597,35 @@ keyboard (`cycleVariant`, `cycleVersion`, `pickVariantByIndex`, `shuffleMix`)
 skips what is held off, so the keys move between the chips you could have
 clicked. `normalize()` coerces a missing `conditions` to `[]`, and
 `remapConditions()` re-points every id when a project or a block is duplicated.
+
+### Mouse controls (on top of the keys, `features/mouse-controls.js`)
+
+First draft on the `mouse-controls` branch (2026-12-09, Jo). Every one of
+these calls what a key already calls; nothing is reachable by mouse alone.
+
+- **The mouse is "in use" from a real move until the next key**
+  (`html.lgPointerActive`; a move with the same position, which Chromium sends
+  when the page changes under a resting pointer, does not count). Only then
+  do cards and `#appActionMenu` take the pointer (`keyboard-only.css` keeps
+  them `pointer-events: none` otherwise), does the ⋯ show and does hovering
+  move the menu's cursor. A keyboard user sees nothing new.
+- **Top bar settings button** (`#titleSettingsBtn`, grid column 5): opens the
+  settings menu as Tab does, then drops it under the button
+  (`APP_MENU_DOCK_POS`); a second click closes it.
+- **⋯ on a card** (`.lgCardMenuBtn`, added on hover, top-right like the
+  score pill) and **right-click on a card**: the select menu for that card,
+  or for the whole selection when the card is part of it.
+- **In the menu**: hover is the cursor (`menuKeyActive`), a chevron row opens
+  its level (`enterMenuSubmenuFromTrigger`; a cycler's list, never the next
+  value), the level's name gets a back chevron and steps out, as does a
+  right-click; Jump to..., Calendar, a day page and Controls rows are driven
+  through their own key handlers with a stand-in event. The legacy
+  hover-opens-submenu listeners skip `#appActionMenu`.
+- **Selection** is the old `handlePreviewCardSelection` (click, ⌘-click,
+  ⇧-click), with one change: a single trusted click on the selected card no
+  longer opens it; a double-click does.
+- The mouse's back button is the back key (or a level back in the menu).
+- `dev_send_mouse` (dev only) sends real moves, clicks and wheel turns.
 
 ### Keyboard-only interaction
 
