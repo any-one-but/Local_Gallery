@@ -905,7 +905,6 @@ const APP_MENU_NESTED_ICON_KEYS = Object.freeze({
     Theme: "luSunMoon",
     "Theme color": "luPalette",
     "Accent color": "luScan",
-    "Top bar": "luAppWindow",
     "Key hint": "luKeyboard",
     "Bubble diffusion": "luCloudFog",
     "Bubble tint": "luPaintbrush",

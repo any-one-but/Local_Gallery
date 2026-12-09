@@ -462,11 +462,6 @@ function buildAppMenuAppearanceSettingsSubmenu() {
     buildAppMenuUiTintButton(options),
     buildAppMenuUiHighlightButton(options),
     appMenuChoiceButton(
-      "Top bar",
-      () => setAppMenuTopBar(!topBarEnabled()),
-      topBarEnabled(),
-    ),
-    appMenuChoiceButton(
       "Key hint",
       () => setAppMenuKeyHint(!keyHintEnabled()),
       keyHintEnabled(),

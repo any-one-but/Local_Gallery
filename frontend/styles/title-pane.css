@@ -42,7 +42,7 @@
    own line under the path. */
 #titlePaneTop {
   display: grid;
-  grid-template-columns: minmax(0, auto) minmax(0, auto) minmax(180px, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, auto) minmax(0, auto) minmax(180px, 1fr) auto;
   align-items: center;
   width: 100%;
   min-width: 0;
@@ -52,7 +52,7 @@
 }
 
 #titleMain {
-  grid-column: 1;
+  grid-column: 2;
   grid-row: 1;
   justify-self: start;
   width: auto;
@@ -74,7 +74,7 @@
 }
 
 #directoriesSearchRow {
-  grid-column: 3;
+  grid-column: 4;
   grid-row: 1;
   justify-self: end;
   display: flex;
@@ -160,7 +160,7 @@
    the ellipsis below are what let them give way first when the window narrows
    -- the path is the more important of the two and keeps its room. */
 #titleBtns {
-  grid-column: 2;
+  grid-column: 3;
   grid-row: 1;
   justify-self: start;
   width: auto;
@@ -206,7 +206,7 @@
    the two keys every other key is found from. Goes first when the window
    is narrow, and with Appearance -> Key hint off. */
 #titleKeyHint {
-  grid-column: 4;
+  grid-column: 5;
   grid-row: 1;
   display: flex;
   align-items: center;

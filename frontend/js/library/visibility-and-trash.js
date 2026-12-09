@@ -119,9 +119,10 @@ function tortoiseNavigationEnabled() {
   return false;
 }
 
+// The top bar can no longer be hidden (it holds the settings button the mouse
+// needs); a stored `showTopBar: false` is ignored.
 function topBarEnabled() {
-  const opt = WS.meta && WS.meta.options ? WS.meta.options : null;
-  return !(opt && opt.showTopBar === false);
+  return true;
 }
 
 // Hiding the top bar takes its search with it: a search in progress is
@@ -149,14 +150,6 @@ function setAppMenuKeyHint(shown) {
   setOptionValue("showKeyHint", !!shown);
   applyOptionsEverywhere(false);
   showStatusMessage(`Key hint: ${shown ? "On" : "Off"}`);
-  return true;
-}
-
-function setAppMenuTopBar(shown) {
-  setOptionValue("showTopBar", !!shown);
-  applyOptionsEverywhere(false);
-  syncButtons();
-  showStatusMessage(`Top bar: ${shown ? "On" : "Off"}`);
   return true;
 }
 
