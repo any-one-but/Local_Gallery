@@ -14,7 +14,9 @@ const APP_MENU_ROW_KEY_ACTIONS = Object.freeze({
     "Reveal hidden items": "toggleShowHiddenFolder",
     "Utility containers": "toggleUtilityContainers",
     Untagged: "toggleUntaggedContainer",
+    "Float tags": "toggleFloatTags",
     Slideshow: "slideshow",
+    "Video sound": "muteToggle",
     "Disable messages": "toggleMuteMessages",
   }),
   Filters: Object.freeze({
@@ -24,7 +26,6 @@ const APP_MENU_ROW_KEY_ACTIONS = Object.freeze({
   }),
   Appearance: Object.freeze({
     Theme: "cycleAppTheme",
-    "Float tags": "toggleFloatTags",
   }),
   Thumbnails: Object.freeze({
     "Thumbnail size": "cycleThumbnailSize",
@@ -37,7 +38,6 @@ const APP_MENU_ROW_KEY_ACTIONS = Object.freeze({
     "Previous song": "musicPrevious",
     Shuffle: "musicToggleShuffle",
     "Repeat song": "musicToggleRepeat",
-    "Video sound": "muteToggle",
   }),
 });
 

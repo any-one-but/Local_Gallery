@@ -166,31 +166,31 @@ html:not(.lgPointerActive) #appActionMenu {
   pointer-events: none;
   user-select: none;
 }
-#appActionMenu .appMenuStatsLine {
+:is(#appActionMenu, #lgTopPanel) .appMenuStatsLine {
   display: flex;
   align-items: center;
   gap: 10px;
   flex: 1 1 auto;
   min-width: 0;
 }
-#appActionMenu .appMenuStatsName {
+:is(#appActionMenu, #lgTopPanel) .appMenuStatsName {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#appActionMenu .appMenuStatsRank {
+:is(#appActionMenu, #lgTopPanel) .appMenuStatsRank {
   display: inline-block;
   min-width: 2.2em;
   color: var(--color0-secondary);
   font-variant-numeric: tabular-nums;
 }
-#appActionMenu .appMenuStatsLine .statsLedgerScoreBar {
+:is(#appActionMenu, #lgTopPanel) .appMenuStatsLine .statsLedgerScoreBar {
   flex: 0 0 64px;
   height: 4px;
 }
-#appActionMenu .appMenuStatsScore {
+:is(#appActionMenu, #lgTopPanel) .appMenuStatsScore {
   flex: 0 0 auto;
   min-width: 3ch;
   text-align: right;
@@ -198,13 +198,13 @@ html:not(.lgPointerActive) #appActionMenu {
 }
 /* The number carries the same sign colour as its bar; a score of zero is a
    fact rather than a direction, so it stays in the muted body colour. */
-#appActionMenu .appMenuStatsScore.positive {
+:is(#appActionMenu, #lgTopPanel) .appMenuStatsScore.positive {
   color: var(--stats-score-positive-color);
 }
-#appActionMenu .appMenuStatsScore.negative {
+:is(#appActionMenu, #lgTopPanel) .appMenuStatsScore.negative {
   color: var(--stats-score-negative-color);
 }
-#appActionMenu .appMenuStatsScore.zero {
+:is(#appActionMenu, #lgTopPanel) .appMenuStatsScore.zero {
   color: var(--color0-secondary);
 }
 
@@ -291,25 +291,25 @@ html:not(.lgPointerActive) #appActionMenu {
 
 /* Calendar: a scrollable month grid, a touch wider than a normal menu so
    each day has room to breathe. */
-#appActionMenu .appMenuCalendar {
+:is(#appActionMenu, #lgTopPanel) .appMenuCalendar {
   width: 380px;
   max-width: 380px;
   max-height: min(68vh, 520px);
   overflow: auto;
   padding: 4px;
 }
-#appActionMenu .appMenuCalendar .scoreHistoryMonth {
+:is(#appActionMenu, #lgTopPanel) .appMenuCalendar .scoreHistoryMonth {
   margin: 0 0 12px;
 }
-#appActionMenu .appMenuCalendar .scoreHistoryCalendarGrid {
+:is(#appActionMenu, #lgTopPanel) .appMenuCalendar .scoreHistoryCalendarGrid {
   gap: 3px;
 }
-#appActionMenu .appMenuCalendar .scoreHistoryCalendarDay {
+:is(#appActionMenu, #lgTopPanel) .appMenuCalendar .scoreHistoryCalendarDay {
   min-height: 40px;
   font-size: 12px;
 }
 /* The day cursor uses the same blue as the regular selection border. */
-#appActionMenu .appMenuCalendar .scoreHistoryCalendarDay.appMenuCalendarDaySelected {
+:is(#appActionMenu, #lgTopPanel) .appMenuCalendar .scoreHistoryCalendarDay.appMenuCalendarDaySelected {
   outline: 2px solid var(--anchor-internal-color2-primary);
   outline-offset: -2px;
   position: relative;

@@ -2,18 +2,51 @@
    Basics, Look and Music for the mouse (js/features/top-bar-panels.js). Drawn
    like the Variations Look menu: solid, on the menu radius, no rim or shadow. */
 
-/* The buttons: the settings gear and the three panel buttons, left of the
-   path. */
-#titleMouseBtns {
+/* The top bar in three parts: the gear, path and counts on the left, the
+   section icons in the middle -- centred on the window -- and the search on
+   the right. The two sides share what is left equally, so the middle stays
+   in the middle. */
+#titlePaneTop.lgTopBarCentered {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+#titleLeft {
   grid-column: 1;
   grid-row: 1;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 12px;
+  min-width: 0;
+  overflow: hidden;
+}
+#titleLeft > #titleMain {
+  flex: 0 1 auto;
+}
+#titleLeft > #titleBtns {
+  flex: 0 1 auto;
+}
+#titleLeft #titleSettingsBtn {
+  flex: none;
   margin-left: -4px;
 }
-#titleMouseBtns #titleSettingsBtn {
-  margin-left: 0;
+#titleMouseBtns {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+#titleRight {
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  min-width: 0;
+}
+#titleRight > #directoriesSearchRow {
+  flex: 0 1 320px;
+  max-width: 320px;
 }
 .titleMouseBtn {
   display: grid;
@@ -27,8 +60,8 @@
   color: var(--color0-secondary);
 }
 .titleMouseBtn svg {
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
 }
 .titleMouseBtn:hover,
 .titleMouseBtn.on {
@@ -393,4 +426,232 @@
   border-radius: 50%;
   background: #fff;
   box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.25);
+}
+
+/* ----- The generic panel: drawn from the keyboard menu's own rows ----- */
+#lgTopPanel button.tpRow,
+#lgTopPanel .tpSubMain,
+#lgTopPanel .tpChevron,
+#lgTopPanel .tpTitle {
+  width: 100%;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+#lgTopPanel[data-kind="select"] {
+  width: 300px;
+}
+#lgTopPanel .tpTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 6px;
+  margin-bottom: 4px;
+  font-size: var(--text-headline);
+  font-weight: var(--weight-semibold);
+}
+#lgTopPanel .tpTitle svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+#lgTopPanel .tpBack {
+  border-radius: var(--menu-item-radius);
+}
+#lgTopPanel .tpBack svg {
+  transform: scaleX(-1);
+  color: var(--color0-secondary);
+}
+#lgTopPanel .tpBack:hover {
+  background: var(--ui-control-bg);
+}
+#lgTopPanel .tpItemTitle {
+  padding: 4px 6px 8px;
+  font-size: var(--text-headline);
+  font-weight: var(--weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#lgTopPanel .tpScroll {
+  max-height: min(60vh, 520px);
+  overflow-y: auto;
+}
+#lgTopPanel .tpEmpty,
+#lgTopPanel .tpStatic {
+  padding: 4px 6px;
+  color: var(--color0-secondary);
+  font-size: var(--text-small);
+}
+#lgTopPanel .tpStatic .dropdownMenuTitle {
+  color: var(--color0-secondary);
+  font-weight: var(--weight-regular);
+  white-space: normal;
+  word-break: break-all;
+}
+#lgTopPanel .tpStatic .appMenuStatsRow {
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  color: var(--color0-primary);
+  font-size: var(--text-body);
+}
+#lgTopPanel .tpAction {
+  justify-content: flex-start;
+}
+#lgTopPanel .tpConfirming {
+  background: var(--accent);
+  color: var(--palette-accent-text);
+}
+#lgTopPanel .tpTwoLine {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  padding: 2px 0;
+}
+#lgTopPanel .tpTwoLine > span:first-child {
+  font-weight: var(--weight-semibold);
+}
+#lgTopPanel .tpSub {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color0-secondary);
+  font-size: var(--text-small);
+}
+#lgTopPanel .tpName > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#lgTopPanel .tpSubRow {
+  padding: 0;
+  gap: 2px;
+}
+#lgTopPanel .tpSubMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  min-height: var(--menu-row-h);
+  padding: 2px 6px;
+  border-radius: var(--menu-item-radius);
+}
+#lgTopPanel .tpChevron {
+  flex: none;
+  width: 28px;
+  display: grid;
+  place-items: center;
+  min-height: var(--menu-row-h);
+  border-radius: var(--menu-item-radius);
+  color: var(--color0-secondary);
+}
+#lgTopPanel .tpChevron svg {
+  width: 14px;
+  height: 14px;
+}
+#lgTopPanel .tpSubMain:hover,
+#lgTopPanel .tpChevron:hover {
+  background: var(--ui-control-bg);
+}
+#lgTopPanel .tpGo {
+  margin-bottom: 4px;
+  color: var(--accent);
+  font-weight: var(--weight-medium);
+}
+#lgTopPanel .tpScrollChips {
+  max-height: 180px;
+  overflow-y: auto;
+}
+#lgTopPanel .tpBlock > .tpSeg {
+  margin: 4px 0 0 23px;
+}
+
+/* Filters: a slider per filter, filled from none to the value. */
+#lgTopPanel .tpFilterHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#lgTopPanel .tpFilterValue {
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--color0-secondary);
+}
+#lgTopPanel .tpFilter .tpSlider {
+  width: calc(100% - 23px);
+  margin-left: 23px;
+}
+#lgTopPanel .tpSlider::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    to right,
+    var(--ui-control-hover-bg) 0 var(--tp-from, 0%),
+    var(--accent) var(--tp-from, 0%) var(--tp-to, var(--tp-fill, 0%)),
+    var(--ui-control-hover-bg) var(--tp-to, var(--tp-fill, 0%)) 100%
+  ) !important;
+}
+
+/* Controls: name, the key (click it, then press the new key), Clear. */
+#lgTopPanel .tpControl {
+  gap: 8px;
+}
+#lgTopPanel .tpControlName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#lgTopPanel .tpKeyChip {
+  flex: none;
+  min-width: 44px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--ui-control-bg);
+  color: var(--color0-primary);
+  font-size: var(--text-small);
+}
+#lgTopPanel .tpKeyChip.empty {
+  color: var(--color0-tertirary);
+  font-style: italic;
+}
+#lgTopPanel .tpKeyChip.capturing {
+  background: var(--accent);
+  color: var(--palette-accent-text);
+}
+#lgTopPanel .tpKeyChip:hover {
+  background: var(--ui-control-hover-bg);
+}
+#lgTopPanel .tpClear {
+  flex: none;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color0-secondary);
+  font-size: var(--text-small);
+}
+#lgTopPanel .tpClear:hover:not(:disabled) {
+  background: var(--ui-control-bg);
+  color: var(--color0-primary);
+}
+#lgTopPanel .tpClear:disabled {
+  visibility: hidden;
+}
+#lgTopPanel .tpDelta {
+  font-variant-numeric: tabular-nums;
+  color: var(--color0-secondary);
+}
+
+/* History: the calendar, clickable days. */
+#lgTopPanel .tpCalendar .appMenuCalendar {
+  width: auto;
+  max-width: none;
+}
+#lgTopPanel .tpCalendar .scoreHistoryCalendarDay.tpClickable:hover {
+  outline: 2px solid var(--anchor-internal-color2-primary);
+  outline-offset: -2px;
 }

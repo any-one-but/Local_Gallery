@@ -411,11 +411,6 @@ function buildAppMenuAppearanceSettingsSubmenu() {
     buildAppMenuThemeButton(options),
     buildAppMenuUiTintButton(options),
     buildAppMenuUiHighlightButton(options),
-    appMenuChoiceButton(
-      "Float tags",
-      () => handleExtrasKeybindAction("toggleFloatTags"),
-      !!options.showTagFolderSpacerRow,
-    ),
   ]);
 }
 
@@ -428,7 +423,9 @@ const APP_MENU_BASICS_ICON_KEYS = Object.freeze({
   "Reveal hidden items": "hidden",
   "Utility containers": "storage",
   Untagged: "untagged",
+  "Float tags": "luTags",
   Slideshow: "slideshow",
+  "Video sound": "luFilm",
   "Slideshow duration": "slideshowDuration",
   "Disable messages": "messagesOff",
 });
@@ -467,7 +464,19 @@ function buildAppMenuBasicsSubmenu() {
         () => handleExtrasKeybindAction("toggleUntaggedContainer"),
         showUntaggedFolderEnabled(),
       ),
+      appMenuChoiceButton(
+        "Float tags",
+        () => handleExtrasKeybindAction("toggleFloatTags"),
+        !!WS.meta?.options?.showTagFolderSpacerRow,
+      ),
       ...buildAppMenuSlideshowRows(),
+      // Every sound in the app but the music: the video mute setting, the
+      // same switch as the mute key (moved here from Music, 2026-12-09).
+      appMenuChoiceButton(
+        "Video sound",
+        () => toggleDefaultVideoAudioMode(),
+        previewVideoMode() !== "muted",
+      ),
       MUTE_MESSAGES_EXPOSED
         ? appMenuChoiceButton(
             "Disable messages",

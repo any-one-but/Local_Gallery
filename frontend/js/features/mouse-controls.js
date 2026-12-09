@@ -202,16 +202,13 @@ function openSelectMenuForCard(card) {
     mouseSelectOnly(card);
     if (!cardHasSelectMenu(card)) return;
   }
-  const menuOpenOnIt =
-    appActionMenuEl?.classList?.contains("open") &&
-    appMenuModeIsSelect() &&
-    APP_MENU_STATE?.anchor === card;
-  if (menuOpenOnIt) {
-    allowMenuClose();
-    closeAppMenu();
+  // The mouse's own version of the select menu (features/top-bar-panels.js);
+  // a key pressed in it hands over to the keyboard menu.
+  if (tpSelectMenuOpenOn(card)) {
+    closeTopPanel();
     return;
   }
-  openAppMenuForSelectionKeybindAction();
+  openMouseSelectPanel(card);
 }
 
 /* ----- Choosing cards with the mouse, as Finder does ----- */

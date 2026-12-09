@@ -365,7 +365,7 @@ function renderMusicProgress() {
 // screen, keeping the cursor where it is.
 function renderMusicPlayer() {
   // The top bar's Music panel (features/top-bar-panels.js) follows too.
-  if (typeof renderTopPanel === "function") renderTopPanel("music");
+  if (typeof renderTopPanel === "function") renderTopPanel("Music");
   if (!musicMenuIsShowing() || typeof refreshAppMenuContents !== "function") return;
   refreshAppMenuContents(captureNumberedMenuKeyState(appActionMenuEl));
 }
@@ -399,11 +399,20 @@ function buildAppMenuMusicSubmenu() {
     musicMenuRow("Previous song", "music:previous", () => musicPrevious()),
     musicMenuRow("Shuffle", "music:shuffle", () => musicToggleOption("musicShuffle", "Shuffle"), musicShuffleEnabled()),
     musicMenuRow("Repeat song", "music:repeat", () => musicToggleOption("musicRepeat", "Repeat song"), musicRepeatEnabled()),
-    // Every other sound in the app (videos), the same switch as the mute key.
-    musicMenuRow("Video sound", "music:videosound", () => {
-      toggleDefaultVideoAudioMode();
-      renderMusicPlayer();
-    }, previewVideoMode() !== "muted"),
+    // The app's one volume (Option+Up / Option+Down), the same setting the
+    // top bar's Music panel has as a slider.
+    buildAppMenuCycleButton(
+      "Volume",
+      Array.from({ length: 21 }, (_, i) => ({ value: String(i * 5), label: `${i * 5}%` })),
+      String(appVolumePercent()),
+      (value) => {
+        setOptionValue("appVolume", normalizeAppVolumeValue(Number(value)));
+        applyAppVolumeEverywhere();
+        metaScheduleSave();
+        showStatusMessage(`Volume ${appVolumePercent()}%`);
+        return true;
+      },
+    ),
   ];
   if (MUSIC.tracks.length) {
     rows.push(
