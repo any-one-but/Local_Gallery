@@ -560,6 +560,26 @@ const COMMANDS = {
     event.sender.sendInputEvent({ type: "keyUp", keyCode, modifiers: mods });
   },
 
+  // Development only: real (trusted) mouse input -- a move, a click (with a
+  // click count for double-clicks) or a wheel turn -- for testing the mouse
+  // controls the way the OS would send them.
+  dev_send_mouse: async ({ type, x, y, button, clickCount, modifiers, deltaY }, event) => {
+    if (!devMode()) throw "dev only";
+    const mods = Array.isArray(modifiers) ? modifiers : [];
+    const base = { x: Math.round(x), y: Math.round(y), modifiers: mods };
+    const btn = button || "left";
+    if (type === "move") {
+      event.sender.sendInputEvent({ ...base, type: "mouseEnter" });
+      event.sender.sendInputEvent({ ...base, type: "mouseMove" });
+    } else if (type === "wheel") {
+      event.sender.sendInputEvent({ ...base, type: "mouseWheel", deltaX: 0, deltaY: -Number(deltaY || 0), wheelTicksY: -Number(deltaY || 0) / 100, canScroll: true });
+    } else {
+      const count = Number(clickCount) || 1;
+      event.sender.sendInputEvent({ ...base, type: "mouseDown", button: btn, clickCount: count });
+      event.sender.sendInputEvent({ ...base, type: "mouseUp", button: btn, clickCount: count });
+    }
+  },
+
   // Development only: save what the page shows as a PNG, so a test script can
   // look at a screen without the window taking over the display.
   dev_capture: async ({ path: out }, event) => {
