@@ -7,6 +7,7 @@ import { blockGroupMenu, openDependsDialog } from "./depends.js";
 import { $, closeDialog, dialogOpen, toast } from "./dom.js";
 import { chipDrag, dragState } from "./drag.js";
 import { showHelp } from "./help.js";
+import { closeLookMenu } from "./look.js";
 import { closeVariations, isOpen } from "./main.js";
 import { assemble } from "./prompt.js";
 import { renderStack, visibleBlocks } from "./stack.js";
@@ -154,6 +155,7 @@ export function handleKey(e) {
   /* Escape unmodified only. ⌘⎋ and friends belong to the OS. */
   if (e.key === "Escape" && !e.metaKey && !e.ctrlKey && !e.altKey) {
     if (dialogOpen()) { closeDialog(); e.preventDefault(); return; }
+    if (closeLookMenu()) { e.preventDefault(); return; }
     /* In the filter field Escape means "give me the stack back", not "leave
        the field with the stack still cut down to a dozen rows". */
     if (e.target && e.target.id === "vxSearchInput") {

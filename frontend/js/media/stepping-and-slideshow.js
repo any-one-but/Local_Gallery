@@ -241,7 +241,10 @@ function showGlobalCursor() {
   document.body.classList.remove("cursor-hidden");
 }
 
+// Variations is its own sub-app, worked with the mouse: the cursor never
+// hides while it is open.
 function hideGlobalCursor() {
+  if (typeof variationsIsOpen === "function" && variationsIsOpen()) return;
   document.body.classList.add("cursor-hidden");
 }
 

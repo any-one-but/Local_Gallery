@@ -7,6 +7,7 @@ import { $, ROOT, closeDialog } from "./dom.js";
 import { cancelChipDrag, cancelDrag } from "./drag.js";
 import { showHelp } from "./help.js";
 import { clearSearch, focusSearch, handleKey } from "./keys.js";
+import { closeLookMenu, toggleLookMenu } from "./look.js";
 import { renderAll } from "./output.js";
 import { assemble } from "./prompt.js";
 import { newBank } from "./rail.js";
@@ -43,6 +44,9 @@ export async function openVariations() {
     ? document.activeElement : null;
   if (returnFocus && typeof returnFocus.blur === "function") returnFocus.blur();
   document.documentElement.classList.add("lgVariationsOpen");
+  /* Variations is worked with the mouse: the cursor stays (see
+     hideGlobalCursor), and comes back now if the gallery had hidden it. */
+  if (typeof showGlobalCursor === "function") showGlobalCursor();
   ROOT.classList.add("open");
   ROOT.setAttribute("aria-hidden", "false");
   if (!loaded) {
@@ -70,6 +74,7 @@ export function closeVariations() {
   cancelDrag();
   cancelChipDrag();
   closeDialog();
+  closeLookMenu();
   flushSave();
   clearInterval(clockTimer);
   clockTimer = null;
@@ -122,6 +127,7 @@ ROOT.addEventListener("click", (e) => {
   else if (cmd === "copy") copyText(assemble(), "Prompt copied");
   else if (cmd === "save-take") saveTake();
   else if (cmd === "new-bank") newBank();
+  else if (cmd === "look") toggleLookMenu();
   else if (cmd === "close-window") closeVariations();
 });
 

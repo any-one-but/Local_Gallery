@@ -396,6 +396,7 @@
           <span class="menusep" aria-hidden="true"></span>
           <button class="menuitem" data-cmd="toggle-rail" title="Show or hide the Library">Rail</button>
           <button class="menuitem" data-cmd="toggle-output" title="Show or hide the assembled prompt">Prompt</button>
+          <button class="menuitem" data-cmd="look" title="Light or dark, theme color and accent color">Look</button>
           <button class="menuitem" data-cmd="help" title="How Variations works, and its keys">?</button>
         </nav>
         <span class="searchbox" id="vxSearchBox">
@@ -410,6 +411,9 @@
         <span class="clock" id="vxClock"></span>
         <button class="menuitem closeitem" data-cmd="close-window" title="Close Variations (Esc)">Close</button>
       </header>
+
+      <!-- The Look menu (look.js): drawn under its button when open. -->
+      <div class="lookmenu" id="vxLookMenu" hidden></div>
 
       <div class="shell">
         <!-- Left rail: projects, word banks, takes -->

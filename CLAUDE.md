@@ -626,8 +626,7 @@ the only loud thing. What that put in place, and what new work should follow:
   the grids are built to be moved through with the keys, not at whatever
   speed a wheel goes). `styles/base-layout.css` hides every bar, and
   `js/no-mouse-scroll.js` (loaded right after `theme-boot.js`) stops every
-  wheel except in a text field, over Variations' assembled prompt
-  (`#vxOutput`), over an open document (`.mdPreview`) and over a very tall or wide picture
+  wheel except in a text field, anywhere in Variations, over an open document (`.mdPreview`) and over a very tall or wide picture
   (`tallScrollMode` / `wideScrollMode`). Zooming a picture by wheel or pinch
   still works, since its viewer reads the wheel first. Nothing sets the
   pointing-hand cursor.
@@ -1317,13 +1316,24 @@ reaches it only through `window.LGVariations`.
 The files: `store.js` (state, where it is saved, `normalize`, conditions,
 banks, notes, groups, dependencies), `prompt.js` (what reaches the prompt,
 the diff), `dom.js` (lookups inside `#variations`, `el`, icons, messages,
-dialogs), `rail.js`, `depends.js`, `stack.js` (filter, blocks, groups,
+dialogs), `look.js` (the Look menu), `rail.js`, `depends.js`, `stack.js` (filter, blocks, groups,
 mixer), `drag.js`, `output.js`, `actions.js` (every mutation, takes,
 clipboard, import, export), `keys.js`, `help.js`, `main.js`. Ids are prefixed
 `vx` (`#vxStackBody`) and `$`/`$$` search inside `#variations` only; class
 names are unprefixed, and every rule in `variations.css` is scoped under
 `#variations` (the gallery's own class rules that share a name, like `.name`
 or `.active`, are all scoped under gallery containers, so none reaches in).
+
+**It is a sub-app worked with the mouse** (2026-12-09, Jo): none of the
+gallery's keyboard-only rules apply inside it. The cursor never hides while
+it is open (`hideGlobalCursor` asks `variationsIsOpen()`, and opening shows
+it), and the wheel scrolls anywhere in `#variations` (`no-mouse-scroll.js`).
+Its top bar's **Look** button opens a small clicked menu (`look.js`,
+`#vxLookMenu`): Theme (Dark / Light), Theme color and Accent color as
+swatches. They are the app-wide `appTheme` / `uiTint` / `uiHighlight`, set
+through the gallery's own `setOptionValue` + `applyOptionsEverywhere`, the
+same as the Tab menu's Appearance rows; no status message, since the menu
+shows the pick. Escape or a click outside closes it.
 
 **The keyboard.** While open, Variations has the whole keyboard. The gallery
 stands aside by asking `variationsIsOpen()` (`keyboard/options-and-toggles.js`)
