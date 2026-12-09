@@ -603,7 +603,8 @@ the only loud thing. What that put in place, and what new work should follow:
   order run into the key (⇧⌘W, ⌥↑, Esc), for every list of keys.
 - **Menu rows are in strict columns** (`alignMenuColumns`, end of
   `menus/menu-key-hints.js`, run after `decorateMenuRowKeyHints`): icon and
-  name on the left, then value (right-aligned), key, checkmark and chevron,
+  name on the left, then value (right-aligned), key, and one end column that
+  holds a toggle's checkmark or a list's chevron (no row has both),
   each its own column, kept empty on rows that lack it so the marks line up
   down a level. A column takes room only in a level where a row uses it; the
   key column is as wide as the level's widest key (measured on a canvas). The
@@ -1258,6 +1259,19 @@ placement folder upward (`thumbnailMenuTargetsForTagEntry`).
 `applyContainerThumbnailToTarget` runs the chosen row through the same setters
 the file menu uses.
 
+### No filter presets (2026-12-09)
+
+The filters are what Filters in the settings menu says, saved as they are.
+Presets -- named sets of filter values, and the folder and Tag overrides that
+picked one -- are switched off by `FILTER_PRESETS_ENABLED = false`
+(`appearance/media-filters.js`): the Preset row, every Filters override row
+and the summary's "X filter" are gone, and `resolveMediaOverlayConfigForTarget`
+ignores stored picks. Nothing stored is deleted; flipping the flag brings it
+all back. In their place **Filters on** (`mediaFiltersOn`, on by default,
+`mediaFiltersSwitchedOn`, `setMediaFiltersOn`) turns the whole filter off and
+on with its values kept, and the bindable `cycleAppearancePresets` (id kept so
+saved keys still work) is now "Filters on or off".
+
 ### The media filter surface, and why `sourceDirty` exists
 
 `MediaFilterEngine` keeps one GL surface per media element and used to re-upload
@@ -1638,7 +1652,10 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   hover-opens-submenu listeners skip `#appActionMenu`.
 - **Selection is Finder's** (`MOUSE_SELECTION`, the window capture click
   router; `handlePreviewCardSelection` no longer sees mouse clicks). A click
-  picks one card, a double-click opens it, ⌘-click adds or takes out one,
+  picks one card, a double-click opens it, ⌘-click adds or takes out exactly
+  the card clicked (the card already selected is not added by itself, and
+  pressing ⌘ or ⇧ does not end "mouse in use", or the cards under a resting
+  pointer would stop taking clicks),
   ⇧-click adds the range from the anchor (the last card clicked or
   ⌘-clicked) **on top of** what was picked before it, so ⌘ and ⇧ weave freely;
   a second ⇧-click from the same anchor replaces that range. The card the keys
@@ -1657,6 +1674,21 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   `buildAppMenuFilterControlButton`, shown only while the mouse is in use)
   stepping it as the keys do.
 - The mouse's back button is the back key (or a level back in the menu).
+- **The menu highlight follows the pointer through rebuilds**
+  (`mouseFollowPointerInMenu`, called at the end of
+  `refreshAppMenuContents`, which also keeps each level's scroll): a rebuild
+  after an option, or the music player redrawing its section, used to put the
+  key cursor back on its own row and scroll for a few frames, so the
+  highlight flickered under a resting pointer.
+- **Top bar panels** (`features/top-bar-panels.js`,
+  `styles/top-bar-panels.css`): beside the gear (`#titleMouseBtns`), three
+  buttons open small clicked panels (`#lgTopPanel`, one element): **Basics**
+  (every Basics row: chips for Sort, Media filter, Slideshow duration; Mac
+  switches for the toggles), **Look** (Theme, Theme color, Accent color, the
+  same panel as Variations' Look menu) and **Music** (now playing, a line to
+  click into, shuffle / previous / play / next / repeat, the songs). Every
+  control calls what the menu row calls. A press outside, a key, or a resize
+  closes it; `renderMusicPlayer` / `renderMusicProgress` redraw it.
 - `dev_send_mouse` (dev only) sends real moves, clicks and wheel turns.
 
 ### Keyboard-only interaction
