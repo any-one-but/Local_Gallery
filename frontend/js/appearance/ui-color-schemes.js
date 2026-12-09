@@ -107,13 +107,14 @@ function uiColorSchemes() {
         [215, 30, 18], [210, 14, 40], [205, 10, 58], [196, 75, 40]),
     },
     {
-      // Twilight: a blue-violet sky with the last of the sun in the text and
-      // the accent. In light, lavender haze and warm surfaces.
+      // Indigo: deep blue-violet ink and an indigo accent, between Light blue
+      // and Purple. (It was an orange-accented "twilight" under the name
+      // Indigo until 2026-12-09; the stored id is still "dusk".)
       value: "dusk", label: "Indigo",
-      dark: side([248, 30, 7], [258, 24, 13], [262, 18, 23], [240, 30, 9],
-        [28, 60, 90], [20, 22, 70], [255, 10, 50], [24, 92, 64], true),
-      light: side([255, 22, 94], [30, 60, 98], [255, 14, 83], [25, 55, 97.5],
-        [250, 30, 18], [250, 12, 40], [250, 8, 56], [16, 80, 48]),
+      dark: side([236, 34, 7], [237, 26, 13], [238, 20, 23], [235, 32, 9],
+        [232, 30, 94], [234, 16, 72], [236, 10, 52], [238, 82, 70], true),
+      light: side([232, 34, 95], [230, 40, 99], [234, 20, 85], [232, 35, 98.5],
+        [238, 50, 18], [236, 18, 40], [236, 10, 57], [238, 66, 50]),
     },
     {
       // Blacklight: violet-black and glowing UV. In light, lilac paper and
