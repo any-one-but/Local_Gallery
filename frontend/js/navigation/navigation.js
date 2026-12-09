@@ -110,7 +110,11 @@ function handlePreviewCardSelection(card, openAction, e = null) {
     (WS.view.bulkTagSelectedPaths.size ||
       WS.view.bulkTagFolderSelectedKeys.size ||
       WS.view.bulkFileSelectedIds.size);
-  const shouldOpen = !!key && priorSelectedKey === key && !hadBulkSelection;
+  // A mouse opens with a double-click, as in Finder: one click on a card that
+  // is already selected leaves it selected.
+  const singleMouseClick = !!(e && e.isTrusted && e.detail === 1);
+  const shouldOpen =
+    !!key && priorSelectedKey === key && !hadBulkSelection && !singleMouseClick;
   if (hadBulkSelection) {
     clearBulkTagSelection();
     WS.view.bulkSelectMode = false;

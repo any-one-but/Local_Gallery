@@ -42,7 +42,7 @@
    own line under the path. */
 #titlePaneTop {
   display: grid;
-  grid-template-columns: minmax(0, auto) minmax(0, auto) minmax(180px, 1fr) auto;
+  grid-template-columns: minmax(0, auto) minmax(0, auto) minmax(180px, 1fr) auto auto;
   align-items: center;
   width: 100%;
   min-width: 0;

@@ -1,9 +1,8 @@
 /* Base layout
    Preview-only layout, the pane dividers and the app grid. */
 
-/* No scroll bars anywhere (Jo, 2026-12-07): everything is moved through with
-   the keys (js/no-mouse-scroll.js stops the wheel), so a bar would only show
-   a place the mouse cannot take you. */
+/* No scroll bars anywhere (Jo, 2026-12-07). The wheel and trackpad scroll
+   again (mouse controls), the way a Mac does with its bars hidden. */
 * {
   scrollbar-width: none !important;
 }

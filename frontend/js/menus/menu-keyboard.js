@@ -899,6 +899,8 @@ document.addEventListener("pointerover", (e) => {
   if (!submenu) return;
   const menu = submenu.closest && submenu.closest(".dropdownMenu.open");
   if (!menu) return;
+  // The app menu is a drill-down: a level opens on a click, never on hover.
+  if (menu.id === "appActionMenu") return;
   openDropdownSubmenuForTrigger(
     submenu.querySelector(":scope > .dropdownMenuSubmenuTrigger"),
   );
@@ -909,6 +911,7 @@ document.addEventListener("pointerout", (e) => {
   const submenu =
     target && target.closest ? target.closest(".dropdownMenuSubmenu") : null;
   if (!submenu) return;
+  if (submenu.closest("#appActionMenu")) return;
   const related = e.relatedTarget;
   if (related && submenu.contains && submenu.contains(related)) return;
   setDropdownSubmenuOpen(submenu, false);

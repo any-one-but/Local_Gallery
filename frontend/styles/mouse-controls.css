@@ -1,0 +1,100 @@
+/* Mouse controls
+   The top bar's settings button, the ⋯ on a card, and the menu as the mouse
+   sees it (js/features/mouse-controls.js). Everything else is unchanged. */
+
+/* The settings button: last in the top bar, after the key hint. Drawn like
+   the buttons in Variations' top bar -- no fill until hovered. */
+#titleSettingsBtn {
+  grid-column: 5;
+  grid-row: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--menu-item-radius);
+  background: transparent;
+  color: var(--color0-secondary);
+}
+#titleSettingsBtn svg {
+  width: 16px;
+  height: 16px;
+}
+#titleSettingsBtn:hover:not(:disabled) {
+  background: var(--ui-control-bg);
+  color: var(--color0-primary);
+}
+html:has(#appActionMenu.open:not(.appMenuSelectMode)) #titleSettingsBtn {
+  background: var(--ui-control-bg);
+  color: var(--color0-primary);
+}
+
+/* The ⋯ on a card: a small round pill in the top-right corner, made like the
+   score pill (same glass, same 10px inset), shown only while the pointer is
+   on the card. */
+.lgCardMenuBtn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pill-bg);
+  -webkit-backdrop-filter: var(--glass-blur-soft);
+  backdrop-filter: var(--glass-blur-soft);
+  color: var(--on-media-fg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-fast) var(--ease);
+}
+.lgCardMenuBtn svg {
+  width: 15px;
+  height: 15px;
+}
+html.lgPointerActive [data-preview-item-key]:hover .lgCardMenuBtn {
+  opacity: 1;
+  pointer-events: auto;
+}
+html.lgPointerActive .lgCardMenuBtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--tint-base) 88%, transparent);
+}
+
+/* In the menu the row under the pointer *is* the cursor (the script moves the
+   highlight there), so the browser's own hover fill is taken off, or two
+   rows would be lit once a key moves the cursor elsewhere. */
+#appActionMenu button:hover:not(:disabled):not(.menuKeyActive) {
+  background: transparent;
+}
+#appActionMenu
+  button.menuKeyActive:hover:not(:disabled):not(.appMenuFilterControl):not(.appMenuControlRow):not(.appMenuHistoryDayRow) {
+  background: var(--accent-soft);
+}
+
+/* A level's name is its back button while the mouse is in use: a chevron
+   before it, and a click (or a right-click anywhere in the menu) steps out. */
+html.lgPointerActive #appActionMenu.appMenuDrillDown .appMenuDrillHeader {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: auto;
+  border-radius: var(--menu-item-radius);
+}
+html.lgPointerActive #appActionMenu.appMenuDrillDown .appMenuDrillHeader::before {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-left: -2px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 18-6-6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m15 18-6-6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+html.lgPointerActive #appActionMenu.appMenuDrillDown .appMenuDrillHeader:hover {
+  color: var(--color0-primary);
+}

@@ -8,10 +8,14 @@
    styles and cursor:pointer), while their scroll container keeps pointer
    events so the wheel still scrolls. The Settings floating window
    (#menuOverlay) is deliberately left fully cursor-interactive. */
-#previewBody [data-preview-item-key] {
+/* ...until the mouse is really moved (html.lgPointerActive, set by
+   js/features/mouse-controls.js and cleared by the next key). Then cards and
+   the menu take clicks; while the keys are in use nothing under a resting
+   pointer reacts. */
+html:not(.lgPointerActive) #previewBody [data-preview-item-key] {
   pointer-events: none !important;
 }
-#appActionMenu {
+html:not(.lgPointerActive) #appActionMenu {
   pointer-events: none !important;
 }
 
