@@ -891,6 +891,7 @@ function decorateSelectMenuNestedIcons(item, map = SELECT_MENU_NESTED_ICON_KEYS)
 const APP_MENU_NESTED_ICON_KEYS = Object.freeze({
   Filters: Object.freeze({
     Preset: "luPalette",
+    "Filters on": "luBlend",
     "Animated filters": "luSparkles",
   }),
   Preset: Object.freeze({

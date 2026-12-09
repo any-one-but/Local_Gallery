@@ -533,8 +533,8 @@ const KEYBIND_ACTIONS = [
   },
   {
     id: "cycleAppearancePresets",
-    label: "Next filter preset",
-    hint: "Cycle appearance presets alphabetically, with Default first.",
+    label: "Filters on or off",
+    hint: "Turn the media filters on or off; their settings are kept.",
     section: "appearance",
   },
   {

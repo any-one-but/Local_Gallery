@@ -563,6 +563,7 @@ function titleFilterSummary() {
     // Filter preset.
     (c) => {
       if (typeof APPEARANCE_FILTERS_ENABLED !== "undefined" && !APPEARANCE_FILTERS_ENABLED) return "";
+      if (!FILTER_PRESETS_ENABLED) return "";
       const id = c.kind === "tag" ? metaGetTagAppearancePresetIdByKey(c.key) : metaGetFolderAppearancePresetId(c.path);
       return id ? `${appearancePresetDisplayName(id)} filter` : "";
     },

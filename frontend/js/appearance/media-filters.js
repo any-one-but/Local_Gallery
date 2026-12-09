@@ -45,8 +45,23 @@ function firstPresentOverlayValue(opt, ...keys) {
 // back to true restores exactly what was there.
 const APPEARANCE_FILTERS_ENABLED = true;
 
+// Filter presets are gone (2026-12-09, Jo): the filters are simply what the
+// Filters menu says, saved as they are. Stored presets and the folder / Tag
+// preset overrides are left on disk untouched and ignored; set this to true to
+// bring all of it back.
+const FILTER_PRESETS_ENABLED = false;
+
+// Filters on or off as a whole (Filters -> Filters on, and the bindable
+// toggleMediaFilters key). Off, nothing is drawn through the filter and the
+// values stay as they were for when it is turned on again.
+function mediaFiltersSwitchedOn() {
+  const opt = WS.meta && WS.meta.options ? WS.meta.options : null;
+  return !(opt && opt.mediaFiltersOn === false);
+}
+
 function buildMediaOverlayConfigFromOptions(opt) {
   if (!APPEARANCE_FILTERS_ENABLED) return null;
+  if (!mediaFiltersSwitchedOn()) return null;
   if (!opt) return null;
   const colorFilters = [];
   const brightnessAmount = optionalOverlayAmount(
@@ -475,7 +490,9 @@ function resolveAppearancePresetIdForTarget(target) {
 function resolveMediaOverlayConfigForTarget(target) {
   if (!APPEARANCE_FILTERS_ENABLED) return null;
   if (!mediaProcessingEnabledForTarget(target)) return null;
-  const presetId = resolveAppearancePresetIdForTarget(target);
+  const presetId = FILTER_PRESETS_ENABLED
+    ? resolveAppearancePresetIdForTarget(target)
+    : "";
   if (presetId) {
     const preset = getAppearancePresetById(presetId);
     if (preset)
@@ -661,6 +678,7 @@ function anyMediaFilterEnabled() {
     )
   )
     return true;
+  if (!FILTER_PRESETS_ENABLED) return false;
   if (WS.meta && WS.meta.dirAppearancePresetIds) {
     for (const presetId of WS.meta.dirAppearancePresetIds.values()) {
       const preset = getAppearancePresetById(presetId);

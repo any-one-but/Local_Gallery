@@ -52,7 +52,10 @@ function handleExtrasKeybindAction(action) {
       return true;
     }
     case "cycleAppearancePresets":
-      return cycleAppearancePresetKeybindAction();
+      // Presets are gone; the key that stepped through them turns the
+      // filters on and off (the id is kept so saved bindings still work).
+      if (FILTER_PRESETS_ENABLED) return cycleAppearancePresetKeybindAction();
+      return setMediaFiltersOn(!mediaFiltersSwitchedOn());
     case "cycleFolderSort": {
       WS.meta.dirSortMode = cycleDirSortMode(
         WS.meta.dirSortMode,

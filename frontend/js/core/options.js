@@ -944,6 +944,7 @@ function defaultOptions() {
     quickNavigation: true,
     showTopBar: true,
     showKeyHint: true,
+    mediaFiltersOn: true,
     typeIconPlacement: "name",
     cardCaptions: "below",
     mediaOpenAnimation: "zoom",
@@ -1344,6 +1345,8 @@ function normalizeOptions(o) {
       typeof src.showTopBar === "boolean" ? src.showTopBar : d.showTopBar,
     showKeyHint:
       typeof src.showKeyHint === "boolean" ? src.showKeyHint : d.showKeyHint,
+    mediaFiltersOn:
+      typeof src.mediaFiltersOn === "boolean" ? src.mediaFiltersOn : d.mediaFiltersOn,
     cardCaptions: normalizeCardCaptionsValue(src.cardCaptions, d.cardCaptions),
     mediaOpenAnimation:
       src.mediaOpenAnimation === "instant" || src.mediaOpenAnimation === "zoom"

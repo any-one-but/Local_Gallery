@@ -375,7 +375,7 @@ function createAddToTagCreateSubmenu(kind, onStart) {
     "sortMode",
     kind,
   );
-  const filtersButton = APPEARANCE_FILTERS_ENABLED
+  const filtersButton = APPEARANCE_FILTERS_ENABLED && FILTER_PRESETS_ENABLED
     ? createAddToTagDraftCycleButton(
         "Filters",
         appearancePresetMenuCycleOptions(),

@@ -12,8 +12,9 @@ function appearancePresetMenuCycleOptions() {
 }
 
 function createAppearancePresetCycleButton(options = {}) {
-  // No per-folder / per-tag / bulk "Filters" override while the system is off.
-  if (!APPEARANCE_FILTERS_ENABLED) return null;
+  // No per-folder / per-tag / bulk "Filters" override while the system is off,
+  // or since presets were removed.
+  if (!APPEARANCE_FILTERS_ENABLED || !FILTER_PRESETS_ENABLED) return null;
   const hasOverride = !!options.hasOverride;
   const currentPresetId = hasOverride
     ? normalizeAppearancePresetIdValue(options.currentPresetId)
@@ -80,6 +81,13 @@ function setAppMenuMediaThumbnails(enabled) {
   return true;
 }
 
+function setMediaFiltersOn(on) {
+  setOptionValue("mediaFiltersOn", !!on);
+  applyMediaFilterFromOptions();
+  showStatusMessage(`Filters ${on ? "on" : "off"}`);
+  return true;
+}
+
 function setAppMenuAnimatedFilters(value) {
   const next = normalizeAnimatedMediaFiltersValue(value, "on");
   setOptionValue("animatedMediaFilters", next);
@@ -119,7 +127,13 @@ function buildAppMenuAppearanceSubmenu() {
   if (!APPEARANCE_FILTERS_ENABLED) return null;
   const options = WS.meta?.options || {};
   const submenu = createDropdownMenuSubmenu("Filters", [
-    buildAppMenuPresetHybridSubmenu(options),
+    FILTER_PRESETS_ENABLED
+      ? buildAppMenuPresetHybridSubmenu(options)
+      : appMenuChoiceButton(
+          "Filters on",
+          () => setMediaFiltersOn(!mediaFiltersSwitchedOn()),
+          mediaFiltersSwitchedOn(),
+        ),
     buildAppMenuCycleButton(
       "Animated filters",
       ANIMATED_FILTER_CYCLE,

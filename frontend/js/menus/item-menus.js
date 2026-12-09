@@ -207,7 +207,7 @@ function buildFolderActionMenuDom(
   const makeFiltersEntry = () => {
     // The cycle button returns null while the appearance system is off; the
     // legacy action fallback must not step in and re-add the row.
-    if (!APPEARANCE_FILTERS_ENABLED) return null;
+    if (!APPEARANCE_FILTERS_ENABLED || !FILTER_PRESETS_ENABLED) return null;
     if (
       customHandlers &&
       typeof customHandlers.appearancePresetCycleButton === "function"
