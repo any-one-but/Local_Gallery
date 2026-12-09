@@ -627,7 +627,7 @@ the only loud thing. What that put in place, and what new work should follow:
   speed a wheel goes). `styles/base-layout.css` hides every bar, and
   `js/no-mouse-scroll.js` (loaded right after `theme-boot.js`) stops every
   wheel except in a text field, over Variations' assembled prompt
-  (`#vxOutput`) and over a very tall or wide picture
+  (`#vxOutput`), over an open document (`.mdPreview`) and over a very tall or wide picture
   (`tallScrollMode` / `wideScrollMode`). Zooming a picture by wheel or pinch
   still works, since its viewer reads the wheel first. Nothing sets the
   pointing-hand cursor.

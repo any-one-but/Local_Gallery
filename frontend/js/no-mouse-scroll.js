@@ -13,6 +13,7 @@
     if (el.closest("textarea, input, select, [contenteditable=''], [contenteditable='true']"))
       return true;
     if (el.closest("#vxOutput")) return true; // Variations' assembled prompt
+    if (el.closest("#previewBody .mdPreview")) return true; // an open document
     return !!el.closest("#filePreviewViewport.tallScrollMode, #filePreviewViewport.wideScrollMode");
   }
   document.addEventListener(
