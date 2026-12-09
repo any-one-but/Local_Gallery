@@ -981,6 +981,21 @@ otherwise hold a blank pending slot forever instead of falling back to the icon.
 Every card builder already starts its markup at the icon and only replaces it
 when a src comes back, so returning `""` is the whole mechanism.
 
+### Settings that are no longer settings (2026-12-09)
+
+Jo had these set the way they wanted and asked for them gone: each is pinned
+by `fixedOptionValues()` at the end of `normalizeOptions` (whatever a settings
+file says) and has no row, key or icon any more. Experimental: Thumbnail edits
+(on), Default thumbnails only (off), Sidebar settings menu and Sidebar select
+menu (off), Menu placement (at the item), Select Menu's Menu distance (3) and
+Menu height (4), Folder names (on the picture). Appearance: Key hint (off),
+Float utility containers (off), Bubble diffusion (30%), Bubble tint (60%).
+Thumbnails: Icon placement and Score placement (in the name), Media
+thumbnails (on). The keys `toggleFloatSpecialContainers` and
+`cycleGlassDiffusion` are gone. The code behind each value is untouched, so
+the descriptions below still say what each one does; Experimental now holds
+only Opening media and Thumbnail isn't the first file.
+
 ### Settings -> Experimental
 
 A top-level `Experimental` submenu (after Lock, `buildAppMenuExperimentalSubmenu`)
@@ -1662,9 +1677,15 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   left the cursor on joins a ⌘-click selection only if it was itself clicked.
   If the keys changed the selection since, ⇧ builds on what is selected now.
   A click on empty grid space lets go of the selection.
+- **The keys follow the same rules**: Select or unselect and Select a range
+  (`toggleSelectionInBulk`, `selectRangeInBulk`) call `mouseSelectToggle` /
+  `mouseSelectRange` in the grid, so keys and clicks weave one selection; with
+  nothing picked, the first range press picks the current card as the anchor.
 - **A selection of several is drawn plainly** (`syncSelectionMarks`, which
   wraps `updatePreviewSelectionClasses`): every picked card has the same ring
-  and fill plus a check badge (`.lgSelCheck`), the key cursor on an unpicked
+  (`--lg-bulk-stroke`, 4px, thicker than a lone selection's) and fill, the
+  picked card the keys are on a thicker one (`--lg-bulk-cursor-stroke`, 7px),
+  and no check badge (Jo, 2026-12-09), the key cursor on an unpicked
   card is only a thin grey ring (`html.lgBulkSelecting`), and the top bar
   shows "N selected" (`#titleSelectionCount`; a click clears it). This holds
   for a selection made with the keys too.
@@ -1686,7 +1707,9 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   (every Basics row: chips for Sort, Media filter, Slideshow duration; Mac
   switches for the toggles), **Look** (Theme, Theme color, Accent color, the
   same panel as Variations' Look menu) and **Music** (now playing, a line to
-  click into, shuffle / previous / play / next / repeat, the songs). Every
+  click into, shuffle / previous / play / next / repeat, a volume slider on
+  `appVolume`, a Video sound switch on `videoAudio` -- also a row in the
+  settings menu's Music -- and the songs). Every
   control calls what the menu row calls. A press outside, a key, or a resize
   closes it; `renderMusicPlayer` / `renderMusicProgress` redraw it.
 - `dev_send_mouse` (dev only) sends real moves, clicks and wheel turns.
