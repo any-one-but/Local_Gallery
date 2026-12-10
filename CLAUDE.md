@@ -999,7 +999,7 @@ Thumbnails: Icon placement and Score placement (in the name), Media
 thumbnails (on). The keys `toggleFloatSpecialContainers` and
 `cycleGlassDiffusion` are gone. The code behind each value is untouched, so
 the descriptions below still say what each one does; Experimental now holds
-only Opening media, Thumbnail isn't the first file, Scroll sensitivity and One step per swipe.
+only Opening media, Thumbnail isn't the first file, Scroll through media, Scroll sensitivity and One step per swipe.
 
 ### Settings -> Experimental
 
@@ -1717,7 +1717,10 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   selection of several and leaves no card marked (`html.lgNoCardSelected`,
   `setNoCardSelected`); the keys' cursor is kept underneath and is drawn again
   at the next key, card click or mouse back button.
-- **Scrolling through open media** (`MEDIA_WHEEL_NAVIGATION`, on; it was
+- **Scrolling through open media** (**Experimental -> Scroll through media**,
+  `mediaWheelNavigation`, on by default, `mediaWheelNavigationEnabled`; off,
+  a plain wheel zooms open media again and, once a pinch started the zoom,
+  pans it, as before the mouse work; it was
   briefly put on hold the same day) (`mediaWheelNavigate`, a window capture
   wheel listener): with a file open and not zoomed in, a sideways scroll or
   trackpad swipe is the next / previous file and an up-and-down scroll the

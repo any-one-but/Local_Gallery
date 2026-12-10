@@ -242,6 +242,12 @@ function buildAppMenuExperimentalSubmenu() {
       mediaOpenZoomMismatch(),
       setAppMenuMediaOpenZoomMismatch,
     ),
+    // Scrolling and swiping step through open media; off, they zoom it.
+    appMenuChoiceButton(
+      "Scroll through media",
+      () => toggleMediaWheelNavigation(),
+      mediaWheelNavigationEnabled(),
+    ),
     // How far a swipe or wheel must go to step through open media
     // (features/mouse-controls.js); Off lets the wheel do nothing there.
     buildAppMenuCycleButton(

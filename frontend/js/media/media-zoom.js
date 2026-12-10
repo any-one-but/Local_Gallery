@@ -280,7 +280,7 @@ function onMediaZoomWheel(e) {
   // (Jo, 2026-12-09). A plain scroll or swipe pans a zoomed picture, and at
   // fit it is left to mediaWheelNavigate (features/mouse-controls.js), which
   // moves sideways to the next file and up and down to the next folder.
-  if (MEDIA_WHEEL_NAVIGATION && !pinch && !e.metaKey) {
+  if (mediaWheelNavigationEnabled() && !pinch && !e.metaKey) {
     if (MEDIA_ZOOM.scale > 1) {
       if (!dx && !dy) return;
       MEDIA_ZOOM.tx -= dx;
@@ -290,6 +290,21 @@ function onMediaZoomWheel(e) {
       e.preventDefault();
       return;
     }
+    return;
+  }
+
+  // With Scroll through media off (Experimental), the zoom is as it was
+  // before: the gesture that started it decides what a plain wheel means.
+  if (!pinch && MEDIA_ZOOM.mode === "pinch") {
+    // Trackpad dialect: a two-finger scroll pans. At fit there is nothing to
+    // pan, so the event is left alone rather than swallowed.
+    if (!(MEDIA_ZOOM.scale > 1)) return;
+    if (!dx && !dy) return;
+    MEDIA_ZOOM.tx -= dx;
+    MEDIA_ZOOM.ty -= dy;
+    clampMediaZoomPan(container, surf.media);
+    applyMediaZoom(container);
+    e.preventDefault();
     return;
   }
 

@@ -878,7 +878,17 @@ window.addEventListener(
 // or ⌘ with the wheel, which zoom) is left to media-zoom.js.
 // On hold (Jo, 2026-12-09): the wheel and trackpad keep zooming open media
 // as they did. True turns the stepping on and makes zoom a pinch or ⌘-wheel.
-const MEDIA_WHEEL_NAVIGATION = true;
+// Experimental -> Scroll through media (mediaWheelNavigation, on by default).
+// Off, the wheel and trackpad zoom open media again (media/media-zoom.js).
+function mediaWheelNavigationEnabled() {
+  return WS.meta?.options?.mediaWheelNavigation !== false;
+}
+function toggleMediaWheelNavigation() {
+  const next = !mediaWheelNavigationEnabled();
+  setOptionValue("mediaWheelNavigation", next);
+  showStatusMessage(`Scroll through media: ${next ? "On" : "Off"}`);
+  return true;
+}
 const MEDIA_WHEEL = { x: 0, y: 0, locked: false, quiet: 0, lastMag: 0, stepAt: 0 };
 // How far a gesture must scroll to take a step: Experimental -> Scroll
 // sensitivity. 100% is 60px (Jo's ceiling, 2026-12-10: 6px was far too
@@ -983,7 +993,7 @@ function mediaWheelTargetIsMedia(target) {
 window.addEventListener(
   "wheel",
   (e) => {
-    if (!MEDIA_WHEEL_NAVIGATION || e.ctrlKey || e.metaKey) return;
+    if (!mediaWheelNavigationEnabled() || e.ctrlKey || e.metaKey) return;
     if (!WS.preview || WS.preview.kind !== "file") return;
     if (!mediaWheelTargetIsMedia(e.target)) return;
     if (MEDIA_ZOOM.scale > 1) return;

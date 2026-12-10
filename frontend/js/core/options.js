@@ -949,6 +949,7 @@ function defaultOptions() {
     cardCaptions: "below",
     mediaOpenAnimation: "zoom",
     mediaOpenZoomMismatch: "morph",
+    mediaWheelNavigation: true,
     mediaWheelSensitivity: 50,
     mediaWheelOneStep: false,
     scorePlacement: "corner",
@@ -1358,6 +1359,8 @@ function normalizeOptions(o) {
       ? src.mediaOpenZoomMismatch
       : d.mediaOpenZoomMismatch,
     // Experimental -> Scroll sensitivity: 0-100 in steps of 5 (0 is off).
+    // Experimental -> Scroll through media.
+    mediaWheelNavigation: src.mediaWheelNavigation !== false,
     // Experimental -> One step per swipe.
     mediaWheelOneStep: src.mediaWheelOneStep === true,
     mediaWheelSensitivity: (function () {

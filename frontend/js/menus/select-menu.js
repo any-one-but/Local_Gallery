@@ -928,6 +928,7 @@ const APP_MENU_NESTED_ICON_KEYS = Object.freeze({
     "Folder names": "luPanelBottom",
     "Opening media": "luMaximize",
     "Thumbnail isn't the first file": "luBlend",
+    "Scroll through media": "luMove",
     "Scroll sensitivity": "luMoveHorizontal",
     "One step per swipe": "luPause",
   }),
