@@ -87,7 +87,7 @@
   background: var(--glass-tint);
   -webkit-backdrop-filter: var(--glass-blur-strong);
   backdrop-filter: var(--glass-blur-strong);
-  border: 1px solid var(--hairline-strong);
+  border: 0;
   color: var(--color0-primary);
   font-size: var(--text-body);
   pointer-events: auto;
@@ -476,7 +476,6 @@
   background: color-mix(in srgb, var(--color0-primary) 9%, var(--tint-base));
   color: var(--color0-primary);
   font-size: var(--text-body);
-  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--color0-primary) 18%, transparent);
   animation: tpPopIn 120ms ease-out;
 }
 .tpPopup.tpOut {
@@ -536,7 +535,6 @@
   padding: 0;
   border-radius: 50%;
   background: var(--sw-bg, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color0-primary) 22%, transparent);
   transition: transform 120ms ease;
 }
 #lgTopPanel .tpSwatch:hover {
@@ -544,7 +542,6 @@
 }
 #lgTopPanel .tpSwatch.on {
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--color0-primary) 22%, transparent),
     0 0 0 2px var(--tint-base),
     0 0 0 4px var(--accent);
 }
@@ -745,8 +742,7 @@
   padding: 4px;
 }
 #lgTopPanel .scoreHistoryCalendarDay.tpDay:hover {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  background: var(--ui-control-hover-bg);
 }
 #lgTopPanel .tpBackLink {
   gap: 4px;
@@ -847,8 +843,7 @@
 }
 #lgTopPanel .tpTagNew {
   padding-left: 8px;
-  background: transparent;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color0-primary) 22%, transparent);
+  background: var(--ui-control-bg);
   color: var(--color0-secondary);
 }
 #lgTopPanel .tpTagNew:hover {
@@ -906,7 +901,6 @@
   color: var(--color0-primary);
   font-size: var(--text-body);
   text-align: center;
-  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--color0-primary) 20%, transparent);
   opacity: 0;
   transform: translate(-50%, -50%) scale(0.94);
   transition:

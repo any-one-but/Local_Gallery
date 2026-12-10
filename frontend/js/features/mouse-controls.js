@@ -874,7 +874,7 @@ window.addEventListener(
 // or ⌘ with the wheel, which zoom) is left to media-zoom.js.
 // On hold (Jo, 2026-12-09): the wheel and trackpad keep zooming open media
 // as they did. True turns the stepping on and makes zoom a pinch or ⌘-wheel.
-const MEDIA_WHEEL_NAVIGATION = false;
+const MEDIA_WHEEL_NAVIGATION = true;
 const MEDIA_WHEEL = { x: 0, y: 0, locked: false, quiet: 0 };
 const MEDIA_WHEEL_STEP_PX = 40;
 const MEDIA_WHEEL_QUIET_MS = 200;

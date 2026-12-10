@@ -1698,17 +1698,16 @@ these calls what a key already calls; nothing is reachable by mouse alone.
 - **A selection of several is drawn plainly** (`syncSelectionMarks`, which
   wraps `updatePreviewSelectionClasses`): every picked card has a check in its
   corner (`.lgSelCheck`) and no ring (Jo, 2026-12-09, back from a short spell
-  of thick rings), the card the keys are on has a thin grey ring, picked or
-  not (`html.lgBulkSelecting`), and the top bar shows "N selected"
+  of thick rings), the card the keys are on has the ordinary selection ring,
+  picked or not, exactly as with nothing picked (`html.lgBulkSelecting`), and the top bar shows "N selected"
   (`#titleSelectionCount`; a click clears it). This holds for a selection made
   with the keys too.
 - **Nothing selected**: a click on the empty space around the cards clears a
   selection of several and leaves no card marked (`html.lgNoCardSelected`,
   `setNoCardSelected`); the keys' cursor is kept underneath and is drawn again
   at the next key, card click or mouse back button.
-- **Scrolling through open media -- on hold** (`MEDIA_WHEEL_NAVIGATION =
-  false`, Jo, 2026-12-09: the wheel and trackpad keep zooming open media as
-  before; flipping it brings back all of this) (`mediaWheelNavigate`, a window capture
+- **Scrolling through open media** (`MEDIA_WHEEL_NAVIGATION`, on; it was
+  briefly put on hold the same day) (`mediaWheelNavigate`, a window capture
   wheel listener): with a file open and not zoomed in, a sideways scroll or
   trackpad swipe is the next / previous file and an up-and-down scroll the
   next / previous folder, the steps the keys take. One gesture is one step
@@ -1764,6 +1763,8 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   again closes it); Refresh app runs at once.
 - **The panels are the bubble surface** (`--glass-tint` and the strong blur,
   like `#appActionMenu`); the pop-up list and the confirm stay solid over them.
+  **No borders anywhere in them** (Jo, 2026-12-09): no rim on the panel, the
+  pop-up list or the confirm, none on swatches or the New tag chip.
 - **One rule for hover**: what is clicked as a whole (a row, a tab, a chip, a
   list item) takes the one hover fill; a control inside a row takes its own;
   nothing else changes under the pointer and nothing moves. The page's general
