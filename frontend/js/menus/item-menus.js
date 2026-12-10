@@ -31,10 +31,7 @@ function buildFileActionMenuDom(menuEl, rec, onAction) {
     return;
   }
   // The file's Set, then its Model, then a Tags tab (thumbnailMenuTargetItems).
-  const thumbnailButtons = thumbnailMenuTargetItems(
-    getThumbnailMenuTargetsForRecord(rec),
-    (label, targetAction) => makeBtn(label, targetAction),
-  );
+  const thumbnailButtons = fileThumbnailMenuItems(rec, onAction);
   // "Edit thumbnail" (the removed mouse crop editor) is intentionally omitted;
   // keyboard Cmd+arrow editing replaces it.
   const thumbnailSubmenu = createDropdownMenuSubmenu(
@@ -154,6 +151,17 @@ function buildFolderMenuState(dirNode) {
     showSetNoThumbnail:
       !isStorageGhost && canToggleFolderThumbMode && folderThumbMode !== "none",
     showSetRandomThumbnail: !isStorageGhost && canToggleFolderThumbMode && hasRandomCandidate,
+    canToggleFolderThumbMode,
+    thumbnailShows: hasPreset
+      ? "picked"
+      : !isRootNode && folderThumbMode === inferFolderThumbnailDefaultMode(p)
+        ? "default"
+        : folderThumbIsRotating
+          ? "rotate"
+          : folderThumbMode === "none"
+            ? "none"
+            : "default",
+    thumbnailDefaultRotates: !isRootNode && inferFolderThumbnailDefaultMode(p) === "rotate",
     canMoveToTrash:
       !isTrashRootPortal && isFolderPathMovableToTrash(p),
     canPutBack:
@@ -252,29 +260,24 @@ function buildFolderActionMenuDom(
     "Overrides",
     [sortEntry, filtersEntry, mediaTypeEntry].filter(Boolean),
   );
-  const thumbnailButtons = [];
-  if (state.showUseDefaultThumbnail)
-    thumbnailButtons.push(makeBtn("Default", "thumbnail-default"));
-  if (state.showSetRandomThumbnail)
-    thumbnailButtons.push(makeBtn("Random", "thumbnail-random"));
-  if (state.showSetRotateThumbnail)
-    thumbnailButtons.push(makeBtn("Shuffle", "thumbnail-rotate"));
-  if (state.showSetNoThumbnail)
-    thumbnailButtons.push(makeBtn("Blank", "thumbnail-none"));
-  // Every place above the folder first, each taking the picture this folder
-  // is showing, and the folder's own settings at the bottom. The root is never
-  // seen from outside, so it has no thumbnail and no Thumbnail submenu.
-  const aboveTargets = currentThumbnailRecordForDirNode(state.dirNode)
-    ? thumbnailMenuTargetsForDirNode(state.dirNode)
-    : [];
-  const thumbnailSubmenu = state.isRootNode
-    ? null
-    : createDropdownMenuSubmenu("Thumbnail", [
-        ...thumbnailMenuTargetItems(aboveTargets, (label, action) =>
-          makeBtn(label, action),
-        ),
-        createDropdownMenuSubmenu("This folder", thumbnailButtons),
-      ]);
+  // The folder's own thumbnail, in plain words (containerThumbnailMenuItems).
+  // The root is never seen from outside, so it has no Thumbnail submenu.
+  const canChangeThumb =
+    state.showSetRotateThumbnail || state.showSetNoThumbnail || state.showUseDefaultThumbnail;
+  const thumbnailSubmenu =
+    state.isRootNode || state.isStorageGhost || !canChangeThumb && !state.showSetRandomThumbnail
+      ? null
+      : createDropdownMenuSubmenu(
+          "Thumbnail",
+          containerThumbnailMenuItems({
+            current: state.thumbnailShows,
+            picked: state.thumbnailShows === "picked",
+            canChange: !state.isStorageGhost && state.canToggleFolderThumbMode,
+            canRandom: state.showSetRandomThumbnail,
+            defaultRotates: state.thumbnailDefaultRotates,
+            run: (action) => onAction(action),
+          }),
+        );
   if (state.isRootNode) {
     if (overridesSubmenu) menuEl.appendChild(overridesSubmenu);
     return;
@@ -468,14 +471,6 @@ async function runFolderActionFromMenu(action, dirNode, options = {}) {
   }
   if (action === "thumbnail-random") {
     setRandomFolderThumbnailForNode(node);
-    return true;
-  }
-  if (
-    applyContainerThumbnailToTarget(
-      action,
-      currentThumbnailRecordForDirNode(node),
-    )
-  ) {
     return true;
   }
   if (action === "score-up") {

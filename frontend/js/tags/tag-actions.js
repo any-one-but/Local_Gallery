@@ -310,8 +310,4 @@ async function handleTagMenuAction(action) {
     setRandomTagThumbnailForEntry(ctx.entry);
     return;
   }
-  applyContainerThumbnailToTarget(
-    action,
-    currentThumbnailRecordForTagEntry(ctx.entry),
-  );
 }

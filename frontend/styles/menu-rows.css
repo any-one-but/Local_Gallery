@@ -346,3 +346,13 @@ button.menuAligned.menuToggleOn > .menuRowChevronSlot {
   -webkit-mask: var(--menu-check) center / contain no-repeat;
   mask: var(--menu-check) center / contain no-repeat;
 }
+
+/* A line of explanation in a menu (what a thumbnail setting does): grey,
+   small, never a row the cursor lands on. */
+.dropdownMenu .dropdownMenuHint {
+  padding: 2px 10px 6px;
+  font-size: var(--text-small);
+  line-height: 1.35;
+  color: var(--color0-secondary);
+  white-space: normal;
+}

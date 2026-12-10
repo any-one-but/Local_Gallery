@@ -199,55 +199,29 @@ function openTagContextMenu(context) {
     menu.appendChild(overridesSubmenu);
   }
   if (tagKey && !isHiddenContainer) {
-    const tagThumbnailButtons = [];
+    // The Tag's own thumbnail, in plain words (containerThumbnailMenuItems).
     const hasTagThumbPreset = metaHasTagThumbnailPresetByKey(tagKey);
     const tagThumbDefault = defaultRotatingThumbnailMode();
-    if (hasTagThumbPreset || thumbMode !== tagThumbDefault) {
-      tagThumbnailButtons.push(
-        createTagMenuButton("Default", () =>
-          handleTagMenuAction("thumbnail-default"),
-        ),
-      );
-    }
-    if (canSetRandomThumbnail) {
-      tagThumbnailButtons.push(
-        createTagMenuButton("Random", () =>
-          handleTagMenuAction("thumbnail-random"),
-        ),
-      );
-    }
-    if (!tagThumbIsRotating) {
-      tagThumbnailButtons.push(
-        createTagMenuButton("Shuffle", () =>
-          handleTagMenuAction("thumbnail-rotate"),
-        ),
-      );
-    }
-    if (thumbMode !== "none") {
-      tagThumbnailButtons.push(
-        createTagMenuButton("Blank", () =>
-          handleTagMenuAction("thumbnail-none"),
-        ),
-      );
-    }
-    // Same shape as a folder's: every place above it, each taking the picture
-    // the Tag is showing, then the Tag's own settings under one tab at the
-    // bottom.
-    const aboveTargets = currentThumbnailRecordForTagEntry(tagEntryForThumb)
-      ? thumbnailMenuTargetsForTagEntry(tagEntryForThumb, tagKey)
-      : [];
-    const aboveButtons = thumbnailMenuTargetItems(aboveTargets, (label, action) => {
-      const btn = createTagMenuButton(label, () => handleTagMenuAction(action));
-      btn.setAttribute("data-action", action);
-      return btn;
-    });
-    const tagThumbnailSubmenu = createDropdownMenuSubmenu("Thumbnail", [
-      ...aboveButtons,
-      createDropdownMenuSubmenu(
-        isFavorites ? "Favorites" : context.special ? "This folder" : "This tag",
-        tagThumbnailButtons,
-      ),
-    ]);
+    const shows = hasTagThumbPreset
+      ? "picked"
+      : thumbMode === tagThumbDefault
+        ? "default"
+        : tagThumbIsRotating
+          ? "rotate"
+          : thumbMode === "none"
+            ? "none"
+            : "default";
+    const tagThumbnailSubmenu = createDropdownMenuSubmenu(
+      "Thumbnail",
+      containerThumbnailMenuItems({
+        current: shows,
+        picked: hasTagThumbPreset,
+        canChange: true,
+        canRandom: canSetRandomThumbnail,
+        defaultRotates: tagThumbDefault === "rotate",
+        run: (action) => handleTagMenuAction(action),
+      }),
+    );
     if (tagThumbnailSubmenu) menu.appendChild(tagThumbnailSubmenu);
   }
   // Bespoke red "Delete" as the last action. It confirms through the app-menu

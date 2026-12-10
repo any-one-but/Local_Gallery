@@ -1250,30 +1250,30 @@ right again once the picture loads (`bindShufflingThumbCropReapply`, which
 reads the file the card shows now rather than the one it was drawn with). A
 Tag on Default (its first sampled picture) keeps that file's crop too.
 
-### Handing a thumbnail up (container Thumbnail menus)
+### Thumbnail menus (2026-12-09, Jo)
 
-A file's Thumbnail submenu lists every place above it; a folder's or Tag's now
-does too. **Every one of these menus has one order** (2026-10-23,
-`thumbnailMenuTargetItems`): the folders first, named plainly (a file's Set,
-then its Model -- "Beach", "Vacation"), then a **Tags** tab holding Favorites
-first ("Favorites in Vacation") and then every Tag as "Name in Place" (the
-place is where the Tag's card sits, `thumbnailMenuTagTargetLabel`), and last, at the
-bottom, the container's own settings (Default / Random / Shuffle / Blank) under
-a **This folder** / **This tag** tab. Each target carries a `group`
-("folder", "favorite", "tag") that decides where it goes. In a container's
-menu each place takes the picture the container is **showing right now**
-(`currentThumbnailRecordForDirNode` / `...ForTagEntry`: the card on screen
-first, since under Shuffle that is the only record of the pick). **The root has
-no thumbnail options at all** -- it is never seen from outside, so it has no
-Thumbnail submenu, is never listed as a place ("Set root thumbnail" is gone),
-and `bulkThumbnailTargetsFromSelection` leaves it out. A container showing
-nothing (Blank) lists only its own tab. One walk builds every list, file or container
-(`thumbnailMenuTargetsFromFolder`): the folders up to the root, their Tags
-, the Tags holding those Tags, and
-Favorites. A Tag's own list starts with the Tags that hold it, then its
-placement folder upward (`thumbnailMenuTargetsForTagEntry`).
-`applyContainerThumbnailToTarget` runs the chosen row through the same setters
-the file menu uses.
+**Only a file is ever a thumbnail.** A folder or Tag no longer hands the
+picture it shows up to the places above it (the old "This folder" tab and
+"Name in Place" lists, `applyContainerThumbnailToTarget`, are gone).
+
+- **A file's Thumbnail** (`fileThumbnailMenuItems`) is a checklist of where
+  this picture is shown, under "Show this picture on:": its Set, its Model,
+  then a Tags tab with Favorites first and every Tag by its name alone (Tag
+  names are unique). Favorites is named for its place ("Ava Favorites") only
+  when the file could go in more than one. Each row is a toggle, on while that
+  place shows this very file (`thumbnailTargetShowsRecord`); pressing an on
+  row puts the place back to Automatic (`resetThumbnailTarget`). One walk
+  builds the list (`thumbnailMenuTargetsFromFolder`): the folders up to the
+  root, their Tags, the Tags holding those Tags, and Favorites; the order is
+  `thumbnailMenuTargetItems`'.
+- **A folder's or Tag's Thumbnail** (`containerThumbnailMenuItems`) is one
+  setting, **Shows**: Automatic (its Default), Picked (only while a file is
+  picked; choosing it does nothing), Shuffle, Blank -- with a grey line saying
+  what the current one does (`CONTAINER_THUMBNAIL_HINTS`, a
+  `.dropdownMenuHint` div the cursor skips) and **Pick one at random**. The
+  bulk menu says Automatic and Pick one at random too.
+- **The root has no thumbnail options at all** -- it is never seen from
+  outside, so it has no Thumbnail submenu and is never listed as a place.
 
 ### No filter presets (2026-12-09)
 
@@ -1650,7 +1650,7 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   them `pointer-events: none` otherwise), does the ⋯ show and does hovering
   move the menu's cursor. A keyboard user sees nothing new.
 - **Top bar settings button** (`#titleSettingsBtn`, left of the path):
-  opens the mouse settings panel on the section last used there
+  opens the mouse settings window on the tab last used there
   (`TP_LAST_SECTION`, Basics at first); a second click closes it. Because of it the
   top bar can no longer be hidden (`topBarEnabled` is always true; a stored
   `showTopBar: false` is ignored, and the Appearance row is gone).
@@ -1722,10 +1722,26 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   (`tpRun`), so a row added to a keyboard menu appears in its panel by itself
   and does the same thing; if the row closed the keyboard menu, the panel
   closes too (`closeAppMenu` is wrapped to notice).
+- **The settings window has tabs** (Jo, 2026-12-09): every section down the
+  left as System Settings has them (`tpSettingsTabs`, Refresh app last, set
+  apart), the tab's page on the right; one size, centred under the top bar
+  (`tpPlaceSettingsWindow`), so switching tabs never moves it.
 - **The section icons are in the middle of the top bar**
   (`#titleMouseBtns`, centred: `#titleLeft` holds the gear, path and counts,
-  `#titleRight` the search, the two sharing what is left equally). One per
-  settings section; Refresh app runs at once.
+  `#titleRight` the search, the two sharing what is left equally). Each opens
+  the settings window on its tab (or moves an open one there; the same icon
+  again closes it); Refresh app runs at once.
+- **The panels are the bubble surface** (`--glass-tint` and the strong blur,
+  like `#appActionMenu`); the pop-up list and the confirm stay solid over them.
+- **One rule for hover**: what is clicked as a whole (a row, a tab, a chip, a
+  list item) takes the one hover fill; a control inside a row takes its own;
+  nothing else changes under the pointer and nothing moves. The page's general
+  `button:hover` (a fill and a lift) is undone inside the panels first, with a
+  `:where()` rule so the panel's own rules still win. Text in panel controls
+  has a 1.3 line height, so g and y keep their tails.
+- **Colour dots in light**: the schemes' light page colours are all near white
+  and their accents deep, so in light a Theme color dot is a pale wash of the
+  scheme's hue and an Accent color dot its accent at 54% (`tpSchemeColors`).
 - **The select panel** (`openMouseSelectPanel`, beside the card, following it
   when the grid scrolls): the card's picture, name and what it is, its Tags as
   chips (filled when the selection is in it; New tag opens the naming card),

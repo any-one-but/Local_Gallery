@@ -140,23 +140,21 @@ function openTopPanel(label, anchorBtn = null) {
     sec.action();
     return;
   }
-  const btn =
-    anchorBtn ||
-    document.querySelector(`#titleMouseBtns [data-top-panel="${CSS.escape(label)}"]`);
+  const switching = topPanelIsOpen() && TOP_PANEL.kind === "settings";
   tpCloseKeyboardMenu();
   tpResetState();
   TOP_PANEL.kind = "settings";
   TOP_PANEL.section = label;
-  TOP_PANEL.anchor = btn;
+  TOP_PANEL.anchor = anchorBtn || null;
   TOP_PANEL.card = null;
   TP_LAST_SECTION = label;
-  tpShowPanel("settings");
+  if (!switching) tpShowPanel("settings");
   tpMarkSectionButton();
   if (label === "Music" && !MUSIC.listed && !MUSIC.loading) {
     musicLoadTracks().then(() => renderTopPanel());
   }
   renderTopPanel();
-  tpPlaceUnderButton();
+  if (switching) TOP_PANEL.el.querySelector(".tpPanelBody")?.scrollTo(0, 0);
 }
 
 function tpMarkSectionButton() {
@@ -168,17 +166,17 @@ function tpMarkSectionButton() {
   });
 }
 
-function tpPlaceUnderButton() {
+// The settings window sits in the middle, under the top bar, one height for
+// every tab so switching tabs never makes it jump.
+function tpPlaceSettingsWindow() {
   const panel = TOP_PANEL.el;
-  const btn = TOP_PANEL.anchor;
-  if (!btn || !btn.isConnected) return;
-  const b = btn.getBoundingClientRect();
+  const bar = document.getElementById("titlePaneTop");
+  const top = Math.round((bar ? bar.getBoundingClientRect().bottom : 48) + 8);
   const w = panel.offsetWidth;
-  const centred = btn.closest("#titleMouseBtns");
-  const left = centred ? b.left + b.width / 2 - w / 2 : b.left - 4;
-  panel.style.left = `${Math.max(8, Math.min(left, window.innerWidth - w - 8))}px`;
-  panel.style.top = `${b.bottom + 8}px`;
-  panel.style.maxHeight = `${window.innerHeight - b.bottom - 20}px`;
+  panel.style.left = `${Math.max(8, Math.round((window.innerWidth - w) / 2))}px`;
+  panel.style.top = `${top}px`;
+  panel.style.maxHeight = "";
+  panel.style.height = `${Math.max(320, Math.min(680, window.innerHeight - top - 16))}px`;
 }
 
 function closeTopPanel() {
@@ -194,6 +192,8 @@ function closeTopPanel() {
   return true;
 }
 
+// A top bar icon: opens the settings window on its tab, moves an open
+// window to it, or closes the window when that tab is already showing.
 function toggleTopPanel(label) {
   if (topPanelIsOpen() && TOP_PANEL.kind === "settings" && TOP_PANEL.section === label)
     closeTopPanel();
@@ -211,6 +211,7 @@ function openMouseSelectPanel(card) {
   TOP_PANEL.section = "";
   TOP_PANEL.anchor = null;
   TOP_PANEL.card = card;
+  TOP_PANEL.el.style.height = "";
   tpShowPanel("select");
   tpMarkSectionButton();
   renderTopPanel();
@@ -370,6 +371,7 @@ function tpEntry(node) {
   }
   if (node.classList.contains("appMenuCalendar")) return { kind: "calendar", el: node };
   if (node.classList.contains("dropdownMenuTitle")) return { kind: "title", text: tpName(node) };
+  if (node.classList.contains("dropdownMenuHint")) return { kind: "hint", text: tpName(node) };
   if (node.classList.contains("appMenuHistoryDayRule")) return null;
   // Words written for the keys ("Step right onto Delete...") are left out.
   if (/step right|press /i.test(String(node.textContent || ""))) return null;
@@ -494,6 +496,7 @@ function renderTopPanel(onlySection = "") {
   const body = tpEl("div", "tpPanelBody");
   if (TOP_PANEL.kind === "select") {
     renderSelectPanel(body);
+    panel.appendChild(body);
   } else {
     const sec = tpSection(TOP_PANEL.section);
     body.appendChild(tpPanelTitle(sec.label));
@@ -502,8 +505,8 @@ function renderTopPanel(onlySection = "") {
     else if (sec.special === "history") renderHistoryPanel(body);
     else if (sec.special === "controls") renderControlsPanel(body);
     else tpRenderEntriesInto(body, tpEntries(tpBuildNodes()), 0);
+    panel.append(tpSettingsTabs(), body);
   }
-  panel.appendChild(body);
   body.scrollTop = bodyScroll;
   panel.querySelectorAll(".tpScroll").forEach((n, i) => {
     if (scrolls[i] != null) n.scrollTop = scrolls[i];
@@ -518,7 +521,29 @@ function renderTopPanel(onlySection = "") {
     }
   }
   if (TOP_PANEL.kind === "select") tpPlaceBesideCard();
-  else tpPlaceUnderButton();
+  else tpPlaceSettingsWindow();
+}
+
+// The settings window's tabs: every section down the left, as System
+// Settings has them; Refresh app last, set apart, since it runs at once.
+function tpSettingsTabs() {
+  const nav = tpEl("nav", "tpTabs");
+  TP_SECTIONS.forEach((sec) => {
+    const btn = tpEl(
+      "button",
+      "tpTab" + (sec.label === TOP_PANEL.section ? " on" : "") + (sec.action ? " tpTabAction" : ""),
+    );
+    btn.type = "button";
+    btn.innerHTML =
+      tpIcon(APP_MENU_SECTION_ICON_KEYS[sec.label]) +
+      `<span>${escapeHtml(sec.label.replace(/\.\.\.$/, ""))}</span>`;
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (sec.label !== TOP_PANEL.section) openTopPanel(sec.label);
+    });
+    nav.appendChild(btn);
+  });
+  return nav;
 }
 
 function tpPanelTitle(label) {
@@ -567,6 +592,11 @@ function tpRenderEntriesInto(container, entries, depth) {
     if (entry.kind === "info") {
       flush();
       container.appendChild(tpInfoCard(entry));
+      return;
+    }
+    if (entry.kind === "hint") {
+      if (card) card.appendChild(tpEl("div", "tpHint", entry.text));
+      else container.appendChild(tpEl("div", "tpHint", entry.text));
       return;
     }
     if (entry.kind === "static") {
@@ -723,8 +753,11 @@ function tpCycleRow(entry) {
     return block;
   }
   const short =
-    entry.choices.length <= 3 && entry.choices.every((c) => c.label.length <= 9);
-  const row = tpEl("div", "tpRow");
+    entry.choices.length <= 4 &&
+    entry.choices.every((c) => c.label.length <= 9) &&
+    entry.choices.reduce((n, c) => n + c.label.length, 0) <= 30;
+  // Four values do not fit beside a name: they go under it, full width.
+  const row = tpEl("div", "tpRow" + (short && entry.choices.length > 3 ? " tpStacked" : ""));
   row.appendChild(tpLabel(entry.icon, entry.name));
   if (short) {
     const seg = tpEl("div", "tpSeg");
@@ -800,7 +833,7 @@ function tpSchemeColors(value, theme) {
   const hsl = (c) => `hsl(${c[0]}, ${c[1]}%, ${c[2]}%)`;
   if (value === "default") {
     return theme === "light"
-      ? { bg: "hsl(220, 12%, 95%)", accent: "hsl(211, 100%, 50%)" }
+      ? { bg: "hsl(211, 60%, 88%)", accent: "hsl(211, 100%, 52%)" }
       : { bg: "hsl(220, 6%, 11%)", accent: "hsl(210, 100%, 52%)" };
   }
   if (value === "pure") {
@@ -811,7 +844,16 @@ function tpSchemeColors(value, theme) {
   const scheme = uiColorSchemes().find((s) => s.value === value);
   if (!scheme) return null;
   const side = scheme[theme === "light" ? "light" : "dark"];
-  return { bg: hsl(side.bg), accent: hsl(side.accent) };
+  if (theme !== "light") return { bg: hsl(side.bg), accent: hsl(side.accent) };
+  // In light the schemes' own page colours are all near white and their
+  // accents deep, so the dots read as grey and dark. They are drawn as what
+  // the colour is instead: a pale wash of its hue, and the accent at the
+  // brightness macOS gives its own accent dots.
+  const [h, sat] = side.accent;
+  return {
+    bg: `hsl(${h}, ${Math.min(60, sat)}%, 88%)`,
+    accent: `hsl(${h}, ${Math.min(90, sat)}%, 54%)`,
+  };
 }
 
 function tpSwatchGrid(entry, kind) {
@@ -1575,7 +1617,8 @@ window.addEventListener(
     }
     if (!topPanelIsOpen()) return;
     if (TOP_PANEL.el.contains(t)) return;
-    if (TOP_PANEL.anchor && TOP_PANEL.anchor.contains(t)) return;
+    // The top bar's own buttons open, switch and close it themselves.
+    if (t?.closest?.("#titleMouseBtns, #titleSettingsBtn")) return;
     if (TOP_PANEL.kind === "select" && TOP_PANEL.card && TOP_PANEL.card.contains(t)) return;
     closeTopPanel();
   },
@@ -1671,7 +1714,7 @@ window.addEventListener("resize", () => {
   tpClosePopup();
   if (!topPanelIsOpen()) return;
   if (TOP_PANEL.kind === "select") tpPlaceBesideCard();
-  else tpPlaceUnderButton();
+  else tpPlaceSettingsWindow();
 });
 
 // The select panel follows its card when the grid scrolls.

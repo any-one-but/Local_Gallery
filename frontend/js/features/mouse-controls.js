@@ -80,10 +80,10 @@ installTitleSettingsButton();
 
 // The settings menu, dropped under the button the way a Mac menu drops from
 // its title. Tab still opens it wherever Menu placement says.
-// The gear opens the mouse settings panel (features/top-bar-panels.js) on the
-// section last used there; Tab opens the keyboard menu.
+// The gear opens the mouse settings window (features/top-bar-panels.js) on
+// the tab last used; a second click closes it. Tab opens the keyboard menu.
 function openSettingsMenuFromButton(btn) {
-  if (topPanelIsOpen() && TOP_PANEL.kind === "settings" && TOP_PANEL.anchor === btn) {
+  if (topPanelIsOpen() && TOP_PANEL.kind === "settings") {
     closeTopPanel();
     return;
   }

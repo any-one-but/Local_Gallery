@@ -772,6 +772,9 @@ const SELECT_MENU_OVERRIDE_ICON_KEYS = Object.freeze({
 
 const SELECT_MENU_THUMBNAIL_OWN_ICON_KEYS = Object.freeze({
   Default: "selectThumbnail",
+  Automatic: "selectThumbnail",
+  Shows: "selectThumbnail",
+  "Pick one at random": "thumbRandom",
   Random: "thumbRandom",
   Shuffle: "thumbShuffle",
   Blank: "noItem",
@@ -816,17 +819,12 @@ const SELECT_MENU_NESTED_ICON_KEYS = Object.freeze({
   ALTs: Object.freeze({ "*": "luLayers" }),
   Thumbnail: Object.freeze({
     ...SELECT_MENU_THUMBNAIL_OWN_ICON_KEYS,
-    // A container's own settings sit under one of these tabs, above the list
-    // of places its picture can be handed up to.
-    "This folder": "folder",
-    "This tag": "tag",
-    // The Tags the picture can go to, gathered under one tab.
+    // A file's places are marked by thumbnailTargetPlaceIconKey; the Tags it
+    // can go to are gathered under one tab.
     Tags: "tag",
   }),
   // Its rows take their place's icon (thumbnailTargetPlaceIconKey).
   Tags: Object.freeze({ "*": "tag" }),
-  "This folder": SELECT_MENU_THUMBNAIL_OWN_ICON_KEYS,
-  "This tag": SELECT_MENU_THUMBNAIL_OWN_ICON_KEYS,
 });
 
 // A file's Thumbnail submenu lists every place the file sits in; each row is

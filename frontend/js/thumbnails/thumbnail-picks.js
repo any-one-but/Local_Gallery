@@ -205,15 +205,8 @@ function getThumbnailMenuTargetsForRecord(rec) {
   return thumbnailMenuTargetsFromFolder(startNode, { includeStartFolder: true });
 }
 
-// A Tag's row in a Thumbnail menu: "Name in Place", the place being the folder
-// its card sits in.
-function thumbnailMenuTagTargetLabel(tag, fallbackNode = null) {
-  const where = tagPlacementPath(tag);
-  const node =
-    where == null ? fallbackNode : where ? WS.dirByPath.get(where) || null : WS.root;
-  return `${tagDisplayName(tag)} in ${thumbnailMenuScopeLabel(node)}`;
-}
-
+// A Tag's row in a Thumbnail menu is its name alone: Tag names are unique
+// across the library, so no place is needed to tell two apart (Jo, 2026-12-09).
 // Every place above a folder whose thumbnail a picture from inside it can be:
 // the folder itself (for a file's menu), each folder up to the root, the Tags
 // those folders are in and the Tags that hold those Tags, and Favorites.
@@ -234,8 +227,9 @@ function thumbnailMenuTargetsFromFolder(startNode, opts = {}) {
       seenTags.add(key);
       out.push({
         action: tagThumbnailActionForKey(key),
-        label: thumbnailMenuTagTargetLabel(parent),
+        label: tagDisplayName(parent),
         group: "tag",
+        key,
       });
       queue.push(...tagParentNames(parent));
     }
@@ -256,6 +250,7 @@ function thumbnailMenuTargetsFromFolder(startNode, opts = {}) {
         action: folderThumbnailActionForPath(folderPath),
         label: folderLabel,
         group: "folder",
+        folderPath,
       });
     }
 
@@ -271,8 +266,9 @@ function thumbnailMenuTargetsFromFolder(startNode, opts = {}) {
         seenTags.add(key);
         out.push({
           action: tagThumbnailActionForKey(key),
-          label: thumbnailMenuTagTargetLabel(tag, scopeNode),
+          label: tagDisplayName(tag),
           group: "tag",
+          key,
         });
       }
       pushHeldByTags(tag);
@@ -285,8 +281,10 @@ function thumbnailMenuTargetsFromFolder(startNode, opts = {}) {
         seenTags.add(key);
         out.push({
           action: tagThumbnailActionForKey(key),
-          label: `Favorites in ${scopeLabel}`,
+          label: "Favorites",
+          scope: scopePath ? scopeLabel : "Library",
           group: "favorite",
+          key,
         });
       }
     }
@@ -296,76 +294,26 @@ function thumbnailMenuTargetsFromFolder(startNode, opts = {}) {
   return out;
 }
 
-// The rows under a container's own Thumbnail tab: every place above it, each
-// of which takes the picture the container is showing right now.
-function thumbnailMenuTargetsForDirNode(dirNode) {
-  if (!dirNode || dirNode === WS.root || dirNode.isMissingPlaceholder) return [];
-  if (isStorageStubDirNode(dirNode)) return [];
-  const p = String(dirNode.path || "");
-  if (!p || hiddenFolderIsRestricted(p) || isPathOutsideLibrary(p)) return [];
-  return thumbnailMenuTargetsFromFolder(dirNode, { includeStartFolder: false });
-}
-
-function thumbnailMenuTargetsForTagEntry(entry, tagKey) {
-  if (!entry || entry.kind !== "tag" || entry.placeholder) return [];
-  if (entry.special === "storage") return [];
-  const tag = normalizeTag(entry.tag || "");
-  if (isViewOnlyTagName(tag)) return [];
-  const key = String(tagKey || tagThumbnailKeyForEntry(entry) || "");
-  // A real Tag hangs off the folder it is placed in; a special bucket off the
-  // folder it was opened in.
-  const placePath =
-    tag && !entry.special
-      ? tagPlacementPath(tag)
-      : String(entry.originPath != null ? entry.originPath : "");
-  const placeNode =
-    placePath == null
-      ? null
-      : placePath
-        ? WS.dirByPath.get(normalizeDirPathValue(placePath)) || null
-        : WS.root || null;
-  const out = [];
-  const seen = new Set(key ? [key] : []);
-  if (tag && !entry.special) {
-    const queue = tagParentNames(tag);
-    for (let i = 0; i < queue.length; i++) {
-      const parent = normalizeTag(queue[i] || "");
-      const parentKey = parent ? tagThumbnailKeyForTag(parent) : "";
-      if (!parentKey || seen.has(parentKey)) continue;
-      seen.add(parentKey);
-      out.push({
-        action: tagThumbnailActionForKey(parentKey),
-        label: thumbnailMenuTagTargetLabel(parent),
-        group: "tag",
-      });
-      queue.push(...tagParentNames(parent));
-    }
-  }
-  if (placeNode) {
-    out.push(
-      ...thumbnailMenuTargetsFromFolder(placeNode, {
-        includeStartFolder: true,
-        skipTagKeys: Array.from(seen),
-      }),
-    );
-  }
-  return out;
-}
-
-// A Thumbnail menu's rows, in the one order every one of them uses: the
-// folders (a Set, then its Model), then a Tags tab holding Favorites first and
-// then every Tag. The container's own tab (This folder / This tag), when there is one,
-// goes after these, at the bottom. `makeRow(label, action)` builds a row the
-// way the calling menu builds its buttons.
+// A file's "Use as thumbnail for" rows: every place above the file, the
+// folders first (its Set, then its Model), then a Tags tab with Favorites first.
+// Each row is a switch: on while that place shows this very file, and pressing
+// it then puts the place back to Automatic (Jo, 2026-12-09: a checklist of
+// where the picture is used, not a list of one-way buttons). Favorites is
+// named for its place only when there is more than one ("Ava Favorites").
+// `makeRow(label, action, target)` builds a row the way the calling menu
+// builds its buttons.
 function thumbnailMenuTargetItems(targets, makeRow) {
   const places = [];
   const favoriteRows = [];
   const tagRows = [];
-  for (const target of Array.isArray(targets) ? targets : []) {
-    const label = String((target && target.label) || "");
+  const list = Array.isArray(targets) ? targets : [];
+  const favorites = list.filter((t) => t && t.group === "favorite").length;
+  for (const target of list) {
+    let label = String((target && target.label) || "");
     const action = String((target && target.action) || "");
     if (!label || !action) continue;
-    const row = makeRow(label, action);
+    if (target.group === "favorite" && favorites > 1) label = `${target.scope} Favorites`;
+    const row = makeRow(label, action, target);
     if (!row) continue;
     if (target.group === "tag") tagRows.push(row);
     else if (target.group === "favorite") favoriteRows.push(row);
@@ -382,60 +330,111 @@ function thumbnailMenuTargetItems(targets, makeRow) {
   return places.concat(tagsTab ? [tagsTab] : []);
 }
 
+// Is this place showing this very file now?
+function thumbnailTargetShowsRecord(target, rec) {
+  if (!target || !rec) return false;
+  const wanted = new Set(
+    [altCanonicalThumbKeyForRecord(rec), normalizeWorkspaceRelPath(rec.relPath)].filter(Boolean),
+  );
+  const stored =
+    target.group === "folder"
+      ? normalizeWorkspaceRelPath(metaGetFolderThumbnailPresetRelPath(target.folderPath))
+      : normalizeWorkspaceRelPath(metaGetTagThumbnailPresetRelPathByKey(target.key));
+  return !!stored && wanted.has(stored);
+}
+
+// Puts a place back to its Automatic thumbnail.
+function resetThumbnailTarget(target) {
+  if (!target) return;
+  if (target.group === "folder") {
+    const node = WS.dirByPath.get(String(target.folderPath || ""));
+    if (node) runFolderActionFromMenu("thumbnail-default", node);
+    return;
+  }
+  if (resetTagThumbnailToDefaultByKey(target.key)) refreshThumbnailUiAfterMetadataChange();
+}
+
+// A file's thumbnail rows, as switches (see thumbnailMenuTargetItems).
+function fileThumbnailMenuItems(rec, runAction) {
+  const hint = document.createElement("div");
+  hint.className = "dropdownMenuHint";
+  hint.setAttribute("aria-hidden", "true");
+  hint.textContent = "Show this picture on:";
+  return [hint].concat(fileThumbnailMenuRows(rec, runAction));
+}
+function fileThumbnailMenuRows(rec, runAction) {
+  return thumbnailMenuTargetItems(getThumbnailMenuTargetsForRecord(rec), (label, action, target) => {
+    const on = thumbnailTargetShowsRecord(target, rec);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = `${on ? "●" : "○"} ${label}`;
+    btn.setAttribute("data-action", action);
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (on) resetThumbnailTarget(target);
+      else runAction(action);
+    });
+    return btn;
+  });
+}
+
+/* A folder's or Tag's own thumbnail, in words that need no explaining: what it
+   shows (Automatic, a picked file, Shuffle, Blank) as one setting with its
+   values, a line saying what the current one does, and a way to pick a file at
+   random. Pictures are picked from a file's own menu (Use as thumbnail for);
+   a container no longer hands its picture up (Jo, 2026-12-09). */
+const CONTAINER_THUMBNAIL_HINTS = {
+  default: "Shows the first picture inside.",
+  defaultRotate: "Changes between the pictures inside.",
+  picked: "Shows a picture picked for it.",
+  rotate: "Changes between the pictures inside.",
+  none: "Shows no picture.",
+};
+function containerThumbnailMenuItems(opts) {
+  const { current, picked, canChange, canRandom, defaultRotates, run } = opts;
+  const choices = [{ value: "default", label: "Automatic" }];
+  if (picked) choices.push({ value: "picked", label: "Picked" });
+  if (canChange) {
+    choices.push({ value: "rotate", label: "Shuffle" }, { value: "none", label: "Blank" });
+  }
+  const items = [];
+  if (choices.length > 1) {
+    items.push(
+      buildAppMenuCycleButton("Shows", choices, current, (value) => {
+        if (value === current || value === "picked") return true;
+        run(
+          value === "default"
+            ? "thumbnail-default"
+            : value === "rotate"
+              ? "thumbnail-rotate"
+              : "thumbnail-none",
+        );
+        return true;
+      }),
+    );
+  }
+  const hint = document.createElement("div");
+  hint.className = "dropdownMenuHint";
+  hint.setAttribute("aria-hidden", "true");
+  hint.textContent =
+    current === "default" && defaultRotates
+      ? CONTAINER_THUMBNAIL_HINTS.defaultRotate
+      : CONTAINER_THUMBNAIL_HINTS[current] || "";
+  items.push(hint);
+  if (canRandom) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = "Pick one at random";
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      run("thumbnail-random");
+    });
+    items.push(btn);
+  }
+  return items;
+}
+
 const THUMBNAIL_MENU_TAGS_LABEL = "Tags";
-
-// The picture a container is showing right now. The card on screen wins, since
-// under Shuffle that is the only place the current pick is written down.
-function currentThumbnailRecordForDirNode(dirNode) {
-  if (!dirNode) return null;
-  const path = String(dirNode.path || "");
-  const cards = previewBodyEl
-    ? previewBodyEl.querySelectorAll('[data-preview-item-kind="dir"]')
-    : [];
-  for (const card of cards) {
-    if (previewDirPathForCard(card) !== path) continue;
-    const id = String(
-      card.querySelector("[data-dir-preview-id]")?.dataset?.dirPreviewId || "",
-    );
-    const rec = id ? WS.fileById.get(id) || null : null;
-    if (rec) return rec;
-  }
-  const leadInfo = getDisplayLeadPreviewForDir(dirNode, "dir");
-  return leadInfo && leadInfo.record ? leadInfo.record : null;
-}
-
-function currentThumbnailRecordForTagEntry(entry) {
-  if (!entry || entry.kind !== "tag") return null;
-  const key = tagThumbnailKeyForEntry(entry);
-  const cards = previewBodyEl
-    ? previewBodyEl.querySelectorAll('[data-preview-item-kind="tag"]')
-    : [];
-  for (const card of cards) {
-    const cardEntry = card.__previewTagEntry || null;
-    if (!cardEntry || tagThumbnailKeyForEntry(cardEntry) !== key) continue;
-    const id = String(
-      card.querySelector("[data-dir-preview-id]")?.dataset?.dirPreviewId || "",
-    );
-    const rec = id ? WS.fileById.get(id) || null : null;
-    if (rec) return rec;
-  }
-  return getTagThumbnailReferenceRecord(entry);
-}
-
-// Hands a container's current picture to a place above it. Returns false when
-// the action is not one of these.
-function applyContainerThumbnailToTarget(action, rec) {
-  const folderTarget = parseFolderThumbnailAction(action);
-  const tagTarget = folderTarget === null ? parseTagThumbnailAction(action) : "";
-  if (folderTarget === null && !tagTarget) return false;
-  if (!rec) {
-    showStatusMessage("This item has no thumbnail to use.");
-    return true;
-  }
-  if (folderTarget !== null) setFolderThumbnailTargetFromRecord(rec, folderTarget);
-  else setTagThumbnailFromRecordByKey(rec, tagTarget);
-  return true;
-}
 
 function tagThumbnailActionForKey(tagKey) {
   return `set-tag-thumbnail:${encodeURIComponent(String(tagKey || ""))}`;
@@ -811,8 +810,8 @@ function createBulkThumbnailSubmenu(targets, opts = null) {
     return btn;
   };
   const buttons = [];
-  if (availability.default) buttons.push(makeBtn("Default", "default"));
-  if (availability.random) buttons.push(makeBtn("Random", "random"));
+  if (availability.default) buttons.push(makeBtn("Automatic", "default"));
+  if (availability.random) buttons.push(makeBtn("Pick one at random", "random"));
   if (availability.rotate) buttons.push(makeBtn("Shuffle", "rotate"));
   if (availability.none) buttons.push(makeBtn("Blank", "none"));
   return createDropdownMenuSubmenu("Thumbnail", buttons);
