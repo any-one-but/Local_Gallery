@@ -1967,8 +1967,12 @@ the screen and days have room.
 wrapping — the long scrollable lists, Controls and Stats. Every other menu still
 wraps.
 
-The **daily journal editor** has no close button — Escape (its capture handler)
-is the only way out. It is drawn like the other surfaces: the frosted scrim, one
+The **daily journal editor** is worked with the mouse as well (2026-12-09):
+the day before and after (chevrons; after is off on today), Today, Done, a
+word count, and a click outside the page closes it; Escape (its capture
+handler) still does too. Opened from a mouse panel (History), Done reopens
+that panel (`backToPanel`, from `TP_LAST_CLOSED` when the row closed the panel
+first); it sits over the panels (z-index 30005). It is drawn like the other surfaces: the frosted scrim, one
 borderless panel on `--menu-surface-radius` lifted a step off `--tint-base`, the
 UI font, an uppercase "Journal" label over the date, and the textarea with the
 general text-field rim cleared (the page is the field).
@@ -2433,7 +2437,11 @@ Experimental.
 
 **Displayed names** follow fixed rules (`applyDisplayNameRules`,
 `fileDisplayName`): title caps, no file extensions, no position numbers. The
-one switch is Trim before last dash (`hideBeforeLastDashInFileNames`).
+one switch is Trim before last dash (`hideBeforeLastDashInFileNames`),
+labelled **Trim file names before ` - `** since 2026-12-09: a label's
+backticks are drawn as a code chip (`decorateMenuCodeSpans`, run on both
+menus, the panels and the hold-`[` page after the key hints have read the
+label as written).
 
 **The filter summary** (2026-12-06): after the counts, the top bar says in
 the same grey text, each item after a " • " like the counts' own, what is

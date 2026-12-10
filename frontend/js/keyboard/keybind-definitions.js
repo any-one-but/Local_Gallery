@@ -507,7 +507,7 @@ const KEYBIND_ACTIONS = [
   },
   {
     id: "toggleHideBeforeLastDash",
-    label: "Trim before last dash",
+    label: "Trim file names before ` - `",
     hint: "Toggle trimming before the last dash.",
     section: "thumbnails",
   },

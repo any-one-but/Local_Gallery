@@ -179,8 +179,16 @@ function tpPlaceSettingsWindow() {
   panel.style.height = `${Math.max(320, Math.min(680, window.innerHeight - top - 16))}px`;
 }
 
+// What closed last and when: a row that closes the panel and opens
+// something over the window (the journal) can come back to it.
+const TP_LAST_CLOSED = { section: "", at: 0 };
+
 function closeTopPanel() {
   if (!topPanelIsOpen()) return false;
+  if (TOP_PANEL.kind === "settings") {
+    TP_LAST_CLOSED.section = TOP_PANEL.section;
+    TP_LAST_CLOSED.at = performance.now();
+  }
   tpClosePopup();
   TOP_PANEL.el.hidden = true;
   TOP_PANEL.kind = "";
@@ -453,7 +461,9 @@ function tpLabel(icon, name, sub = "") {
     label.appendChild(wrap);
   }
   const text = tpEl("span", "tpText");
-  text.appendChild(tpEl("span", "tpTextMain", name));
+  const main = tpEl("span", "tpTextMain", name);
+  decorateMenuCodeSpans(main);
+  text.appendChild(main);
   if (sub) text.appendChild(tpEl("span", "tpTextSub", sub));
   label.appendChild(text);
   return label;
@@ -1145,7 +1155,7 @@ function renderHistoryPanel(body) {
   const entries = tpEntries(tpBuildNodes("History"));
   const tabs = entries.filter((e) => e.kind === "submenu");
   if (!tabs.find((t) => t.name === TP_HISTORY_TAB)) TP_HISTORY_TAB = tabs[0]?.name || "";
-  const seg = tpEl("div", "tpSeg tpTabs");
+  const seg = tpEl("div", "tpSeg tpHistTabs");
   tabs.forEach((t) => {
     const b = tpEl("button", "tpSegBtn" + (t.name === TP_HISTORY_TAB ? " on" : ""), t.name);
     b.type = "button";

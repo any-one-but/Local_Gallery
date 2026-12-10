@@ -171,7 +171,7 @@ function buildAppMenuThumbnailsSubmenu() {
       true,
     ),
     appMenuChoiceButton(
-      "Trim before last dash",
+      "Trim file names before ` - `",
       () => handleExtrasKeybindAction("toggleHideBeforeLastDash"),
       !!options.hideBeforeLastDashInFileNames,
     ),

@@ -29,7 +29,7 @@ const APP_MENU_ROW_KEY_ACTIONS = Object.freeze({
   }),
   Thumbnails: Object.freeze({
     "Thumbnail size": "cycleThumbnailSize",
-    "Trim before last dash": "toggleHideBeforeLastDash",
+    "Trim file names before ` - `": "toggleHideBeforeLastDash",
   }),
   Music: Object.freeze({
     Play: "musicPlayPause",
@@ -207,5 +207,32 @@ function alignMenuColumns(menu) {
         row.appendChild(slot);
       }
     });
+  });
+}
+
+/* A label may hold `code` in backticks (Trim file names before ` - `): drawn
+   as a small code chip, the way markdown shows it. Run after the key hints,
+   which read the label as written. */
+function decorateMenuCodeSpans(root) {
+  if (!root || !root.querySelectorAll) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) =>
+      /`[^`]+`/.test(n.nodeValue || "") && !n.parentElement?.closest?.("input, textarea, code")
+        ? NodeFilter.FILTER_ACCEPT
+        : NodeFilter.FILTER_REJECT,
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach((node) => {
+    const frag = document.createDocumentFragment();
+    String(node.nodeValue).split(/(`[^`]+`)/).forEach((part) => {
+      if (/^`[^`]+`$/.test(part)) {
+        const code = document.createElement("code");
+        code.className = "lgCode";
+        code.textContent = part.slice(1, -1);
+        frag.appendChild(code);
+      } else if (part) frag.appendChild(document.createTextNode(part));
+    });
+    node.parentNode.replaceChild(frag, node);
   });
 }

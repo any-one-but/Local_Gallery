@@ -255,6 +255,7 @@ function refreshAppMenuContents(keyState) {
   menu.classList.add("appMenuDrillDown");
   buildAppMenuItems().forEach((item) => menu.appendChild(item));
   decorateMenuRowKeyHints(menu);
+  decorateMenuCodeSpans(menu);
   alignMenuColumns(menu);
   decorateNumberedMenuOptions(menu);
   applyNumberedMenuKeyState(menu, keyState);
@@ -379,6 +380,7 @@ function openAppMenu(anchor, mode = "app") {
   menu.classList.toggle("appMenuSelectMode", wantSelect);
   buildAppMenuItems().forEach((item) => menu.appendChild(item));
   decorateMenuRowKeyHints(menu);
+  decorateMenuCodeSpans(menu);
   alignMenuColumns(menu);
   const openState = { anchor: itemAnchor };
   APP_MENU_STATE = openState;

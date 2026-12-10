@@ -916,7 +916,7 @@ const APP_MENU_NESTED_ICON_KEYS = Object.freeze({
     "Full resolution": "luMaximize",
     "Icon placement": "luMove",
     "Score placement": "luListOrdered",
-    "Trim before last dash": "luScissors",
+    "Trim file names before ` - `": "luScissors",
   }),
   Experimental: Object.freeze({
     "Thumbnail edits": "luCrop",

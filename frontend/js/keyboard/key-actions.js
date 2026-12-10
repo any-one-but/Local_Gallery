@@ -157,7 +157,7 @@ function handleExtrasKeybindAction(action) {
     case "toggleHideBeforeLastDash": {
       const next = toggleOptionValue("hideBeforeLastDashInFileNames");
       applyOptionsEverywhere(false);
-      showStatusMessage(`Trim before last dash: ${next ? "On" : "Off"}`);
+      showStatusMessage(`Trim file names before “ - ”: ${next ? "On" : "Off"}`);
       return true;
     }
     case "cycleAppTheme": {

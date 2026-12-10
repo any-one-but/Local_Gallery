@@ -133,6 +133,7 @@ function keyHelpOverlayEl() {
 function showKeyHelpOverlay() {
   const el = keyHelpOverlayEl();
   el.innerHTML = keyHelpOverlayHtml();
+  decorateMenuCodeSpans(el);
   el.classList.add("keyHelpOpen");
   // Too tall for the window: tighten rather than scroll -- nothing can scroll a
   // list that disappears the moment the key is released. Each step trades a

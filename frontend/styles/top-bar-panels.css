@@ -431,12 +431,19 @@
   background: var(--accent);
   color: var(--palette-accent-text);
 }
-#lgTopPanel .tpTabs {
-  margin-bottom: 10px;
+/* History's Stats / Calendar / Journal: one row across the page, larger
+   than a value's segmented control. */
+#lgTopPanel .tpHistTabs {
+  flex-direction: row;
+  margin-bottom: 12px;
+  padding: 3px;
+  border-radius: 10px;
 }
-#lgTopPanel .tpTabs .tpSegBtn {
-  height: 26px;
-  font-size: var(--text-body);
+#lgTopPanel .tpHistTabs .tpSegBtn {
+  flex: 1 1 0;
+  height: 32px;
+  border-radius: 8px;
+  font-size: var(--text-headline);
 }
 
 /* Pop-up button: the value, and the list a click away. */
