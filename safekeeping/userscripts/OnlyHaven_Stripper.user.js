@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         OnlyHaven Stripper
 // @namespace    https://github.com/any-one-but/Local_Gallery
-// @version      00.03.00
-// @description  OnlyHaven (cum.st) creator downloader. Drop a creator link to download every post she has, one zip per post, named by creator and date.
+// @version      00.04.00
+// @description  OnlyHaven (cum.st) creator downloader. Drop a creator link to download her posts, one zip per post, named by creator and date. Filter by file type, post number and date.
 // @author       normal person
 // @updateURL    https://raw.githubusercontent.com/any-one-but/Local_Gallery/main/safekeeping/userscripts/OnlyHaven_Stripper.user.js
 // @downloadURL  https://raw.githubusercontent.com/any-one-but/Local_Gallery/main/safekeeping/userscripts/OnlyHaven_Stripper.user.js
@@ -32,6 +32,9 @@
 //   OnlyHaven/<Creator>/<YYMMDD>-<Creator>-<000001> - <title>.zip
 //     holding  <same name>/<same name>_000001.jpg, _000002.mp4, ...
 //
+// The file number is the file's place in the post, so a post taken as images
+// only and later as videos only gives files that never share a name.
+//
 // Media files only: no caption text file goes in the zip.
 //
 // The six-digit number is the post's place in her history, oldest first, so
@@ -46,8 +49,10 @@
 //   /api/v1/<service>/user/<id>/posts?o=&n=50&sort  her posts, 50 at a time
 //
 // Each post lists its attachments with a storage key, and the full-size file
-// is https://e1.cum.st/media/<key>/<variant> — the same link behind the site's
-// own Download button. Locked attachments (paid content the archive never got)
+// is https://cdn.cum.st/media/<key>/<variant> — the same link behind the
+// site's own Download button. (It was e1.cum.st until December 2026; that host
+// stopped answering, which is what broke every download. e1 is still tried
+// after cdn, in case it comes back.) Locked attachments (paid content the archive never got)
 // carry no key and are left out. Posts with nothing downloadable in them are
 // not posts here: no zip, no number. DMs are not taken; they have no dates and
 // are mostly the same promo clip sent again and again.
@@ -56,28 +61,33 @@
 // THE PANEL
 // ---------------------------------------------------------------------------
 // Drop a creator link, or a post link (it resolves to whoever posted it). A row
-// appears with her name and how much of her you have, counts down five seconds
-// and adds itself to the queue. Press Download to go now, × to drop it. Drop
-// into a collapsed panel and it goes straight in. While a run is going the
-// other rows say Add to queue and start one after another.
+// appears with her name, counts down five seconds and adds itself to the
+// queue. Press Download to go now, × to drop it. Drop into a collapsed panel
+// and it goes straight in. While a run is going the other rows say Add to
+// queue and start one after another.
 //
-// A post is downloaded or it is not. Nothing is marked by hand. Already-had
-// posts are skipped, so dropping a creator again later takes only what is new.
-// Everything a post holds is taken, photos and videos alike: there is no
-// filter, because a post is one thing and "downloaded" is one answer about it.
+// Nothing remembers what has been downloaded: a run takes whatever the
+// filters let through, every time. The three filters sit under the drop area
+// and are read when a run starts:
+//
+//   Type    Both, Images or Videos. A post with none of that type is skipped.
+//   Posts   post numbers, as a list of numbers and ranges: 1,2,3-5,74. An
+//           open end runs to her first or last post: 1100- or -20.
+//   Dates   dates as YYMMDD, or a whole month as YYMM (or a year as YY), in
+//           the same list shape: 2601-260704, 261005-, 2512. A month at the
+//           start of a range means its first day, at the end its last day.
+//
+// Empty means no limit. A field it cannot read says so under itself and the
+// run does not start until it is fixed.
 //
 // ---------------------------------------------------------------------------
-// HIDING IS HAVING
+// NUMBERS ON THE SITE
 // ---------------------------------------------------------------------------
-// On the site itself, a post you have is gone from the grid, and so is a
-// creator every one of whose posts you have. The eye in the title bar shows
-// them again. A creator is only judged once she has been read (dropped or
-// downloaded at least once) — until then nothing knows how many posts she has.
-//
-// "Check all" is for a library saved before this script existed, or on another
-// machine. Pick your OnlyHaven folder: for every creator the script knows, what
-// is in that folder becomes the record of what you have. Creators it has never
-// read are listed so you can drop them once and check again.
+// On a creator's page every post card gets a small label with its number in
+// the top-left corner, the same number the zip is named with, so the Posts
+// filter can be read straight off the grid. The numbers need her whole post
+// list, which is read once (a few seconds for a big creator) and kept; later
+// visits only ask the site whether anything changed.
 // ===========================================================================
 
 (function () {
@@ -92,9 +102,9 @@
   // ===========================================================================
 
   const ORIGIN = location.origin;
-  // Where the files live. The site picks from a list of these at random; it
-  // has only ever had the one.
-  const FILE_HOST = 'https://e1.cum.st';
+  // Where the files live, tried in this order. The site's own Download button
+  // points at cdn; e1 was the host until it stopped answering.
+  const FILE_HOSTS = ['https://cdn.cum.st', 'https://e1.cum.st'];
 
   // The API answers 50 posts at a time whatever is asked for.
   const PAGE_SIZE = 50;
@@ -135,11 +145,13 @@
   const ACCENT_RGB = '95, 168, 214';
   const acc = alpha => `rgba(${ACCENT_RGB}, ${alpha})`;
 
-  const KEYS = {
-    creators: 'oh:creators',
-    downloaded: 'oh:dl:'
-  };
+  // Each creator's numbered post list, kept so the labels on her cards come
+  // back at once. The two old keys are the retired download record; whatever
+  // they still hold is deleted at start.
+  const LIST_KEY_PREFIX = 'oh:list:';
+  const RETIRED_KEY_PREFIXES = ['oh:dl:', 'oh:creators'];
   const PANEL_POS_KEY = 'OnlyHavenStripper.panelpos.v1';
+  const FILTERS_KEY = 'OnlyHavenStripper.filters.v1';
   const PANEL_ID = 'onlyHavenStripperPanel';
 
   // ===========================================================================
@@ -147,17 +159,14 @@
   const state = {
     busy: false,
     cancel: false,
-    checking: false,
     aborters: new Set(),
     transport: '',
-    hidden: true,
     queue: [],
     currentJobKey: ''
   };
 
   const ui = {};
   const styleEls = [];
-  let cardHideStyleEl = null;
   let COLLAPSED_CUE_TIMER = 0;
 
   // @require lands in the sandbox scope in some managers and on window in others.
@@ -205,94 +214,71 @@
     try { return Object.keys(localStorage).filter(k => k.startsWith(prefix)); } catch { return []; }
   }
 
-  // --- the record -----------------------------------------------------------
-  //
-  // Per creator, written whenever she is read: who she is, and her posts with
-  // anything in them, in numbered order (`postIds[0]` is post 000001) with the
-  // date each was named with. That is what lets a fraction be shown, a card be
-  // hidden and a folder be checked without asking the site again.
-  //
-  //   { key, service, id, handle, name, postIds: [], postDates: [], readAt }
-  //
-  // Downloads are a separate list of post ids per creator, written only once a
-  // zip has actually been saved.
-
-  let creatorsCache = null;
-  const downloadedCache = new Map();
-  const figuresCache = new Map();
+  function clearRetiredRecord() {
+    RETIRED_KEY_PREFIXES.forEach(prefix => gmKeys(prefix).forEach(gmDelete));
+  }
 
   function creatorKey(service, id) {
     return `${String(service || '').toLowerCase()}:${String(id || '')}`;
   }
 
-  function loadCreators() {
-    if (!creatorsCache) {
-      const v = gmGet(KEYS.creators, {});
-      creatorsCache = v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  // --- her numbered posts ---------------------------------------------------
+  //
+  // Per creator: the ids of her posts with anything in them, in numbered order
+  // (`ids[0]` is post 000001), and how the site's list looked when it was read
+  // (its total and newest post), which is how a later visit tells whether it
+  // is still right with one small request.
+  //
+  //   { ids: [], total, newestId, readAt }
+
+  const listCache = new Map();
+  const listLoads = new Map();
+  // Creators whose numbers were checked since the address last changed.
+  const checkedThisVisit = new Set();
+
+  function storedList(key) {
+    if (!listCache.has(key)) {
+      const v = gmGet(LIST_KEY_PREFIX + key, null);
+      if (v && Array.isArray(v.ids)) {
+        v.numberById = new Map(v.ids.map((id, i) => [String(id), i + 1]));
+        listCache.set(key, v);
+      } else {
+        listCache.set(key, null);
+      }
     }
-    return creatorsCache;
+    return listCache.get(key);
   }
 
-  function creatorRecord(key) {
-    return loadCreators()[key] || null;
+  function rememberList(key, posts, total, newestId) {
+    const rec = { ids: posts.map(p => p.id), total: Number(total) || 0, newestId: String(newestId || ''), readAt: Date.now() };
+    gmSet(LIST_KEY_PREFIX + key, rec);
+    rec.numberById = new Map(rec.ids.map((id, i) => [String(id), i + 1]));
+    listCache.set(key, rec);
+    scheduleCardRefresh();
   }
 
-  function saveCreatorRecord(rec) {
-    const all = loadCreators();
-    all[rec.key] = Object.assign({}, all[rec.key] || {}, rec);
-    gmSet(KEYS.creators, all);
-    figuresCache.delete(rec.key);
+  function postNumberFor(key, postId) {
+    const rec = storedList(key);
+    return rec ? rec.numberById.get(String(postId)) || 0 : 0;
   }
 
-  function idSet(cache, prefix, key) {
-    if (!cache.has(key)) {
-      const v = gmGet(prefix + key, []);
-      cache.set(key, new Set(Array.isArray(v) ? v.map(String) : []));
-    }
-    return cache.get(key);
-  }
-
-  function writeIdSet(cache, prefix, key, set) {
-    cache.set(key, set);
-    if (set.size) gmSet(prefix + key, [...set]);
-    else gmDelete(prefix + key);
-    figuresCache.delete(key);
-  }
-
-  function downloadedSet(key) { return idSet(downloadedCache, KEYS.downloaded, key); }
-
-  function postIsHad(key, postId) {
-    return !!(key && postId != null && downloadedSet(key).has(String(postId)));
-  }
-
-  function markPostDownloaded(key, postId) {
-    const had = downloadedSet(key);
-    had.add(String(postId));
-    writeIdSet(downloadedCache, KEYS.downloaded, key, had);
-  }
-
-  // What you have of her, counted on her posts as last read.
-  function creatorFigures(key) {
-    if (figuresCache.has(key)) return figuresCache.get(key);
-    const rec = creatorRecord(key);
-    let out = null;
-    if (rec && Array.isArray(rec.postIds)) {
-      const had = downloadedSet(key);
-      const have = rec.postIds.filter(id => had.has(String(id))).length;
-      const total = rec.postIds.length;
-      out = { have, total, done: total > 0 && have >= total };
-    }
-    figuresCache.set(key, out);
-    return out;
-  }
-
-  function creatorIsHad(key) {
-    const f = creatorFigures(key);
-    return !!(f && f.done);
-  }
-
-  function forgetAllFigures() {
-    figuresCache.clear();
+  // Asks the site for her newest post. If the total and the newest post are
+  // what was kept, the kept numbers stand; otherwise she is read again.
+  function ensureList(target) {
+    if (listLoads.has(target.key)) return listLoads.get(target.key);
+    const run = (async () => {
+      const head = await httpJson(apiUrl(`${encodeURIComponent(target.service)}/user/${encodeURIComponent(target.id)}/posts?o=0&n=${PAGE_SIZE}&sort=newest`));
+      const total = Number(head && head.total) || 0;
+      const newest = Array.isArray(head && head.posts) && head.posts[0] ? String(head.posts[0].id) : '';
+      const kept = storedList(target.key);
+      if (kept && kept.total === total && kept.newestId === newest) return kept;
+      const raw = await fetchAllPosts(target.service, target.id, true);
+      rememberList(target.key, planPosts(raw), total, newest);
+      return storedList(target.key);
+    })();
+    listLoads.set(target.key, run);
+    run.catch(() => {}).finally(() => listLoads.delete(target.key));
+    return run;
   }
 
   // --- the site's addresses -------------------------------------------------
@@ -348,82 +334,58 @@
     return t ? t.key : '';
   }
 
-  // --- hiding what you already have -----------------------------------------
+  // --- numbers on her cards ------------------------------------------------
   //
-  // A class on the card, with the rule in its own stylesheet, so the eye is one
-  // `disabled` flip. The card is found by structure: climb from the link while
-  // the parent still holds just this one offer. On this site the link *is* the
-  // card, so the climb usually stops at once.
+  // A post card is the link to the post itself. Each gets a small label in its
+  // top-left corner, styled like the site's own duration pill in the other
+  // corner. The site redraws its grid as it pages, so labels are put back
+  // whenever cards appear.
 
-  const CARD_CLIMB_LIMIT = 5;
-  const CARD_CLIMB_STOP = 'body, main, header, footer, nav, astro-island';
   const CARD_SKIP_WITHIN = `#${PANEL_ID}, header, footer, nav, [data-sidebar], [data-slot="sidebar"]`;
+  const LABEL_CLASS = 'oh-postNo';
 
   function linkTarget(anchor) {
     try { if (anchor.closest(CARD_SKIP_WITHIN)) return null; } catch {}
     return targetFromUrl(anchor.getAttribute('href'), location.href);
   }
 
-  function targetLinkCount(node) {
-    return Array.from(node.querySelectorAll('a[href]')).filter(linkTarget).length;
-  }
-
-  function cardForAnchor(anchor) {
-    let card = anchor;
-    let node = anchor;
-    for (let i = 0; i < CARD_CLIMB_LIMIT; i++) {
-      const parent = node.parentElement;
-      if (!parent || parent === document.body) break;
-      try { if (parent.matches(CARD_CLIMB_STOP)) break; } catch {}
-      if (targetLinkCount(parent) > 1) break;
-      card = parent;
-      node = parent;
-    }
-    return card;
-  }
-
-  // Anything already coming is taken off the site too: the creator whose run is
-  // going or waiting, and her posts.
-  function creatorKeysInFlight() {
-    const keys = new Set();
-    state.queue.forEach(job => { if (job && job.key) keys.add(job.key); });
-    if (state.currentJobKey) keys.add(state.currentJobKey);
-    return keys;
-  }
-
-  function refreshHiddenCards() {
+  function refreshCardLabels() {
     if (!document.body) return;
-    const inFlight = creatorKeysInFlight();
-    // The creator whose page you are on is never hidden from her own page: the
-    // link to her there is the way back, not an offer.
-    const here = locationCreatorKey();
-    Array.from(document.querySelectorAll('.ohGot, .ohInFlight')).forEach(el => {
-      el.classList.remove('ohGot', 'ohInFlight');
-    });
-    Array.from(document.querySelectorAll('a[href]')).forEach(anchor => {
+    // Her page reads her numbers (or checks the kept ones) once per visit.
+    // Cards of other creators are labelled only if their numbers are kept.
+    const here = targetFromUrl(location.href, ORIGIN);
+    if (here && here.kind === 'creator' && !checkedThisVisit.has(here.key)) {
+      checkedThisVisit.add(here.key);
+      ensureList(here).catch(() => {});
+    }
+    Array.from(document.querySelectorAll('a[href*="/post/"]')).forEach(anchor => {
       const target = linkTarget(anchor);
-      if (!target) return;
-      if (target.kind === 'creator' && target.key === here) return;
-      const had = target.kind === 'post' ? postIsHad(target.key, target.postId) : creatorIsHad(target.key);
-      const coming = !had && inFlight.has(target.key);
-      if (!had && !coming) return;
-      const card = cardForAnchor(anchor);
-      card.classList.add(had ? 'ohGot' : 'ohInFlight');
+      let label = anchor.querySelector(`:scope > .${LABEL_CLASS}`);
+      const number = target && target.kind === 'post' ? postNumberFor(target.key, target.postId) : 0;
+      if (!number) { if (label) label.remove(); return; }
+      if (!label) {
+        label = document.createElement('span');
+        label.className = LABEL_CLASS;
+        anchor.appendChild(label);
+      }
+      const text = String(number);
+      if (label.textContent !== text) label.textContent = text;
+      label.title = `Post ${number}`;
     });
-    updateEyeButton();
   }
+
 
   let cardRefreshTimer = 0;
   function scheduleCardRefresh() {
     clearTimeout(cardRefreshTimer);
-    cardRefreshTimer = setTimeout(refreshHiddenCards, 120);
+    cardRefreshTimer = setTimeout(refreshCardLabels, 120);
   }
 
   function installPageObserver() {
     new MutationObserver(records => {
       for (const record of records) {
         for (const node of record.addedNodes) {
-          if (node.nodeType === 1 && !(ui.panel && ui.panel.contains(node))) {
+          if (node.nodeType === 1 && !(ui.panel && ui.panel.contains(node)) && !node.classList.contains(LABEL_CLASS)) {
             scheduleCardRefresh();
             return;
           }
@@ -434,10 +396,10 @@
 
   // --- styles ---------------------------------------------------------------
   //
-  // The site moves between pages by swapping the document's head and body in
-  // place (Astro view transitions). Anything put in the head or the body is
-  // thrown away on the first click, so the panel and its stylesheets hang off
-  // the <html> element itself, and are put back if anything ever removes them.
+  // The site has moved between pages by swapping the document's head and body
+  // in place, which throws away anything put in either. So the panel and its
+  // stylesheets hang off the <html> element itself, and are put back if
+  // anything ever removes them.
 
   function addStyleEl(id, css) {
     const style = document.createElement('style');
@@ -453,11 +415,15 @@
     if (ui.panel && !ui.panel.isConnected) document.documentElement.appendChild(ui.panel);
   }
 
-  function applyCardHideStyle() {
-    cardHideStyleEl = addStyleEl('onlyHavenStripperCardRules', '.ohGot { display: none !important; }');
-    // In-flight is said on screen (the queue), so the eye — which exists to
-    // show what you have — does not hand it back.
-    addStyleEl('onlyHavenStripperFilterRules', '.ohInFlight { display: none !important; }');
+  // The card label copies the site's own pill (the video length in the other
+  // corner): black at 70%, 10px, rounded, number figures.
+  function applyCardLabelStyle() {
+    addStyleEl('onlyHavenStripperCardRules', `
+      .${LABEL_CLASS}{position:absolute;top:6px;left:6px;z-index:2;pointer-events:none;
+        padding:2px 6px;border-radius:4px;background:rgba(0,0,0,.7);color:#fff;
+        font:500 10px/1.4 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;
+        box-shadow:0 1px 2px rgba(0,0,0,.25)}
+    `);
   }
 
   function injectStyle() {
@@ -497,19 +463,15 @@
       ${P} .oh-results{flex:1 1 auto;display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;padding-right:2px}
       ${P} .oh-results:empty{display:none}
       ${P} .oh-result{flex:0 0 auto;position:relative;overflow:hidden;
-        display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:center;
+        display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;
         padding:7px 8px;border-radius:8px;background:rgba(255,255,255,.05)}
       ${P} .oh-rowName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
         color:#f2ece1;font-weight:900;font-size:12px}
-      ${P} .oh-rowCount{flex:0 0 auto;color:#a99b87;font-weight:900;font-size:11px;
-        font-variant-numeric:tabular-nums;letter-spacing:.02em}
-      ${P} .oh-rowCountDone{color:#8fd49b}
       ${P} .oh-result button{width:auto;min-height:24px;padding:0 9px;border-radius:6px;font-size:10px}
       ${P} .oh-rowX{width:24px!important;min-width:24px;padding:0!important;font-size:13px!important;line-height:1;color:#c0b09a}
       ${P} .oh-rowX:hover:not(:disabled){background:rgba(224,138,138,.22);border-color:rgba(224,138,138,.5);color:#ffd9d9}
       ${P} .oh-rowTimer{position:absolute;left:0;right:0;bottom:0;height:2px;pointer-events:none}
       ${P} .oh-rowTimer i{display:block;height:2px;width:100%;background:${ACCENT};transform:scaleX(0);transform-origin:left center}
-      ${P} .oh-resultHidden{opacity:.62}
 
       ${P} .oh-progress{display:block;flex:0 0 10px;height:10px;min-height:10px;
         border-radius:999px;background:rgba(255,255,255,.13);overflow:hidden}
@@ -524,11 +486,20 @@
         white-space:pre-wrap;word-break:break-word}
       ${P} .oh-log:empty{display:none}
 
-      ${P} .oh-foot{flex:0 0 auto;display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid ${acc(0.16)}}
-      ${P} .oh-stats{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#bdb1a0;font-weight:700;font-size:11px}
-      ${P} .oh-footBtns{display:flex;flex-wrap:wrap;gap:6px}
-      ${P} .oh-footBtn{width:auto;flex:1 1 auto;min-height:28px;border-radius:7px;font-size:11px}
-      ${P} .oh-footNote{color:#bdb1a0;font-weight:700;font-size:11px;line-height:1.35;white-space:pre-wrap}
+
+      ${P} .oh-filters{flex:0 0 auto;display:flex;flex-direction:column;gap:6px}
+      ${P} .oh-field{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px;align-items:center;margin:0}
+      ${P} .oh-field span{color:#857a68;font-weight:900;text-transform:uppercase;font-size:10px}
+      ${P} .oh-field input,${P} .oh-field select{width:100%;height:28px;margin:0;padding:0 8px;
+        border:1px solid rgba(255,255,255,.14);border-radius:7px;background:rgba(255,255,255,.06);
+        color:#f2ece1;font:700 12px/1 Arial,sans-serif;color-scheme:dark;outline:none;box-shadow:none}
+      ${P} .oh-field input::placeholder{color:#6f6556;font-weight:700}
+      ${P} .oh-field input:hover,${P} .oh-field select:hover{border-color:${acc(0.4)}}
+      ${P} .oh-field input:focus,${P} .oh-field select:focus{border-color:${ACCENT};background:${acc(0.1)}}
+      ${P} .oh-field select option{background:#141210;color:#f2ece1}
+      ${P} .oh-field.oh-bad input{border-color:rgba(224,138,138,.7);background:rgba(224,138,138,.1)}
+      ${P} .oh-fieldNote{margin-left:64px;color:#e8a3a3;font-weight:700;font-size:11px;line-height:1.35}
+      ${P} .oh-fieldNote:empty{display:none}
 
       @media (max-width:700px){
         ${P}{width:calc(100vw - 16px);right:8px;left:auto}
@@ -545,11 +516,30 @@
     panel.innerHTML = `
       <div class="oh-head">
         <span class="oh-title">OnlyHaven Stripper</span>
-        <button class="oh-iconBtn" data-ui="eye" type="button" title="Reveal what you already have">&#128584;</button>
         <button class="oh-iconBtn" data-ui="collapse" type="button" title="Collapse">&#9652;</button>
       </div>
       <div class="oh-body">
         <div class="oh-drop" data-ui="drop" title="Drop a creator, or a post. A post resolves to whoever posted it.">Drop a creator or post link here</div>
+
+        <div class="oh-filters">
+          <label class="oh-field"><span>Type</span>
+            <select data-ui="fType" title="Which files to take from each post">
+              <option value="both">Images and videos</option>
+              <option value="images">Images</option>
+              <option value="videos">Videos</option>
+            </select>
+          </label>
+          <label class="oh-field" data-ui="fPostsField"><span>Posts</span>
+            <input data-ui="fPosts" type="text" spellcheck="false" autocomplete="off" placeholder="All, or like 1,2,3-5,74"
+              title="Post numbers (the labels on her cards). Ranges and lists: 1,2,3-5,74. Open ends: 1100- or -20.">
+          </label>
+          <div class="oh-fieldNote" data-ui="fPostsNote"></div>
+          <label class="oh-field" data-ui="fDatesField"><span>Dates</span>
+            <input data-ui="fDates" type="text" spellcheck="false" autocomplete="off" placeholder="All, or like 2601-260704"
+              title="Days as YYMMDD, months as YYMM, years as YY. Ranges and lists: 2601-260704, 261005-, 2512. A month starting a range means its first day, ending one its last day.">
+          </label>
+          <div class="oh-fieldNote" data-ui="fDatesNote"></div>
+        </div>
 
         <div class="oh-resultsWrap">
           <div class="oh-summary" data-ui="summary" hidden></div>
@@ -566,15 +556,6 @@
         <button class="oh-stop" data-ui="stop" type="button" hidden>Stop</button>
         <div class="oh-log" data-ui="log" aria-live="polite"></div>
 
-        <div class="oh-foot">
-          <span class="oh-stats" data-ui="stats">Nothing read yet</span>
-          <div class="oh-footBtns">
-            <button class="oh-footBtn" data-ui="check" type="button" title="Pick your OnlyHaven folder. For every creator this script knows, what is in it becomes the download record.">Check all</button>
-            <button class="oh-footBtn" data-ui="clearDownloads" type="button" title="Forget every download, for every creator." hidden>Clear downloads</button>
-          </div>
-          <div class="oh-footNote" data-ui="footNote" hidden></div>
-        </div>
-        <input data-ui="checkDir" type="file" webkitdirectory directory multiple hidden>
       </div>
     `;
     document.documentElement.appendChild(panel);
@@ -582,17 +563,8 @@
     panel.querySelectorAll('[data-ui]').forEach(node => { ui[node.dataset.ui] = node; });
 
     ui.stop.addEventListener('click', requestStop);
-    ui.eye.addEventListener('click', () => setHidden(!state.hidden));
     ui.results.addEventListener('click', handleRowAction);
-    ui.check.addEventListener('click', () => { if (!state.busy) ui.checkDir.click(); });
-    ui.checkDir.addEventListener('change', () => {
-      // Copied out first: `files` is live, and clearing the value is what lets
-      // the same folder be picked twice in a row.
-      const picked = Array.from(ui.checkDir.files || []);
-      ui.checkDir.value = '';
-      checkDownloadFolder(picked).catch(err => setFootNote(`Folder check failed: ${errorMessage(err)}`));
-    });
-    ui.clearDownloads.addEventListener('click', resetDownloads);
+    installFilterFields();
     ui.collapse.addEventListener('click', () => {
       panel.classList.toggle('oh-collapsed');
       ui.collapse.innerHTML = panel.classList.contains('oh-collapsed') ? '&#9662;' : '&#9652;';
@@ -607,10 +579,8 @@
       event.returnValue = '';
       return '';
     });
-    setHidden(true);
-    renderStats();
     syncContext();
-    refreshHiddenCards();
+    refreshCardLabels();
   }
 
   // The site rewrites itself in place rather than loading a new page, so this
@@ -621,11 +591,10 @@
       keepAttached();
       if (location.href === last) return;
       last = location.href;
+      checkedThisVisit.clear();
       if (!state.busy) syncContext();
       scheduleCardRefresh();
     };
-    document.addEventListener('astro:after-swap', onRoute);
-    document.addEventListener('astro:page-load', onRoute);
     setInterval(onRoute, 700);
   }
 
@@ -640,28 +609,6 @@
     setDisplay(ui.posts, '0/0');
     setDisplay(ui.current, 'None');
     setDisplay(ui.files, '0/0');
-  }
-
-  function setHidden(hidden) {
-    state.hidden = hidden !== false;
-    if (cardHideStyleEl) cardHideStyleEl.disabled = !state.hidden;
-    updateEyeButton();
-  }
-
-  function updateEyeButton() {
-    if (!ui.eye) return;
-    let count = 0;
-    try { count = document.querySelectorAll('.ohGot').length; } catch {}
-    ui.eye.textContent = state.hidden ? '\u{1F648}' : '\u{1F441}';
-    ui.eye.title = state.hidden
-      ? `Reveal what you already have${count ? ` (${count} on this page)` : ''}`
-      : 'Hide it again';
-  }
-
-  function setFootNote(text) {
-    if (!ui.footNote) return;
-    ui.footNote.hidden = !text;
-    ui.footNote.textContent = String(text || '');
   }
 
   // --- moving the panel -----------------------------------------------------
@@ -790,17 +737,12 @@
     const rows = [];
     let unknown = 0;
     for (const t of fresh) {
-      let name = creatorDisplayName(creatorRecord(t.key));
-      if (!name) {
-        try {
-          const profile = await fetchProfile(t.service, t.id);
-          name = profileName(profile);
-          // Remembered straight away, so the name is known before any run.
-          saveCreatorRecord({ key: t.key, service: t.service, id: String(profile.id || t.id), handle: String(profile.name || ''), name });
-        } catch (err) {
-          if (err && err.httpStatus === 404) { unknown++; continue; }
-          name = `${t.service} ${t.id}`;
-        }
+      let name = '';
+      try {
+        name = profileName(await fetchProfile(t.service, t.id)) || `${t.service} ${t.id}`;
+      } catch (err) {
+        if (err && err.httpStatus === 404) { unknown++; continue; }
+        name = `${t.service} ${t.id}`;
       }
       rows.push(rowNode({ key: t.key, service: t.service, id: t.id, name }));
     }
@@ -842,8 +784,7 @@
     return !!(ui.panel && ui.panel.classList.contains('oh-collapsed'));
   }
 
-  // One line per creator: name, how much of her you have, the button that takes
-  // her, and the ×. The timer bar across the foot only moves while counting down.
+  // One line per creator: name, the button that takes her, and the ×. The timer bar across the foot only moves while counting down.
   function rowNode(item) {
     const row = document.createElement('div');
     row.className = 'oh-result';
@@ -856,9 +797,6 @@
     name.className = 'oh-rowName';
     name.textContent = item.name;
     name.title = `${item.name} (${item.service})`;
-
-    const count = document.createElement('div');
-    count.className = 'oh-rowCount';
 
     const go = document.createElement('button');
     go.type = 'button';
@@ -875,34 +813,18 @@
     timer.className = 'oh-rowTimer';
     timer.appendChild(document.createElement('i'));
 
-    row.append(name, count, go, remove, timer);
+    row.append(name, go, remove, timer);
     applyRowState(row);
     return row;
   }
 
   function applyRowState(row) {
-    const f = creatorFigures(row.dataset.key);
-    const count = row.querySelector('.oh-rowCount');
-    if (count) {
-      if (!f) {
-        count.textContent = '?';
-        count.title = 'Not read yet. Her posts are counted when she is downloaded.';
-      } else if (!f.total) {
-        count.textContent = '—';
-        count.title = 'No posts with anything in them';
-      } else {
-        count.textContent = `${f.have}/${f.total}`;
-        count.title = f.done ? `All ${f.total} posts` : `${f.have} of ${f.total} posts`;
-      }
-      count.classList.toggle('oh-rowCountDone', !!(f && f.done && f.total));
-    }
     const go = row.querySelector('button[data-action="download"]');
     if (go) {
       const next = downloadButtonState(row.dataset.key);
       go.textContent = next.label;
       go.disabled = next.disabled;
     }
-    row.classList.toggle('oh-resultHidden', !!(f && f.done));
   }
 
   function refreshResultRows() {
@@ -964,7 +886,6 @@
     if (state.queue.length !== before) {
       logLine(`Took ${row.dataset.name} out of the queue.`);
       refreshResultRows();
-      scheduleCardRefresh();
     }
     if (!ui.results.children.length) showSummary('');
   }
@@ -981,14 +902,22 @@
     }, COLLAPSED_CUE_MS);
   }
 
+  // The filters are taken as they stand at this moment, so a queued creator
+  // runs with what was set when she was added, whatever is typed later.
   function requestDownload(job) {
     if (!job || !job.key) return;
     if (state.currentJobKey === job.key || state.queue.some(entry => entry.key === job.key)) return;
+    const filters = readFilters();
+    if (!filters.ok) {
+      showSummary(`Fix the filters first, then press Download for ${job.name}.`);
+      return;
+    }
+    job.filters = filters;
     if (state.busy) {
       state.queue.push(job);
-      logLine(`Queued ${job.name}.`);
+      const said = filtersSay(filters);
+      logLine(`Queued ${job.name}${said ? ` (${said})` : ''}.`);
       refreshResultRows();
-      scheduleCardRefresh();
       return;
     }
     downloadCreator(job);
@@ -999,6 +928,143 @@
     const job = state.queue.shift();
     refreshResultRows();
     if (job) Promise.resolve().then(() => downloadCreator(job));
+  }
+
+  // --- the filters ----------------------------------------------------------
+  //
+  // Type, Posts and Dates, under the drop area. Kept for the tab, so a reload
+  // keeps them and a new tab starts clean. They are read when a run starts.
+
+  function installFilterFields() {
+    let saved = {};
+    try { saved = JSON.parse(sessionStorage.getItem(FILTERS_KEY) || '{}') || {}; } catch {}
+    if (['both', 'images', 'videos'].includes(saved.type)) ui.fType.value = saved.type;
+    ui.fPosts.value = String(saved.posts || '');
+    ui.fDates.value = String(saved.dates || '');
+    const onChange = () => {
+      try {
+        sessionStorage.setItem(FILTERS_KEY, JSON.stringify({ type: ui.fType.value, posts: ui.fPosts.value, dates: ui.fDates.value }));
+      } catch {}
+      readFilters();
+    };
+    [ui.fType, ui.fPosts, ui.fDates].forEach(el => {
+      el.addEventListener('input', onChange);
+      el.addEventListener('change', onChange);
+      // The site has keyboard shortcuts of its own; typing here is not for it.
+      el.addEventListener('keydown', event => event.stopPropagation());
+    });
+    readFilters();
+  }
+
+  // What the three fields say now, with each field's problem shown under it.
+  function readFilters() {
+    const posts = parseNumberList(ui.fPosts.value);
+    const dates = parseDateList(ui.fDates.value);
+    showFieldProblem(ui.fPostsField, ui.fPostsNote, posts.error);
+    showFieldProblem(ui.fDatesField, ui.fDatesNote, dates.error);
+    return {
+      type: ui.fType.value || 'both',
+      posts: posts.ranges,
+      dates: dates.ranges,
+      postsText: ui.fPosts.value.trim(),
+      datesText: ui.fDates.value.trim(),
+      ok: !posts.error && !dates.error
+    };
+  }
+
+  function showFieldProblem(field, note, problem) {
+    field.classList.toggle('oh-bad', !!problem);
+    note.textContent = problem || '';
+  }
+
+  function filtersSay(filters) {
+    const parts = [];
+    if (filters.type !== 'both') parts.push(filters.type);
+    if (filters.posts) parts.push(`posts ${filters.postsText}`);
+    if (filters.dates) parts.push(`dates ${filters.datesText}`);
+    return parts.join(', ');
+  }
+
+  // Lists like "1,2,3-5,74". Spaces are allowed anywhere; an open end ("1100-",
+  // "-20") runs to the last or the first. Empty means no limit (null).
+  function listTokens(text) {
+    return String(text || '')
+      .replace(/[–—]/g, '-')
+      .replace(/\s*-\s*/g, '-')
+      .split(/[,;\s]+/)
+      .filter(Boolean);
+  }
+
+  function parseNumberList(text) {
+    const tokens = listTokens(text);
+    if (!tokens.length) return { ranges: null };
+    const ranges = [];
+    for (const token of tokens) {
+      const m = token.match(/^(\d*)(-?)(\d*)$/);
+      if (!m || (!m[1] && !m[3]) || (!m[2] && !m[1])) return { ranges: null, error: `Can't read "${token}". Use numbers and ranges, like 1,2,3-5,74.` };
+      const lo = m[1] ? Number(m[1]) : 1;
+      const hi = m[2] ? (m[3] ? Number(m[3]) : Infinity) : lo;
+      if (lo > hi) return { ranges: null, error: `"${token}" runs backwards. Put the smaller number first.` };
+      ranges.push([lo, hi]);
+    }
+    return { ranges };
+  }
+
+  // Dates are compared as YYMMDD numbers, the same day the zip is named with.
+  // A part is a day (YYMMDD), a month (YYMM) or a year (YY): at the start of a
+  // range it means its first day, at the end its last, and alone all of it.
+  function dateBound(part, end) {
+    if (!/^(\d{2}|\d{4}|\d{6})$/.test(part)) return { error: 'length' };
+    const yy = Number(part.slice(0, 2));
+    if (part.length === 2) return { value: yy * 10000 + (end ? 1231 : 101) };
+    const mm = Number(part.slice(2, 4));
+    if (mm < 1 || mm > 12) return { error: 'month' };
+    if (part.length === 4) {
+      const last = new Date(Date.UTC(2000 + yy, mm, 0)).getUTCDate();
+      return { value: yy * 10000 + mm * 100 + (end ? last : 1) };
+    }
+    const dd = Number(part.slice(4, 6));
+    const last = new Date(Date.UTC(2000 + yy, mm, 0)).getUTCDate();
+    if (dd < 1 || dd > last) return { error: 'day' };
+    return { value: yy * 10000 + mm * 100 + dd };
+  }
+
+  function parseDateList(text) {
+    const tokens = listTokens(text);
+    if (!tokens.length) return { ranges: null };
+    const ranges = [];
+    for (const token of tokens) {
+      const m = token.match(/^(\d*)(-?)(\d*)$/);
+      if (!m || (!m[1] && !m[3]) || (!m[2] && !m[1])) return { ranges: null, error: `Can't read "${token}". Use YYMMDD or YYMM, like 2601-260704.` };
+      const from = m[1] ? dateBound(m[1], false) : { value: 0 };
+      const to = m[2] ? (m[3] ? dateBound(m[3], true) : { value: 999999 }) : dateBound(m[1], true);
+      const bad = from.error || to.error;
+      if (bad === 'length') return { ranges: null, error: `"${token}": a date is YYMMDD (261005), a month YYMM (2610) or a year YY (26).` };
+      if (bad === 'month') return { ranges: null, error: `"${token}" has a month that doesn't exist.` };
+      if (bad === 'day') return { ranges: null, error: `"${token}" has a day that doesn't exist.` };
+      if (from.value > to.value) return { ranges: null, error: `"${token}" runs backwards. Put the earlier date first.` };
+      ranges.push([from.value, to.value]);
+    }
+    return { ranges };
+  }
+
+  function inRanges(ranges, value) {
+    return !ranges || ranges.some(([lo, hi]) => value >= lo && value <= hi);
+  }
+
+  function fileWanted(type, file) {
+    if (type === 'images') return file.kind === 'image';
+    if (type === 'videos') return file.kind === 'video';
+    return true;
+  }
+
+  // The posts a run takes, each with only the files the Type filter lets
+  // through. A post left with no files is not taken.
+  function applyFilters(posts, filters) {
+    return posts
+      .filter(post => inRanges(filters.posts, post.number) && inRanges(filters.dates, Number(post.dateSec)))
+      .map(post => Object.assign({}, post, { files: post.files.filter(file => fileWanted(filters.type, file)) }))
+      .filter(post => post.files.length);
   }
 
   // --- reading a creator ------------------------------------------------------
@@ -1016,7 +1082,9 @@
   }
 
   // Oldest first, so the pages arrive in the order the posts will be numbered.
-  async function fetchAllPosts(service, id) {
+  // Quiet when it is only reading her numbers for the card labels, so a run
+  // going at the same time keeps its own progress line.
+  async function fetchAllPosts(service, id, quiet) {
     const out = [];
     const seen = new Set();
     let total = null;
@@ -1035,10 +1103,11 @@
         added++;
       });
       const pages = total != null ? Math.max(1, Math.ceil(total / PAGE_SIZE)) : '?';
-      setDisplay(ui.posts, `Reading page ${page + 1}/${pages}`);
+      if (!quiet) setDisplay(ui.posts, `Reading page ${page + 1}/${pages}`);
       if (posts.length < PAGE_SIZE || !added || (total != null && out.length >= total)) break;
       await delay(PAGE_DELAY_MS);
     }
+    out.total = total != null ? total : out.length;
     return out;
   }
 
@@ -1085,7 +1154,7 @@
         ext,
         bytes: Number(variant.bytes) || Number(att.bytes) || 0,
         originalName: String(att.originalFilename || variant.name),
-        url: `${FILE_HOST}/media/${encodeURIComponent(att.storageKey)}/${encodeURIComponent(variant.name)}`
+        urls: FILE_HOSTS.map(host => `${host}/media/${encodeURIComponent(att.storageKey)}/${encodeURIComponent(variant.name)}`)
       });
     });
     return out;
@@ -1093,13 +1162,15 @@
 
   // Her posts with anything in them, numbered oldest first. A post with nothing
   // downloadable takes no number, so the numbers count posts you can have.
-  function planCreator(creator, rawPosts) {
+  // Each file keeps its place in the post, which names it inside the zip.
+  function planPosts(rawPosts) {
     const posts = rawPosts
       .map(raw => ({
         id: String(raw.id),
         published: Number(raw.published) || Number(raw.added) || 0,
         title: String(raw.title || '').trim(),
         captionHtml: String(raw.captionHtml || raw.caption || ''),
+        captionText: String(raw.captionText || ''),
         files: filesForPost(raw)
       }))
       .filter(post => post.files.length)
@@ -1107,22 +1178,15 @@
     posts.forEach((post, i) => {
       post.number = i + 1;
       post.dateSec = dateKey(post.published);
-      post.caption = htmlToText(post.captionHtml);
-      post.base = postBaseName(post, creator);
+      post.files.forEach((file, j) => { file.place = j + 1; });
     });
     return posts;
   }
 
-  function rememberCreator(creator, posts) {
-    saveCreatorRecord({
-      key: creator.key,
-      service: creator.service,
-      id: creator.id,
-      handle: creator.handle,
-      name: creator.name,
-      postIds: posts.map(p => p.id),
-      postDates: posts.map(p => p.dateSec),
-      readAt: Date.now()
+  function nameCreatorPosts(creator, posts) {
+    posts.forEach(post => {
+      post.caption = post.captionText.trim() || htmlToText(post.captionHtml);
+      post.base = postBaseName(post, creator);
     });
   }
 
@@ -1131,11 +1195,6 @@
   // OnlyHaven/<Creator>/<YYMMDD>-<Creator>-<000001> - <title>.zip, the post
   // Strippers' shape. The creator folder is her display name, as the Playboy
   // Stripper files a model under hers.
-
-  function creatorDisplayName(rec) {
-    if (!rec) return '';
-    return String(rec.name || rec.handle || '').trim();
-  }
 
   function creatorFolderName(creator) {
     return sanitizeNamePart(creator.name) || sanitizeNamePart(creator.handle) || `${creator.service}_${creator.id}`;
@@ -1252,25 +1311,25 @@
       setDisplay(ui.creator, creator.name, `${creator.name} (@${creator.handle}, ${creator.service})`);
 
       const raw = await fetchAllPosts(creator.service, creator.id);
-      const posts = planCreator(creator, raw);
-      rememberCreator(creator, posts);
-      refreshResultRows();
-      renderStats();
-      logLine(`${creator.name}: ${raw.length} post${raw.length === 1 ? '' : 's'}, ${posts.length} with something in ${posts.length === 1 ? 'it' : 'them'}.`);
+      const all = planPosts(raw);
+      const newest = raw.length ? String(raw[raw.length - 1].id) : '';
+      rememberList(creator.key, all, raw.total, newest);
+      const filters = job.filters || readFilters();
+      const posts = applyFilters(all, filters);
+      nameCreatorPosts(creator, posts);
+      const said = filtersSay(filters);
+      logLine(`${creator.name}: ${all.length} post${all.length === 1 ? '' : 's'} with something in ${all.length === 1 ? 'it' : 'them'}`
+        + `${said ? `, ${posts.length} matching ${said}` : ''}.`);
       if (!posts.length) { logLine('Nothing to download.'); return; }
 
       let saved = 0;
-      let already = 0;
       let failed = 0;
-      const progress = () => setDisplay(ui.posts, `${saved}/${posts.length} done`
-        + `${already ? `, ${already} already had` : ''}`
-        + `${failed ? `, ${failed} failed` : ''}`);
+      const progress = () => setDisplay(ui.posts, `${saved}/${posts.length} done${failed ? `, ${failed} failed` : ''}`);
       progress();
 
       for (let i = 0; i < posts.length; i++) {
         if (state.cancel) throw cancelledError();
         const post = posts[i];
-        if (postIsHad(creator.key, post.id)) { already++; progress(); continue; }
         setDisplay(ui.current, post.base, `${post.base} (${post.id})`);
         try {
           await savePost(creator, post, i, posts.length);
@@ -1278,17 +1337,18 @@
         } catch (err) {
           if (isCancelledError(err)) throw err;
           failed++;
-          logLine(`Post ${String(post.number).padStart(6, '0')} failed: ${errorMessage(err)}`);
+          post.failed = true;
+          logLine(`Post ${post.number} failed: ${errorMessage(err)}`);
         }
         progress();
-        refreshResultRows();
-        renderStats();
-        scheduleCardRefresh();
         await delay(POST_DELAY_MS);
       }
       setProgress(100);
-      logLine(`Finished ${creator.name}: ${saved} saved, ${already} already had, ${failed} failed.`);
-      if (failed) logLine('Drop her again later to retry the ones that failed.');
+      logLine(`Finished ${creator.name}: ${saved} saved${failed ? `, ${failed} failed` : ''}.`);
+      if (failed) {
+        const numbers = posts.filter(p => p.failed).map(p => p.number);
+        logLine(`To try those again, put ${numbers.join(',')} in Posts and drop her again.`);
+      }
     } catch (err) {
       setProgress(0);
       if (isCancelledError(err)) logLine('Cancelled.');
@@ -1296,16 +1356,13 @@
     } finally {
       setBusy(false);
       refreshResultRows();
-      renderStats();
-      scheduleCardRefresh();
     }
   }
 
   // One zip per post, holding one folder of loose media files named for the
-  // post, in the order the post shows them, and nothing else. A file the site
-  // has lost for good is left out and the post still counts as handled; any
-  // other failure means the post is not saved and is tried again next run — a
-  // silently partial post is worse than no post.
+  // post and their place in it, and nothing else. A file the site has lost for
+  // good is left out; any other failure means the post is not saved at all —
+  // a silently partial post is worse than no post.
   async function savePost(creator, post, index, count) {
     const Zip = resolveJSZip();
     if (!Zip) throw new Error('JSZip is missing (the @require did not load)');
@@ -1326,7 +1383,7 @@
         if (file.kind === 'video' && file.bytes > VIDEO_SIZE_WARN_BYTES) {
           logLine(`A ${formatBytes(file.bytes)} video. It has to sit in memory to go in the zip.`);
         }
-        file.data = await withRetry(() => httpBinary(file.url, file.kind === 'video' ? VIDEO_TIMEOUT_MS : BLOB_TIMEOUT_MS), 'file download');
+        file.data = await fetchFromHosts(file.urls, file.kind === 'video' ? VIDEO_TIMEOUT_MS : BLOB_TIMEOUT_MS);
       } catch (err) {
         if (isCancelledError(err)) throw err;
         if (err && MEDIA_GONE_STATUSES.has(err.httpStatus)) { file.gone = errorMessage(err); gone++; }
@@ -1351,15 +1408,13 @@
 
     const kept = files.filter(file => file.data);
     if (!kept.length) {
-      // Everything in it is gone from the site: nothing to save, and nothing
-      // a later run could get either.
-      markPostDownloaded(creator.key, post.id);
-      logLine(`Post ${String(post.number).padStart(6, '0')}: every file is gone from the site; nothing to save.`);
+      // Everything in it is gone from the site: nothing to save.
+      logLine(`Post ${post.number}: every file is gone from the site; nothing to save.`);
       return;
     }
     const zip = new Zip();
-    kept.forEach((file, i) => {
-      zip.file(`${base}/${base}_${String(i + 1).padStart(6, '0')}.${file.ext}`, file.data);
+    kept.forEach(file => {
+      zip.file(`${base}/${base}_${String(file.place).padStart(6, '0')}.${file.ext}`, file.data);
     });
     const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' }, () => {
       if (state.cancel) throw cancelledError();
@@ -1369,7 +1424,6 @@
 
     const name = `${ROOT_FOLDER}/${creatorFolderName(creator)}/${base}.zip`;
     await saveBlob(blob, name);
-    markPostDownloaded(creator.key, post.id);
     logLine(`Saved ${base}.zip (${kept.length} file${kept.length === 1 ? '' : 's'}, ${formatBytes(blob.size)})${gone ? ` — ${gone} gone from the site` : ''}.`);
   }
 
@@ -1383,6 +1437,22 @@
       }
     });
     await Promise.all(lanes);
+  }
+
+  // The first host that has the file wins. A host that cannot be reached at
+  // all, or says the file is not there, hands over to the next; the last
+  // host's answer is the one reported.
+  async function fetchFromHosts(urls, timeoutMs) {
+    let lastErr = null;
+    for (const url of urls) {
+      try {
+        return await withRetry(() => httpBinary(url, timeoutMs), 'file download');
+      } catch (err) {
+        if (isCancelledError(err) || state.cancel) throw cancelledError();
+        lastErr = err;
+      }
+    }
+    throw lastErr || new Error('no file host answered');
   }
 
   function formatBytes(bytes) {
@@ -1591,125 +1661,6 @@
     }
   }
 
-  // --- checking a download folder -------------------------------------------
-  //
-  // Point it at your OnlyHaven folder (or any folder above or inside it). Every
-  // zip or unpacked post folder named the Stripper way is read for its date,
-  // its creator and its number; the number says which post it is, and the date
-  // has to agree. For each creator the script has read before, what is in the
-  // folder then *becomes* her download record. Creators found in the folder
-  // that the script has never read are named, so they can be dropped once.
-
-  const POST_NAME_RE = /^(\d{6})-(.+?)-(\d{6}) - /;
-
-  async function checkDownloadFolder(files) {
-    if (state.busy || state.checking) return;
-    if (!files.length) { setFootNote('That folder is empty.'); return; }
-    state.checking = true;
-    ui.check.textContent = 'Checking…';
-    ui.check.disabled = true;
-    try {
-      // creator section (lower-cased) -> Set of "date|number"
-      const found = new Map();
-      const shownAs = new Map();
-      files.forEach(file => {
-        const path = String(file.webkitRelativePath || file.name || '');
-        path.split('/').forEach(segment => {
-          const m = segment.match(POST_NAME_RE);
-          if (!m) return;
-          const who = m[2].toLowerCase();
-          if (!found.has(who)) found.set(who, new Set());
-          if (!shownAs.has(who)) shownAs.set(who, m[2]);
-          found.get(who).add(`${m[1]}|${Number(m[3])}`);
-        });
-      });
-      if (!found.size) { setFootNote('No OnlyHaven posts in that folder.'); return; }
-
-      const bySection = new Map();
-      Object.values(loadCreators()).forEach(rec => {
-        if (!Array.isArray(rec.postIds)) return;
-        const creator = { service: rec.service, id: rec.id, name: rec.name, handle: rec.handle };
-        bySection.set(creatorNameSection(creator).toLowerCase(), rec);
-      });
-
-      let matchedCreators = 0;
-      let matchedPosts = 0;
-      let stray = 0;
-      const unknown = [];
-      found.forEach((entries, who) => {
-        const rec = bySection.get(who);
-        if (!rec) { unknown.push(shownAs.get(who) || who); return; }
-        const had = new Set();
-        entries.forEach(entry => {
-          const [date, number] = entry.split('|');
-          const i = Number(number) - 1;
-          const id = rec.postIds[i];
-          const recDate = (rec.postDates || [])[i];
-          if (id && (!recDate || recDate === date)) had.add(String(id));
-          else stray++;
-        });
-        writeIdSet(downloadedCache, KEYS.downloaded, rec.key, had);
-        matchedCreators++;
-        matchedPosts += had.size;
-      });
-      forgetAllFigures();
-
-      const lines = [`Checked ${matchedCreators} creator${matchedCreators === 1 ? '' : 's'}: ${matchedPosts} post${matchedPosts === 1 ? '' : 's'} on disk.`];
-      if (stray) lines.push(`${stray} file${stray === 1 ? '' : 's'} did not match a post as last read; drop that creator again and check once more.`);
-      if (unknown.length) {
-        const sample = unknown.slice(0, 3).join(', ');
-        lines.push(`Not read yet, so not checked: ${sample}${unknown.length > 3 ? ` and ${unknown.length - 3} more` : ''}. Drop them once, then check again.`);
-      }
-      setFootNote(lines.join('\n'));
-      refreshResultRows();
-      renderStats();
-      scheduleCardRefresh();
-    } finally {
-      state.checking = false;
-      ui.check.textContent = 'Check all';
-      ui.check.disabled = state.busy;
-    }
-  }
-
-  // Forget every download, for every creator. What the script knows about each
-  // creator's posts is kept, so fractions still show.
-  function resetDownloads() {
-    if (state.busy) return;
-    const keys = gmKeys(KEYS.downloaded);
-    if (!keys.length) return;
-    if (!window.confirm('Forget every OnlyHaven download? Every creator will read as not downloaded. Files on disk are not touched.')) return;
-    keys.forEach(gmDelete);
-    downloadedCache.clear();
-    forgetAllFigures();
-    setFootNote('Download record cleared.');
-    refreshResultRows();
-    renderStats();
-    scheduleCardRefresh();
-  }
-
-  function renderStats() {
-    if (!ui.stats) return;
-    const recs = Object.values(loadCreators()).filter(rec => Array.isArray(rec.postIds));
-    let posts = 0;
-    let have = 0;
-    let done = 0;
-    recs.forEach(rec => {
-      const f = creatorFigures(rec.key);
-      if (!f) return;
-      posts += f.total;
-      have += Math.min(f.have, f.total);
-      if (f.done) done++;
-    });
-    if (!recs.length) {
-      ui.stats.textContent = 'Nothing read yet';
-      ui.stats.title = 'Drop a creator to start.';
-    } else {
-      ui.stats.textContent = `Posts ${have}/${posts} · Creators ${done}/${recs.length}`;
-      ui.stats.title = `${have} of ${posts} posts downloaded, across ${recs.length} creator${recs.length === 1 ? '' : 's'} read so far. ${done} complete.`;
-    }
-    if (ui.clearDownloads) ui.clearDownloads.hidden = !gmKeys(KEYS.downloaded).length;
-  }
-
   // --- panel plumbing -------------------------------------------------------
 
   function setBusy(busy) {
@@ -1722,10 +1673,7 @@
     ui.live.hidden = !busy;
     ui.stop.hidden = !busy;
     ui.stop.disabled = !busy;
-    ui.check.disabled = busy || state.checking;
-    ui.clearDownloads.disabled = busy;
     refreshResultRows();
-    scheduleCardRefresh();
     if (!busy) { syncContext(); pumpQueue(); }
   }
 
@@ -1825,10 +1773,11 @@
     setInterval(stamp, 5 * 60 * 1000);
   }
 
-  // The hiding sheets go in before the page draws anything, so a post you have
-  // never flashes up first; the panel waits for the page to exist.
+  // The label sheet goes in before the page draws anything; the panel waits
+  // for the page to exist.
   holdOffPopunder();
-  applyCardHideStyle();
+  clearRetiredRecord();
+  applyCardLabelStyle();
   installPageObserver();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
   else init();
