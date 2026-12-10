@@ -999,7 +999,7 @@ Thumbnails: Icon placement and Score placement (in the name), Media
 thumbnails (on). The keys `toggleFloatSpecialContainers` and
 `cycleGlassDiffusion` are gone. The code behind each value is untouched, so
 the descriptions below still say what each one does; Experimental now holds
-only Opening media, Thumbnail isn't the first file and Scroll sensitivity.
+only Opening media, Thumbnail isn't the first file, Scroll sensitivity and One step per swipe.
 
 ### Settings -> Experimental
 
@@ -1722,7 +1722,7 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   wheel listener): with a file open and not zoomed in, a sideways scroll or
   trackpad swipe is the next / previous file and an up-and-down scroll the
   next / previous folder, the steps the keys take. One gesture is one step
-  (the deltas add to a threshold, then nothing counts until 120ms of quiet). How far is **Experimental -> Scroll sensitivity** (`mediaWheelSensitivity`, 0-100% in 5s, 50% by default, `MEDIA_SCROLL_SENSITIVITY_CYCLE`): 100% is 60px, the most sensitive Jo wants (6px was far too eager), and the threshold is `60 * 100 / percent` (`mediaWheelStepPx`); Off (0%) turns scrolling through media off. A trackpad's glide after a
+  (the deltas add to a threshold, then nothing counts until 120ms of quiet). How far is **Experimental -> Scroll sensitivity** (`mediaWheelSensitivity`, 0-100% in 5s, 50% by default, `MEDIA_SCROLL_SENSITIVITY_CYCLE`): 100% is 60px, the most sensitive Jo wants (6px was far too eager), and the threshold is `60 * 100 / percent` (`mediaWheelStepPx`); Off (0%) turns scrolling through media off. **Experimental -> One step per swipe** (`mediaWheelOneStep`, off by default): on, the new-swipe-during-a-glide rule is skipped and the quiet is 180ms, so one gesture is one step and the scrolling has to stop before the next counts. A trackpad's glide after a
   swipe keeps pushing the quiet out, so an event clearly stronger than the
   one before it (1.5x, at least 3px, 60ms after a step) is taken as a new
   swipe: the glide only ever weakens. Any wheel counts while a file is

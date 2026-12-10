@@ -898,6 +898,19 @@ function mediaWheelSensitivity() {
 function mediaWheelStepPx() {
   return (MEDIA_WHEEL_STEP_PX * 100) / Math.max(1, mediaWheelSensitivity());
 }
+// Experimental -> One step per swipe: on, a gesture takes one step and
+// nothing more counts until the scrolling has stopped for a moment (the
+// glide included), so a fresh swipe started mid-glide is not taken.
+const MEDIA_WHEEL_ONE_STEP_QUIET_MS = 180;
+function mediaWheelOneStepEnabled() {
+  return WS.meta?.options?.mediaWheelOneStep === true;
+}
+function toggleMediaWheelOneStep() {
+  const next = !mediaWheelOneStepEnabled();
+  setOptionValue("mediaWheelOneStep", next);
+  showStatusMessage(`One step per swipe: ${next ? "On" : "Off"}`);
+  return true;
+}
 function setAppMenuMediaScrollSensitivity(value) {
   const v = Math.max(0, Math.min(100, Math.round(Number(value) / 5) * 5));
   if (!Number.isFinite(v)) return false;
@@ -918,7 +931,7 @@ function mediaWheelNavigate(dx, dy) {
     MEDIA_WHEEL.locked = false;
     MEDIA_WHEEL.x = 0;
     MEDIA_WHEEL.y = 0;
-  }, MEDIA_WHEEL_QUIET_MS);
+  }, mediaWheelOneStepEnabled() ? MEDIA_WHEEL_ONE_STEP_QUIET_MS : MEDIA_WHEEL_QUIET_MS);
   // A trackpad keeps sending a dying glide after the fingers lift, and every
   // event of it pushes the quiet out, so a second swipe made during the glide
   // used to be swallowed as part of the first. The glide only ever gets
@@ -927,6 +940,7 @@ function mediaWheelNavigate(dx, dy) {
   const rising = mag >= 3 && mag > MEDIA_WHEEL.lastMag * 1.5;
   MEDIA_WHEEL.lastMag = mag;
   if (MEDIA_WHEEL.locked) {
+    if (mediaWheelOneStepEnabled()) return true;
     if (!rising || performance.now() - MEDIA_WHEEL.stepAt < 60) return true;
     MEDIA_WHEEL.locked = false;
     MEDIA_WHEEL.x = 0;

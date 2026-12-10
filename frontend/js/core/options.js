@@ -950,6 +950,7 @@ function defaultOptions() {
     mediaOpenAnimation: "zoom",
     mediaOpenZoomMismatch: "morph",
     mediaWheelSensitivity: 50,
+    mediaWheelOneStep: false,
     scorePlacement: "corner",
     showUntaggedFolder: false,
     showAllTagsFolder: false,
@@ -1357,6 +1358,8 @@ function normalizeOptions(o) {
       ? src.mediaOpenZoomMismatch
       : d.mediaOpenZoomMismatch,
     // Experimental -> Scroll sensitivity: 0-100 in steps of 5 (0 is off).
+    // Experimental -> One step per swipe.
+    mediaWheelOneStep: src.mediaWheelOneStep === true,
     mediaWheelSensitivity: (function () {
       const v = Number(src.mediaWheelSensitivity);
       if (src.mediaWheelSensitivity === "" || src.mediaWheelSensitivity == null || !Number.isFinite(v))

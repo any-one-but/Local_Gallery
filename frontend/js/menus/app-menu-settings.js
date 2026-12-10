@@ -250,6 +250,12 @@ function buildAppMenuExperimentalSubmenu() {
       mediaWheelSensitivity(),
       setAppMenuMediaScrollSensitivity,
     ),
+    // One step per swipe: scrolling must stop before the next step counts.
+    appMenuChoiceButton(
+      "One step per swipe",
+      () => toggleMediaWheelOneStep(),
+      mediaWheelOneStepEnabled(),
+    ),
   ]);
 }
 

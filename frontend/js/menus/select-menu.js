@@ -929,6 +929,7 @@ const APP_MENU_NESTED_ICON_KEYS = Object.freeze({
     "Opening media": "luMaximize",
     "Thumbnail isn't the first file": "luBlend",
     "Scroll sensitivity": "luMoveHorizontal",
+    "One step per swipe": "luPause",
   }),
   "Select Menu": Object.freeze({
     "Menu distance": "luMoveHorizontal",
