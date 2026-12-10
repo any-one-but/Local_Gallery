@@ -880,8 +880,8 @@ window.addEventListener(
 // as they did. True turns the stepping on and makes zoom a pinch or ⌘-wheel.
 const MEDIA_WHEEL_NAVIGATION = true;
 const MEDIA_WHEEL = { x: 0, y: 0, locked: false, quiet: 0 };
-const MEDIA_WHEEL_STEP_PX = 40;
-const MEDIA_WHEEL_QUIET_MS = 200;
+const MEDIA_WHEEL_STEP_PX = 6;
+const MEDIA_WHEEL_QUIET_MS = 120;
 
 function mediaWheelNavigate(dx, dy) {
   if (!WS.preview || WS.preview.kind !== "file") return false;
