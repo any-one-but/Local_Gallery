@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OnlyHaven Stripper
 // @namespace    https://github.com/any-one-but/Local_Gallery
-// @version      00.05.01
+// @version      00.05.02
 // @description  OnlyHaven (cum.st) creator downloader. Drop a creator link to download her posts, one zip per post, named by creator and date. Filter by file type, post number and date.
 // @author       normal person
 // @updateURL    https://raw.githubusercontent.com/any-one-but/Local_Gallery/main/safekeeping/userscripts/OnlyHaven_Stripper.user.js
@@ -83,7 +83,9 @@
 // ---------------------------------------------------------------------------
 // FAILURES
 // ---------------------------------------------------------------------------
-// A post where some files will not come is saved with the rest, and each
+// A file whose original will not come is taken from its next-best copy
+// (720p for a video) when the site has one. A post where some files still
+// will not come is saved with the rest, and each
 // missing file is named in the report. A post where none come fails, and is
 // kept in a list, with the reason for each file in
 // it, until a later run saves it. So is a creator whose post list could not
@@ -177,7 +179,7 @@
   const LIST_KEY_PREFIX = 'oh:list:';
   const FAILURES_KEY = 'oh:failures';
   const FAILURE_NOTES_MAX = 300;
-  const SCRIPT_VERSION = '00.05.01';
+  const SCRIPT_VERSION = '00.05.02';
   const RETIRED_KEY_PREFIXES = ['oh:dl:', 'oh:creators'];
   const PANEL_POS_KEY = 'OnlyHavenStripper.panelpos.v1';
   const FILTERS_KEY = 'OnlyHavenStripper.filters.v1';
@@ -1491,7 +1493,13 @@
         ext,
         bytes: Number(variant.bytes) || Number(att.bytes) || 0,
         originalName: String(att.originalFilename || variant.name),
-        urls: FILE_HOSTS.map(host => `${host}/media/${encodeURIComponent(att.storageKey)}/${encodeURIComponent(variant.name)}`)
+        // The chosen copy first, then the others, biggest first: the site
+        // has lost some originals (the same 503 every time, blank in its own
+        // viewer) whose 720p copy is still there.
+        urls: [variant].concat((att.variants || [])
+          .filter(v => v && v.name && v.name !== variant.name)
+          .sort((a, b) => (Number(b.bytes) || 0) - (Number(a.bytes) || 0)))
+          .flatMap(v => FILE_HOSTS.map(host => `${host}/media/${encodeURIComponent(att.storageKey)}/${encodeURIComponent(v.name)}`))
       });
     });
     return out;
@@ -1737,7 +1745,15 @@
         if (file.kind === 'video' && file.bytes > VIDEO_SIZE_WARN_BYTES) {
           logLine(`A ${formatBytes(file.bytes)} video. It has to sit in memory to go in the zip.`);
         }
-        file.data = await fetchFromHosts(file.urls, file.kind === 'video' ? VIDEO_TIMEOUT_MS : BLOB_TIMEOUT_MS);
+        const got = await fetchFromHosts(file.urls, file.kind === 'video' ? VIDEO_TIMEOUT_MS : BLOB_TIMEOUT_MS);
+        file.data = got.data;
+        if (got.url !== file.urls[0]) {
+          const copy = decodeURIComponent(got.url.split('/').pop() || '');
+          const ext = canonicalExt(extOf(copy));
+          if (ext) file.ext = ext;
+          noteForReport(creator.name, `post ${post.number} (${post.dateSec}): the original ${file.kind} would not come, so its ${copy} copy was saved instead · ${file.urls[0]}`);
+          logLine(`Post ${post.number}: an original would not come; saved its ${copy} copy instead.`);
+        }
       } catch (err) {
         if (isCancelledError(err)) throw err;
         if (err && MEDIA_GONE_STATUSES.has(err.httpStatus)) {
@@ -1840,7 +1856,7 @@
     let firstErr = null;
     for (const url of urls) {
       try {
-        return await withRetry(() => httpBinary(url, timeoutMs), 'file download');
+        return { url, data: await withRetry(() => httpBinary(url, timeoutMs), 'file download') };
       } catch (err) {
         if (isCancelledError(err) || state.cancel) throw cancelledError();
         if (!firstErr) firstErr = err;
