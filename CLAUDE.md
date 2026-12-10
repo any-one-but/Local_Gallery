@@ -1697,7 +1697,9 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   selection of several and leaves no card marked (`html.lgNoCardSelected`,
   `setNoCardSelected`); the keys' cursor is kept underneath and is drawn again
   at the next key, card click or mouse back button.
-- **Scrolling through open media** (`mediaWheelNavigate`, a window capture
+- **Scrolling through open media -- on hold** (`MEDIA_WHEEL_NAVIGATION =
+  false`, Jo, 2026-12-09: the wheel and trackpad keep zooming open media as
+  before; flipping it brings back all of this) (`mediaWheelNavigate`, a window capture
   wheel listener): with a file open and not zoomed in, a sideways scroll or
   trackpad swipe is the next / previous file and an up-and-down scroll the
   next / previous folder, the steps the keys take. One gesture is one step

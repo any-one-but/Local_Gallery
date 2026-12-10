@@ -280,7 +280,7 @@ function onMediaZoomWheel(e) {
   // (Jo, 2026-12-09). A plain scroll or swipe pans a zoomed picture, and at
   // fit it is left to mediaWheelNavigate (features/mouse-controls.js), which
   // moves sideways to the next file and up and down to the next folder.
-  if (!pinch && !e.metaKey) {
+  if (MEDIA_WHEEL_NAVIGATION && !pinch && !e.metaKey) {
     if (MEDIA_ZOOM.scale > 1) {
       if (!dx && !dy) return;
       MEDIA_ZOOM.tx -= dx;
