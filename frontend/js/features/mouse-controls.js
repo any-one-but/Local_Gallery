@@ -881,25 +881,27 @@ window.addEventListener(
 const MEDIA_WHEEL_NAVIGATION = true;
 const MEDIA_WHEEL = { x: 0, y: 0, locked: false, quiet: 0, lastMag: 0, stepAt: 0 };
 // How far a gesture must scroll to take a step: Experimental -> Scroll
-// sensitivity. 100% is 6px (the most sensitive, Jo's ceiling), 50% twice
-// that, 5% twenty times it; 0% turns scrolling through media off.
-const MEDIA_WHEEL_STEP_PX = 6;
+// sensitivity. 100% is 60px (Jo's ceiling, 2026-12-10: 6px was far too
+// eager), 50% twice that, 5% twenty times it; 0% turns scrolling through
+// media off. Stored as mediaWheelSensitivity: the first try of this setting
+// (mediaScrollSensitivity) used a scale ten times as eager and is not read.
+const MEDIA_WHEEL_STEP_PX = 60;
 const MEDIA_SCROLL_SENSITIVITY_CYCLE = Object.freeze(
   Array.from({ length: 21 }, (_, i) =>
     Object.freeze({ value: i * 5, label: i === 0 ? "Off" : `${i * 5}%` }),
   ),
 );
-function mediaScrollSensitivity() {
-  const v = Number(WS.meta?.options?.mediaScrollSensitivity);
+function mediaWheelSensitivity() {
+  const v = Number(WS.meta?.options?.mediaWheelSensitivity);
   return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 50;
 }
 function mediaWheelStepPx() {
-  return (MEDIA_WHEEL_STEP_PX * 100) / Math.max(1, mediaScrollSensitivity());
+  return (MEDIA_WHEEL_STEP_PX * 100) / Math.max(1, mediaWheelSensitivity());
 }
 function setAppMenuMediaScrollSensitivity(value) {
   const v = Math.max(0, Math.min(100, Math.round(Number(value) / 5) * 5));
   if (!Number.isFinite(v)) return false;
-  setOptionValue("mediaScrollSensitivity", v);
+  setOptionValue("mediaWheelSensitivity", v);
   showStatusMessage(
     `Scroll sensitivity: ${labelForCycleValue(MEDIA_SCROLL_SENSITIVITY_CYCLE, v)}`,
   );
@@ -910,7 +912,7 @@ const MEDIA_WHEEL_QUIET_MS = 120;
 function mediaWheelNavigate(dx, dy) {
   if (!WS.preview || WS.preview.kind !== "file") return false;
   if (slideshowIsPaused() || topPanelIsOpen()) return false;
-  if (mediaScrollSensitivity() <= 0) return false;
+  if (mediaWheelSensitivity() <= 0) return false;
   clearTimeout(MEDIA_WHEEL.quiet);
   MEDIA_WHEEL.quiet = setTimeout(() => {
     MEDIA_WHEEL.locked = false;

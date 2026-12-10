@@ -247,7 +247,7 @@ function buildAppMenuExperimentalSubmenu() {
     buildAppMenuCycleButton(
       "Scroll sensitivity",
       MEDIA_SCROLL_SENSITIVITY_CYCLE,
-      mediaScrollSensitivity(),
+      mediaWheelSensitivity(),
       setAppMenuMediaScrollSensitivity,
     ),
   ]);

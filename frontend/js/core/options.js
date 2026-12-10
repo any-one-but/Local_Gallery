@@ -949,7 +949,7 @@ function defaultOptions() {
     cardCaptions: "below",
     mediaOpenAnimation: "zoom",
     mediaOpenZoomMismatch: "morph",
-    mediaScrollSensitivity: 50,
+    mediaWheelSensitivity: 50,
     scorePlacement: "corner",
     showUntaggedFolder: false,
     showAllTagsFolder: false,
@@ -1357,10 +1357,10 @@ function normalizeOptions(o) {
       ? src.mediaOpenZoomMismatch
       : d.mediaOpenZoomMismatch,
     // Experimental -> Scroll sensitivity: 0-100 in steps of 5 (0 is off).
-    mediaScrollSensitivity: (function () {
-      const v = Number(src.mediaScrollSensitivity);
-      if (src.mediaScrollSensitivity === "" || src.mediaScrollSensitivity == null || !Number.isFinite(v))
-        return d.mediaScrollSensitivity;
+    mediaWheelSensitivity: (function () {
+      const v = Number(src.mediaWheelSensitivity);
+      if (src.mediaWheelSensitivity === "" || src.mediaWheelSensitivity == null || !Number.isFinite(v))
+        return d.mediaWheelSensitivity;
       return Math.max(0, Math.min(100, Math.round(v / 5) * 5));
     })(),
     typeIconPlacement: normalizeTypeIconPlacementValue(
