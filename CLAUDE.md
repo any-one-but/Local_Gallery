@@ -1681,7 +1681,8 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   hover-opens-submenu listeners skip `#appActionMenu`.
 - **Selection is Finder's** (`MOUSE_SELECTION`, the window capture click
   router; `handlePreviewCardSelection` no longer sees mouse clicks). A click
-  picks one card, a double-click opens it, ⌘-click adds or takes out exactly
+  opens the card (Jo, 2026-12-09; it used to pick it, with a double-click to
+  open) and lets go of a picked selection, ⌘-click adds or takes out exactly
   the card clicked (the card already selected is not added by itself, and
   pressing ⌘ or ⇧ does not end "mouse in use", or the cards under a resting
   pointer would stop taking clicks),
@@ -1702,6 +1703,16 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   picked or not, exactly as with nothing picked (`html.lgBulkSelecting`), and the top bar shows "N selected"
   (`#titleSelectionCount`; a click clears it). This holds for a selection made
   with the keys too.
+- **No ring while the mouse is in use** (`html.lgPointerActive`): a click
+  opens, so the card the keys are on is not ringed; picked cards keep their
+  check, and the ring is back with the next key.
+- **The cursor and open media** (`resetGlobalCursorHideTimer`,
+  `cursorMediaHideNow`): with a file open the cursor hides 0.6 s after the
+  last move, at once on a scroll or a key, and comes back only for a real
+  move (24px of travel, 140px within 1.5 s of a scroll or key), so a hand on
+  the trackpad never brings it back mid-scroll. Elsewhere it hides after 2 s.
+- **Double-click a filter's name** to put it back to none, in the panel and
+  in the keyboard menu's Filters rows.
 - **Nothing selected**: a click on the empty space around the cards clears a
   selection of several and leaves no card marked (`html.lgNoCardSelected`,
   `setNoCardSelected`); the keys' cursor is kept underneath and is drawn again

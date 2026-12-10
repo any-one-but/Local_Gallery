@@ -222,9 +222,15 @@ html.lgPointerActive #appActionMenu button.appMenuControlRow:hover:not(.appMenuC
 /* Nothing selected (Jo, 2026-12-09): a click on the empty space around the
    cards leaves no card marked. The keys' cursor is still kept underneath, and
    comes back with the next key (lgNoCardSelected, mouse-controls.js). */
+/* While the mouse is in use no card is ringed (Jo, 2026-12-09: a click opens,
+   so there is nothing for a ring to say); picked cards keep their check, and
+   the ring comes back with the next key. */
 html.lgNoCardSelected #previewPane :is(.fileCard, .folderCard.folderThumbCard).previewSelected,
 html.lgNoCardSelected #previewPane .previewTagFolderCard.previewSelected .dirSquareCard,
-html.lgNoCardSelected #previewPane .gridFolders :is(.folderCard.folderThumbCard, .previewTagFolderCard).previewSelected :is(.cardPicture, .dirSquareMedia) {
+html.lgNoCardSelected #previewPane .gridFolders :is(.folderCard.folderThumbCard, .previewTagFolderCard).previewSelected :is(.cardPicture, .dirSquareMedia),
+html.lgPointerActive #previewPane :is(.fileCard, .folderCard.folderThumbCard).previewSelected,
+html.lgPointerActive #previewPane .previewTagFolderCard.previewSelected .dirSquareCard,
+html.lgPointerActive #previewPane .gridFolders :is(.folderCard.folderThumbCard, .previewTagFolderCard).previewSelected :is(.cardPicture, .dirSquareMedia) {
   outline: none !important;
   border-color: transparent !important;
   background: transparent;

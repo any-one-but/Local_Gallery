@@ -248,20 +248,71 @@ function hideGlobalCursor() {
   document.body.classList.add("cursor-hidden");
 }
 
-function resetGlobalCursorHideTimer() {
+/* With media open the cursor goes fast and stays gone (Jo, 2026-12-09): it
+   hides 0.6 s after the last move, at once on a scroll or a key, and a hidden
+   cursor comes back only for a real move -- 24px of travel, 140px within 1.5 s
+   of a scroll or a key, so a hand resting on the trackpad while scrolling
+   never brings it back. Elsewhere it hides after 2 s, as before. */
+const CURSOR_MEDIA_HIDE_MS = 600;
+const CURSOR_MEDIA_QUIET_MS = 1500;
+const CURSOR_MEDIA = { quietUntil: 0, travel: 0, lastX: null, lastY: null, lastAt: 0 };
+
+function cursorMediaIsOpen() {
+  if (!WS.preview || WS.preview.kind !== "file") return false;
+  if (document.querySelector(".dropdownMenu.open")) return false;
+  if (typeof topPanelIsOpen === "function" && topPanelIsOpen()) return false;
+  if (typeof variationsIsOpen === "function" && variationsIsOpen()) return false;
+  return true;
+}
+
+function cursorMediaHideNow() {
+  if (!cursorMediaIsOpen()) return;
+  if (globalCursorHideTimer) clearTimeout(globalCursorHideTimer);
+  globalCursorHideTimer = null;
+  CURSOR_MEDIA.quietUntil = performance.now() + CURSOR_MEDIA_QUIET_MS;
+  CURSOR_MEDIA.travel = 0;
+  hideGlobalCursor();
+}
+
+function resetGlobalCursorHideTimer(e) {
+  if (cursorMediaIsOpen() && e && document.body.classList.contains("cursor-hidden")) {
+    const now = performance.now();
+    const x = Number(e.clientX) || 0;
+    const y = Number(e.clientY) || 0;
+    if (CURSOR_MEDIA.lastX == null || now - CURSOR_MEDIA.lastAt > 300) CURSOR_MEDIA.travel = 0;
+    else CURSOR_MEDIA.travel += Math.hypot(x - CURSOR_MEDIA.lastX, y - CURSOR_MEDIA.lastY);
+    CURSOR_MEDIA.lastX = x;
+    CURSOR_MEDIA.lastY = y;
+    CURSOR_MEDIA.lastAt = now;
+    const needed = now < CURSOR_MEDIA.quietUntil ? 140 : 24;
+    if (CURSOR_MEDIA.travel < needed) return;
+  }
+  CURSOR_MEDIA.travel = 0;
   showGlobalCursor();
   if (globalCursorHideTimer) {
     clearTimeout(globalCursorHideTimer);
     globalCursorHideTimer = null;
   }
-  globalCursorHideTimer = setTimeout(() => {
-    hideGlobalCursor();
-  }, 2000);
+  // Checked every 0.6 s, so media opened after the last move (by a click)
+  // still hides the cursor fast.
+  const movedAt = performance.now();
+  const check = () => {
+    const idle = performance.now() - movedAt;
+    if (cursorMediaIsOpen() || idle >= 2000) {
+      globalCursorHideTimer = null;
+      hideGlobalCursor();
+      return;
+    }
+    globalCursorHideTimer = setTimeout(check, Math.min(CURSOR_MEDIA_HIDE_MS, 2000 - idle));
+  };
+  globalCursorHideTimer = setTimeout(check, CURSOR_MEDIA_HIDE_MS);
 }
 
 document.addEventListener("mousemove", resetGlobalCursorHideTimer, {
   passive: true,
 });
+window.addEventListener("wheel", cursorMediaHideNow, { capture: true, passive: true });
+window.addEventListener("keydown", cursorMediaHideNow, true);
 resetGlobalCursorHideTimer();
 
 function findFirstFileIndex(items) {

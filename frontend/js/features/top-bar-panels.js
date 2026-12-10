@@ -946,6 +946,14 @@ function tpFilterRow(entry) {
     slider.value = "0";
     show(0);
   });
+  // Double-click the name: back to none, as the value button does.
+  head.firstChild.addEventListener("dblclick", (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    setFilterMenuControlPercent(control, 0);
+    slider.value = "0";
+    show(0);
+  });
   row.append(head, slider);
   return row;
 }

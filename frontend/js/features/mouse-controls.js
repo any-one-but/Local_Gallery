@@ -474,8 +474,12 @@ function mouseClickCard(card, e) {
   const cmd = e.metaKey || e.ctrlKey;
   if (e.shiftKey) mouseSelectRange(card);
   else if (cmd) mouseSelectToggle(card);
-  else if (e.detail >= 2) mouseOpenCard(card);
-  else mouseSelectOnly(card);
+  else if (e.detail >= 2) return;
+  else {
+    // One click opens (Jo, 2026-12-09); a picked selection is let go of.
+    if (hasBulkSelection()) clearSelectionFromTopBar();
+    mouseOpenCard(card);
+  }
 }
 
 /* ----- What is selected, made plain ----- */
@@ -921,4 +925,23 @@ window.addEventListener(
       e.preventDefault();
   },
   { capture: true, passive: false },
+);
+
+/* ----- Double-click a filter's name: back to none ----- */
+window.addEventListener(
+  "dblclick",
+  (e) => {
+    const row = e.target?.closest?.("#appActionMenu .appMenuFilterControl");
+    if (!row || e.target.closest(".lgFilterStep")) return;
+    const key = row.dataset.appMenuFilterControl;
+    const control = FILTER_MENU_COLOR_CONTROLS.concat(FILTER_MENU_EFFECT_CONTROLS).find(
+      (c) => c.key === key,
+    );
+    if (!control) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    setFilterMenuControlPercent(control, 0);
+    refreshAppMenuContents();
+  },
+  true,
 );
