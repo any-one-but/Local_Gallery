@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OnlyHaven Stripper
 // @namespace    https://github.com/any-one-but/Local_Gallery
-// @version      00.05.00
+// @version      00.05.01
 // @description  OnlyHaven (cum.st) creator downloader. Drop a creator link to download her posts, one zip per post, named by creator and date. Filter by file type, post number and date.
 // @author       normal person
 // @updateURL    https://raw.githubusercontent.com/any-one-but/Local_Gallery/main/safekeeping/userscripts/OnlyHaven_Stripper.user.js
@@ -83,7 +83,9 @@
 // ---------------------------------------------------------------------------
 // FAILURES
 // ---------------------------------------------------------------------------
-// Every post that fails is kept in a list, with the reason for each file in
+// A post where some files will not come is saved with the rest, and each
+// missing file is named in the report. A post where none come fails, and is
+// kept in a list, with the reason for each file in
 // it, until a later run saves it. So is a creator whose post list could not
 // be read. The list is shared by every cum.st tab and survives a reload. When
 // it holds anything, the foot of the panel says how many failed and why
@@ -175,7 +177,7 @@
   const LIST_KEY_PREFIX = 'oh:list:';
   const FAILURES_KEY = 'oh:failures';
   const FAILURE_NOTES_MAX = 300;
-  const SCRIPT_VERSION = '00.05.00';
+  const SCRIPT_VERSION = '00.05.01';
   const RETIRED_KEY_PREFIXES = ['oh:dl:', 'oh:creators'];
   const PANEL_POS_KEY = 'OnlyHavenStripper.panelpos.v1';
   const FILTERS_KEY = 'OnlyHavenStripper.filters.v1';
@@ -326,8 +328,8 @@
     changeFailures(f => { delete f.creators[creatorKey]; });
   }
 
-  function noteForReport(who, what) {
-    changeFailures(f => { f.notes.push({ at: Date.now(), who: String(who || ''), what: String(what || '') }); });
+  function noteForReport(who, what, kind) {
+    changeFailures(f => { f.notes.push({ at: Date.now(), who: String(who || ''), what: String(what || ''), kind: kind || '' }); });
   }
 
   // Each error is sorted into a kind, so the panel can say "12 server busy"
@@ -396,7 +398,9 @@
     const parts = [];
     if (posts.length) parts.push(`${posts.length} post${posts.length === 1 ? '' : 's'} failed`);
     if (creators.length) parts.push(`${creators.length} creator${creators.length === 1 ? '' : 's'} could not be read`);
-    ui.failsTitle.textContent = any
+    const partial = new Set(f.notes.filter(n => n.kind === 'partial').map(n => n.post)).size;
+    if (partial) parts.push(`${partial} saved with files missing`);
+    ui.failsTitle.textContent = parts.length
       ? `${parts.join(', ')}${who.size > 1 ? ` · ${who.size} creators` : ''}`
       : 'Nothing failed';
     ui.failsWhy.textContent = failureCounts().map(([code, n]) => `${n} ${reasonLabel(code)}`).join(' · ');
@@ -479,7 +483,7 @@
     }
     if (f.notes.length) {
       lines.push('');
-      lines.push('Notes (not failures):');
+      lines.push('Notes (not failures; "saved without" means that post is saved, missing that file):');
       f.notes.forEach(n => lines.push(`  ${localTime(n.at)} · ${n.who} · ${n.what}`));
     }
     return lines.join('\n');
@@ -1706,8 +1710,9 @@
 
   // One zip per post, holding one folder of loose media files named for the
   // post and their place in it, and nothing else. A file the site has lost for
-  // good is left out; any other failure means the post is not saved at all —
-  // a silently partial post is worse than no post.
+  // good is left out. A file that will not come after every retry is left out
+  // too, and named in the failures report; a post fails only when none of its
+  // files came.
   async function savePost(creator, post, index, count) {
     const Zip = resolveJSZip();
     if (!Zip) throw new Error('JSZip is missing (the @require did not load)');
@@ -1753,7 +1758,21 @@
       await fetchOne(file);
     }
     if (state.cancel) throw cancelledError();
-    if (failures.length) {
+    // Some files would not come, others did: the post is saved with what came,
+    // and each missing file goes in the report. A file the site cannot serve
+    // after every retry (seen: the same 503 every time, the site's own viewer
+    // blank too) is not coming back by retrying the whole post.
+    if (failures.length && files.some(file => file.data)) {
+      failures.forEach(miss => {
+        changeFailures(f => {
+          f.notes.push({
+            at: Date.now(), who: creator.name, kind: 'partial', post: `${creator.key}|${post.id}`,
+            what: `post ${post.number} (${post.dateSec}, ${ORIGIN}/creators/${creator.service}/${creator.id}/post/${post.id}) saved without a ${miss.kind} ${miss.bytes ? formatBytes(miss.bytes) : ''}: ${miss.reason} · ${miss.url}`
+          });
+        });
+      });
+      logLine(`Post ${post.number}: ${failures.length} of ${total} file${total === 1 ? '' : 's'} would not come (${failures[0].reason}); saving the rest.`);
+    } else if (failures.length) {
       files.forEach(f => { f.data = null; });
       const err = new Error(`${failures.length} of ${total} file${total === 1 ? '' : 's'} could not be fetched (${failures[0].reason})`);
       err.fileFailures = failures;
@@ -1799,7 +1818,7 @@
       wrapped.reasonCode = 'save';
       throw wrapped;
     }
-    logLine(`Saved ${base}.zip (${kept.length} file${kept.length === 1 ? '' : 's'}, ${formatBytes(blob.size)})${gone ? ` — ${gone} gone from the site` : ''}.`);
+    logLine(`Saved ${base}.zip (${kept.length} file${kept.length === 1 ? '' : 's'}, ${formatBytes(blob.size)})${gone ? ` — ${gone} gone from the site` : ''}${failures.length ? ` — ${failures.length} missing` : ''}.`);
   }
 
   async function runPool(items, limit, worker) {
