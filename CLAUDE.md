@@ -1722,7 +1722,10 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   wheel listener): with a file open and not zoomed in, a sideways scroll or
   trackpad swipe is the next / previous file and an up-and-down scroll the
   next / previous folder, the steps the keys take. One gesture is one step
-  (the deltas add to 6px, then nothing counts until 120ms of quiet; Jo asked for it far more sensitive than the first 40px / 200ms). Any wheel counts while a file is
+  (the deltas add to 6px, then nothing counts until 120ms of quiet; Jo asked for it far more sensitive than the first 40px / 200ms). A trackpad's glide after a
+  swipe keeps pushing the quiet out, so an event clearly stronger than the
+  one before it (1.5x, at least 3px, 60ms after a step) is taken as a new
+  swipe: the glide only ever weakens. Any wheel counts while a file is
   open, wherever Chromium aims it (`mediaWheelTargetIsMedia`), except over a
   menu, panel, field or Variations: the picture under the pointer is replaced
   at each step, and Chromium keeps aiming the wheel at the removed element

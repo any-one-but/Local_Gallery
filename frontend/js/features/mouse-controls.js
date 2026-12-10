@@ -879,7 +879,7 @@ window.addEventListener(
 // On hold (Jo, 2026-12-09): the wheel and trackpad keep zooming open media
 // as they did. True turns the stepping on and makes zoom a pinch or ⌘-wheel.
 const MEDIA_WHEEL_NAVIGATION = true;
-const MEDIA_WHEEL = { x: 0, y: 0, locked: false, quiet: 0 };
+const MEDIA_WHEEL = { x: 0, y: 0, locked: false, quiet: 0, lastMag: 0, stepAt: 0 };
 const MEDIA_WHEEL_STEP_PX = 6;
 const MEDIA_WHEEL_QUIET_MS = 120;
 
@@ -892,13 +892,26 @@ function mediaWheelNavigate(dx, dy) {
     MEDIA_WHEEL.x = 0;
     MEDIA_WHEEL.y = 0;
   }, MEDIA_WHEEL_QUIET_MS);
-  if (MEDIA_WHEEL.locked) return true;
+  // A trackpad keeps sending a dying glide after the fingers lift, and every
+  // event of it pushes the quiet out, so a second swipe made during the glide
+  // used to be swallowed as part of the first. The glide only ever gets
+  // weaker: an event clearly stronger than the one before it is a new swipe.
+  const mag = Math.max(Math.abs(dx), Math.abs(dy));
+  const rising = mag >= 3 && mag > MEDIA_WHEEL.lastMag * 1.5;
+  MEDIA_WHEEL.lastMag = mag;
+  if (MEDIA_WHEEL.locked) {
+    if (!rising || performance.now() - MEDIA_WHEEL.stepAt < 60) return true;
+    MEDIA_WHEEL.locked = false;
+    MEDIA_WHEEL.x = 0;
+    MEDIA_WHEEL.y = 0;
+  }
   MEDIA_WHEEL.x += dx;
   MEDIA_WHEEL.y += dy;
   const ax = Math.abs(MEDIA_WHEEL.x);
   const ay = Math.abs(MEDIA_WHEEL.y);
   if (Math.max(ax, ay) < MEDIA_WHEEL_STEP_PX) return true;
   MEDIA_WHEEL.locked = true;
+  MEDIA_WHEEL.stepAt = performance.now();
   const action =
     ax > ay
       ? MEDIA_WHEEL.x > 0
