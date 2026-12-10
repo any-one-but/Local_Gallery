@@ -271,7 +271,8 @@ function buildFolderActionMenuDom(
           "Thumbnail",
           containerThumbnailMenuItems({
             current: state.thumbnailShows,
-            picked: state.thumbnailShows === "picked",
+            rememberKey: `dir:${state.path}`,
+            pickedRelPath: metaGetFolderThumbnailPresetRelPath(state.path),
             canChange: !state.isStorageGhost && state.canToggleFolderThumbMode,
             canRandom: state.showSetRandomThumbnail,
             defaultRotates: state.thumbnailDefaultRotates,

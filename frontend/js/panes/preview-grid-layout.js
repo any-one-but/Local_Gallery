@@ -764,7 +764,7 @@ function makeFolderEmptyState(dirNode) {
     return makePreviewEmptyState(
       "Nothing here matches your filters",
       "luFileSearch",
-      `${lines.join(" \u00b7 ")}. Library-wide filters are in Basics; a container's own are in its Overrides.`,
+      `${lines.join(" \u00b7 ")}. Library-wide filters are in General; a container's own are in its Overrides.`,
     );
   }
   return makePreviewEmptyState(

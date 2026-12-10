@@ -429,6 +429,10 @@ in the sheet's disabled-button dimming). The gate checks `!opts.container`, so
 the *same builders* still populate the app menu's section rather than a
 reimplementation that could drift.
 
+**Basics is labelled General and Controls is labelled Shortcuts** (Jo,
+2026-12-09), in both menus, the hold-`[` page and the settings window. The
+code and these notes still say Basics and Controls.
+
 Menu order is fixed: title, `Jump to...` **always first**, `Basics`, Filters,
 Appearance, Thumbnails, Music, History, Controls, Lock, Experimental,
 Library folder, Refresh app **always last**.
@@ -990,7 +994,7 @@ file says) and has no row, key or icon any more. Experimental: Thumbnail edits
 (on), Default thumbnails only (off), Sidebar settings menu and Sidebar select
 menu (off), Menu placement (at the item), Select Menu's Menu distance (3) and
 Menu height (4), Folder names (on the picture). Appearance: Key hint (off),
-Float utility containers (off), Bubble diffusion (30%), Bubble tint (60%).
+Float utility containers (off), Bubble diffusion (30%), Bubble tint (100%, a test of full opacity since 2026-12-09; it was 60%).
 Thumbnails: Icon placement and Score placement (in the name), Media
 thumbnails (on). The keys `toggleFloatSpecialContainers` and
 `cycleGlassDiffusion` are gone. The code behind each value is untouched, so
@@ -1683,13 +1687,24 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   `mouseSelectRange` in the grid, so keys and clicks weave one selection; with
   nothing picked, the first range press picks the current card as the anchor.
 - **A selection of several is drawn plainly** (`syncSelectionMarks`, which
-  wraps `updatePreviewSelectionClasses`): every picked card has the same ring
-  (`--lg-bulk-stroke`, 4px, thicker than a lone selection's) and fill, the
-  picked card the keys are on a thicker one (`--lg-bulk-cursor-stroke`, 7px),
-  and no check badge (Jo, 2026-12-09), the key cursor on an unpicked
-  card is only a thin grey ring (`html.lgBulkSelecting`), and the top bar
-  shows "N selected" (`#titleSelectionCount`; a click clears it). This holds
-  for a selection made with the keys too.
+  wraps `updatePreviewSelectionClasses`): every picked card has a check in its
+  corner (`.lgSelCheck`) and no ring (Jo, 2026-12-09, back from a short spell
+  of thick rings), the card the keys are on has a thin grey ring, picked or
+  not (`html.lgBulkSelecting`), and the top bar shows "N selected"
+  (`#titleSelectionCount`; a click clears it). This holds for a selection made
+  with the keys too.
+- **Nothing selected**: a click on the empty space around the cards clears a
+  selection of several and leaves no card marked (`html.lgNoCardSelected`,
+  `setNoCardSelected`); the keys' cursor is kept underneath and is drawn again
+  at the next key, card click or mouse back button.
+- **Scrolling through open media** (`mediaWheelNavigate`, a window capture
+  wheel listener): with a file open and not zoomed in, a sideways scroll or
+  trackpad swipe is the next / previous file and an up-and-down scroll the
+  next / previous folder, the steps the keys take. One gesture is one step
+  (the deltas add to 40px, then nothing counts until 200ms of quiet). With no
+  file open the wheel scrolls. **Zooming a picture is a pinch or ⌘ with the
+  wheel now** (a plain wheel used to zoom); a zoomed picture's plain wheel
+  pans, and tall/wide scroll images keep their own scrolling.
 - **Controls with the mouse**: a click on a row's key cell (or name) waits
   for the new key ("Press key…"), a click on Clear clears; a click elsewhere
   cancels the wait. **Filters**: each row has − and + (`.lgFilterStep`, in
@@ -1702,6 +1717,11 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   after an option, or the music player redrawing its section, used to put the
   key cursor back on its own row and scroll for a few frames, so the
   highlight flickered under a resting pointer.
+- **Picked thumbnails are remembered** (`rememberedThumbPickFor`,
+  `WS.meta.rememberedThumbPicks`, saved as `rememberedPickByKey` in the
+  thumbnails document, keyed `dir:<path>` / `tag:<key>`, moved by renames):
+  switching a folder or Tag from Picked to Automatic, Shuffle or Blank keeps
+  the file, so Picked stays a choice and brings it back.
 - **Two kinds of every menu** (Jo, 2026-12-09). The keyboard menus are
   `#appActionMenu`, as they always were. The mouse menus are panels
   (`features/top-bar-panels.js`, `styles/top-bar-panels.css`, one element,

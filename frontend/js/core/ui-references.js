@@ -243,7 +243,7 @@ const APP_MENU_SETTINGS_CONTROL_BINDING = Object.freeze({
 const APP_MENU_KEY_HELP_CONTROL_BINDING = Object.freeze({
   id: "keyHelp",
   label: "Show all controls (hold)",
-  hint: "Hold to list every control; press ] while holding to open Controls.",
+  hint: "Hold to list every control; press ] while holding to open Shortcuts.",
   section: "folderActions",
   key: "[",
 });

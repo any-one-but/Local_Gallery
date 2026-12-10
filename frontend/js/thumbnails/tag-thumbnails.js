@@ -272,6 +272,11 @@ function buildThumbnailMetadataDocObject() {
     fileThumbnailCropByRelPath,
     videoThumbnailTimeByRelPath,
     fileIdentityByRelPath,
+    rememberedPickByKey: Object.fromEntries(
+      WS.meta && WS.meta.rememberedThumbPicks instanceof Map
+        ? WS.meta.rememberedThumbPicks
+        : [],
+    ),
   };
 }
 
@@ -281,6 +286,16 @@ function metaMakeThumbnailsDocObject() {
 
 function applyThumbnailMetadataDocLog(log) {
   if (!log || typeof log !== "object") return;
+
+  WS.meta.rememberedThumbPicks = new Map();
+  const rememberedPickByKey =
+    log.rememberedPickByKey && typeof log.rememberedPickByKey === "object"
+      ? log.rememberedPickByKey
+      : {};
+  for (const key of Object.keys(rememberedPickByKey)) {
+    const relPath = normalizeWorkspaceRelPath(rememberedPickByKey[key]);
+    if (key && relPath) WS.meta.rememberedThumbPicks.set(key, relPath);
+  }
 
   if (!(WS.meta.thumbFileIdentity instanceof Map))
     WS.meta.thumbFileIdentity = new Map();

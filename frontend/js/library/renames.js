@@ -467,6 +467,20 @@ function updateMetaPathsForRename(oldPrefix, newPrefix) {
     oldPrefix,
     newPrefix,
   );
+  if (WS.meta.rememberedThumbPicks instanceof Map) {
+    // Remembered picks: the folder in the key and the file in the value.
+    const moved = (path) => {
+      const v = String(path || "");
+      if (v === oldPrefix) return newPrefix;
+      return v.startsWith(oldPrefix + "/") ? newPrefix + v.slice(oldPrefix.length) : v;
+    };
+    const next = new Map();
+    for (const [key, rel] of WS.meta.rememberedThumbPicks) {
+      const k = key.startsWith("dir:") ? "dir:" + moved(key.slice(4)) : key;
+      next.set(k, moved(rel));
+    }
+    WS.meta.rememberedThumbPicks = next;
+  }
   if (WS.meta.thumbFileIdentity instanceof Map) {
     WS.meta.thumbFileIdentity = remapPathMapKeys(
       WS.meta.thumbFileIdentity,

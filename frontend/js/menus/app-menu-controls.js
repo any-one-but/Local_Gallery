@@ -146,7 +146,7 @@ function buildAppMenuControlsSubmenu() {
         (RANDOM_CONTROL_ID_SET.has(b.id) ? 1 : 0),
     )
     .map((b) => buildAppMenuControlButton(b, false));
-  const submenu = createDropdownMenuSubmenu("Controls", buttons);
+  const submenu = createDropdownMenuSubmenu("Shortcuts", buttons);
   submenu
     ?.querySelector?.(":scope > .dropdownMenuSubmenuPanel")
     ?.classList?.add("appMenuControlsPanel");

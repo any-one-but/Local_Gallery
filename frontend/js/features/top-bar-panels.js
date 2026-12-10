@@ -28,7 +28,7 @@ const TOP_PANEL = {
   card: null, // the select panel's card
   expanded: new Set(), // disclosed rows, by name
 };
-let TP_LAST_SECTION = "Basics";
+let TP_LAST_SECTION = "General";
 let TP_RUNNING = false;
 let TP_CLOSE_REQUESTED = false;
 let TP_CAPTURE_CONTROL = "";
@@ -39,13 +39,13 @@ let TP_HISTORY_TAB = "Stats";
 
 const TP_SECTIONS = [
   { label: "Jump to...", special: "jump" },
-  { label: "Basics", build: () => buildAppMenuBasicsSubmenu() },
+  { label: "General", build: () => buildAppMenuBasicsSubmenu() },
   { label: "Filters", build: () => buildAppMenuAppearanceSubmenu() },
   { label: "Appearance", build: () => buildAppMenuAppearanceSettingsSubmenu() },
   { label: "Thumbnails", build: () => buildAppMenuThumbnailsSubmenu() },
   { label: "Music", special: "music" },
   { label: "History", special: "history", build: () => buildAppMenuHistorySubmenu() },
-  { label: "Controls", special: "controls", build: () => buildAppMenuControlsSubmenu() },
+  { label: "Shortcuts", special: "controls", build: () => buildAppMenuControlsSubmenu() },
   { label: "Lock", build: () => buildAppMenuLockSubmenu() },
   { label: "Experimental", build: () => buildAppMenuExperimentalSubmenu() },
   { label: "Library folder", build: () => buildAppMenuLibraryFolderSubmenu() },
@@ -1272,7 +1272,7 @@ function tpHistoryDayRow(entry) {
 /* ----- Controls: search, click a key to change it ----- */
 
 function renderControlsPanel(body) {
-  const entries = tpEntries(tpBuildNodes("Controls")).filter((e) => e.kind === "control");
+  const entries = tpEntries(tpBuildNodes("Shortcuts")).filter((e) => e.kind === "control");
   body.appendChild(
     tpSearchField(TP_CONTROLS_QUERY, "Find a control", (v) => {
       TP_CONTROLS_QUERY = v;

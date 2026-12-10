@@ -7,7 +7,7 @@
 // rows that do exactly what the control does are listed.
 const APP_MENU_ROW_KEY_ACTIONS = Object.freeze({
   "": Object.freeze({ "Refresh app": "refreshWorkspace" }),
-  Basics: Object.freeze({
+  General: Object.freeze({
     Sort: "cycleFolderSort",
     "Media filter": "cycleFilter",
     "Quick navigation": "toggleQuickNavigation",

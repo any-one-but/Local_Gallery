@@ -390,10 +390,36 @@ const CONTAINER_THUMBNAIL_HINTS = {
   rotate: "Changes between the pictures inside.",
   none: "Shows no picture.",
 };
+/* The picked file is remembered when a folder or Tag is switched away from it
+   (Jo, 2026-12-09), so Picked stays a choice and brings that file back.
+   WS.meta.rememberedThumbPicks: "dir:<path>" or "tag:<tag key>" -> the file's
+   path; saved in the thumbnails document (rememberedPickByKey). */
+function rememberedThumbPickFor(rememberKey) {
+  const map = WS.meta && WS.meta.rememberedThumbPicks;
+  return (map instanceof Map && rememberKey && map.get(rememberKey)) || "";
+}
+function rememberThumbPick(rememberKey, relPath) {
+  if (!WS.meta || !rememberKey || !relPath) return;
+  if (!(WS.meta.rememberedThumbPicks instanceof Map)) WS.meta.rememberedThumbPicks = new Map();
+  WS.meta.rememberedThumbPicks.set(rememberKey, normalizeWorkspaceRelPath(relPath));
+}
+// Puts a remembered pick back. True when it was put back.
+function restoreRememberedThumbPick(rememberKey) {
+  const relPath = rememberedThumbPickFor(rememberKey);
+  if (!relPath) return false;
+  const ok = rememberKey.startsWith("dir:")
+    ? metaSetFolderThumbnailPreset(rememberKey.slice(4), relPath)
+    : metaSetTagThumbnailPresetByKey(rememberKey.slice(4), relPath);
+  if (ok) refreshThumbnailUiAfterMetadataChange();
+  else showStatusMessage("The picked picture can't be found any more. It may have been moved or deleted.");
+  return ok;
+}
+
 function containerThumbnailMenuItems(opts) {
-  const { current, picked, canChange, canRandom, defaultRotates, run } = opts;
+  const { current, canChange, canRandom, defaultRotates, run, rememberKey, pickedRelPath } = opts;
+  const remembered = current !== "picked" && !!rememberedThumbPickFor(rememberKey);
   const choices = [{ value: "default", label: "Automatic" }];
-  if (picked) choices.push({ value: "picked", label: "Picked" });
+  if (current === "picked" || remembered) choices.push({ value: "picked", label: "Picked" });
   if (canChange) {
     choices.push({ value: "rotate", label: "Shuffle" }, { value: "none", label: "Blank" });
   }
@@ -401,7 +427,12 @@ function containerThumbnailMenuItems(opts) {
   if (choices.length > 1) {
     items.push(
       buildAppMenuCycleButton("Shows", choices, current, (value) => {
-        if (value === current || value === "picked") return true;
+        if (value === current) return true;
+        if (value === "picked") {
+          restoreRememberedThumbPick(rememberKey);
+          return true;
+        }
+        if (current === "picked") rememberThumbPick(rememberKey, pickedRelPath);
         run(
           value === "default"
             ? "thumbnail-default"

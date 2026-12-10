@@ -709,12 +709,12 @@ function buildAppMenuTitleElement(summary) {
 // section's label is the single thing that decides its icon.
 const APP_MENU_SECTION_ICON_KEYS = Object.freeze({
   "Jump to...": "menuJumpTo",
-  Basics: "menuBasics",
+  General: "menuBasics",
   Filters: "menuFilters",
   Appearance: "menuAppearance",
   Thumbnails: "luImage",
   History: "menuHistory",
-  Controls: "menuControls",
+  Shortcuts: "menuControls",
   Lock: "menuPasscode",
   Experimental: "luFlaskConical",
   Music: "luMusic",

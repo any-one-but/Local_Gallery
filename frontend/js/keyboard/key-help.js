@@ -31,7 +31,7 @@ const KEY_HELP_ALWAYS_LISTED_IDS = new Set(["scoreUpSelection", "scoreDownSelect
 // Keys handled outside KEYBIND_ACTIONS altogether.
 const KEY_HELP_BUILT_IN_ROWS = Object.freeze([
   { label: "Search the folder list", keys: ["/", "."] },
-  { label: "Open Controls from this list", keys: ["[ + ]"] },
+  { label: "Open Shortcuts from this list", keys: ["[ + ]"] },
   { label: "Back / close", keys: ["Esc"] },
   { label: "Undo / redo", keys: ["\u2318Z", "\u21e7\u2318Z"] },
   { label: "Zoom thumbnail", keys: ["\u2318\u2191", "\u2318\u2193"] },
@@ -113,7 +113,7 @@ function keyHelpOverlayHtml() {
     KEY_HELP_BUILT_IN_ROWS.map((row) => keyHelpRowHtml(row.label, row.keys)).join(""),
   );
   return (
-    `<div class="keyHelpHead"><span class="keyHelpTitle">Controls</span>` +
+    `<div class="keyHelpHead"><span class="keyHelpTitle">Shortcuts</span>` +
     `<span class="keyHelpHint">Let go of [ to close \u00b7 press ] to change keys</span></div>` +
     `<div class="keyHelpColumns">${html}</div>`
   );
@@ -163,7 +163,7 @@ function openControlsFromKeyHelp() {
   if (!menuOpen) openAppMenu(null, "app");
   const trigger = Array.from(
     appActionMenuEl.querySelectorAll(".dropdownMenuSubmenuTrigger"),
-  ).find((el) => String(el.textContent || "").trim() === "Controls");
+  ).find((el) => String(el.textContent || "").trim() === "Shortcuts");
   if (!trigger) return false;
   openDropdownSubmenuForTrigger(trigger);
   ensureMenuHighlight(appActionMenuEl);

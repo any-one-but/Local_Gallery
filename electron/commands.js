@@ -563,7 +563,7 @@ const COMMANDS = {
   // Development only: real (trusted) mouse input -- a move, a click (with a
   // click count for double-clicks) or a wheel turn -- for testing the mouse
   // controls the way the OS would send them.
-  dev_send_mouse: async ({ type, x, y, button, clickCount, modifiers, deltaY }, event) => {
+  dev_send_mouse: async ({ type, x, y, button, clickCount, modifiers, deltaX, deltaY }, event) => {
     if (!devMode()) throw "dev only";
     const mods = Array.isArray(modifiers) ? modifiers : [];
     const base = { x: Math.round(x), y: Math.round(y), modifiers: mods };
@@ -572,7 +572,7 @@ const COMMANDS = {
       event.sender.sendInputEvent({ ...base, type: "mouseEnter" });
       event.sender.sendInputEvent({ ...base, type: "mouseMove" });
     } else if (type === "wheel") {
-      event.sender.sendInputEvent({ ...base, type: "mouseWheel", deltaX: 0, deltaY: -Number(deltaY || 0), wheelTicksY: -Number(deltaY || 0) / 100, canScroll: true });
+      event.sender.sendInputEvent({ ...base, type: "mouseWheel", deltaX: -Number(deltaX || 0), deltaY: -Number(deltaY || 0), wheelTicksX: -Number(deltaX || 0) / 100, wheelTicksY: -Number(deltaY || 0) / 100, canScroll: true });
     } else {
       const count = Number(clickCount) || 1;
       event.sender.sendInputEvent({ ...base, type: "mouseDown", button: btn, clickCount: count });

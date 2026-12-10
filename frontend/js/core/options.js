@@ -1544,7 +1544,7 @@ function fixedOptionValues() {
     showKeyHint: false,
     showSpecialContainerSpacerRow: false,
     glassDiffusion: 30,
-    bubbleTint: 60,
+    bubbleTint: 100, // a test at full opacity (Jo, 2026-12-09); was 60
     // Thumbnails
     typeIconPlacement: "name",
     scorePlacement: "name",

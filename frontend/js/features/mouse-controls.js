@@ -341,7 +341,21 @@ function mouseOpenCard(card) {
   else openSelectedPreviewItem();
 }
 
+// No card marked: the keys' cursor is kept, but not drawn, until a card is
+// clicked or a key is pressed.
+function setNoCardSelected(on) {
+  document.documentElement.classList.toggle("lgNoCardSelected", !!on);
+}
+window.addEventListener(
+  "keydown",
+  (e) => {
+    if (!MOUSE_MODIFIER_KEYS.has(e.key)) setNoCardSelected(false);
+  },
+  true,
+);
+
 function mouseClickCard(card, e) {
+  setNoCardSelected(false);
   if (!previewThumbnailSelectionEnabled()) {
     mouseOpenCard(card);
     return;
@@ -359,11 +373,31 @@ function mouseClickCard(card, e) {
 // fill, a thicker ring than one selected card; the key cursor inside the
 // selection thicker still), the key cursor on a card outside it is not drawn as if it
 // were picked, and the top bar says how many there are.
+const MOUSE_CHECK_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+
 function syncSelectionMarks() {
   const bulk = hasBulkSelection();
   const root = document.documentElement;
   if (!bulk) MOUSE_SELECTION.started = false;
   root.classList.toggle("lgBulkSelecting", bulk);
+  if (previewBodyEl) {
+    previewBodyEl.querySelectorAll(".lgSelCheck").forEach((el) => {
+      const card = el.closest("[data-preview-item-key]");
+      if (!bulk || !card || !card.classList.contains("bulkSelected")) el.remove();
+    });
+    if (bulk) {
+      previewBodyEl.querySelectorAll("[data-preview-item-key].bulkSelected").forEach((card) => {
+        const host = card.querySelector(":scope > .cardPicture, :scope .dirSquareCard") || card;
+        if (card.querySelector(".lgSelCheck")) return;
+        const mark = document.createElement("span");
+        mark.className = "lgSelCheck";
+        mark.setAttribute("aria-hidden", "true");
+        mark.innerHTML = MOUSE_CHECK_SVG;
+        host.appendChild(mark);
+      });
+    }
+  }
   let count = document.getElementById("titleSelectionCount");
   const btns = document.getElementById("titleBtns");
   if (!count && btns) {
@@ -611,16 +645,17 @@ window.addEventListener(
       return;
     }
 
-    // A click on the empty space around the cards lets go of a selection of
-    // several, as in Finder.
+    // A click on the empty space around the cards lets go of the selection,
+    // as in Finder: a selection of several is cleared, and no card is left
+    // marked (setNoCardSelected).
     if (
       !card &&
       previewBodyEl &&
       previewBodyEl.contains(target) &&
-      !target.closest("input, textarea, button") &&
-      hasBulkSelection()
+      !target.closest("input, textarea, button")
     ) {
-      clearSelectionFromTopBar();
+      if (hasBulkSelection()) clearSelectionFromTopBar();
+      setNoCardSelected(true);
     }
   },
   true,
@@ -673,6 +708,7 @@ window.addEventListener(
   (e) => {
     if (e.button !== 3) return;
     e.preventDefault();
+    setNoCardSelected(false);
     const menu = appActionMenuEl;
     if (menu && menu.classList.contains("open")) {
       if (menu.querySelector(".dropdownMenuSubmenu.submenuOpen")) mouseMenuBack(menu);
@@ -687,4 +723,61 @@ window.addEventListener(
     handleBackAction();
   },
   true,
+);
+
+/* ----- Scrolling through open media ----- */
+
+// With a file open (and not zoomed in), a sideways scroll or trackpad swipe
+// steps to the next or previous file and an up-and-down one to the next or
+// previous folder -- the same steps the keys take. One gesture is one step:
+// the deltas add up to a threshold, then nothing more counts until the wheel
+// has been quiet for a moment (a trackpad keeps sending as it coasts). With
+// no file open the wheel just scrolls. A zoomed picture's wheel (and a pinch,
+// or ⌘ with the wheel, which zoom) is left to media-zoom.js.
+const MEDIA_WHEEL = { x: 0, y: 0, locked: false, quiet: 0 };
+const MEDIA_WHEEL_STEP_PX = 40;
+const MEDIA_WHEEL_QUIET_MS = 200;
+
+function mediaWheelNavigate(dx, dy) {
+  if (!WS.preview || WS.preview.kind !== "file") return false;
+  if (slideshowIsPaused() || topPanelIsOpen()) return false;
+  clearTimeout(MEDIA_WHEEL.quiet);
+  MEDIA_WHEEL.quiet = setTimeout(() => {
+    MEDIA_WHEEL.locked = false;
+    MEDIA_WHEEL.x = 0;
+    MEDIA_WHEEL.y = 0;
+  }, MEDIA_WHEEL_QUIET_MS);
+  if (MEDIA_WHEEL.locked) return true;
+  MEDIA_WHEEL.x += dx;
+  MEDIA_WHEEL.y += dy;
+  const ax = Math.abs(MEDIA_WHEEL.x);
+  const ay = Math.abs(MEDIA_WHEEL.y);
+  if (Math.max(ax, ay) < MEDIA_WHEEL_STEP_PX) return true;
+  MEDIA_WHEEL.locked = true;
+  const action =
+    ax > ay
+      ? MEDIA_WHEEL.x > 0
+        ? "selectRight"
+        : "selectLeft"
+      : MEDIA_WHEEL.y > 0
+        ? "nextFolder"
+        : "prevFolder";
+  if (!handleClosedFilePaneNavigationAction(action)) handlePreviewPaneAction(action, true);
+  return true;
+}
+
+window.addEventListener(
+  "wheel",
+  (e) => {
+    if (e.ctrlKey || e.metaKey) return;
+    if (!WS.preview || WS.preview.kind !== "file") return;
+    if (!e.target?.closest?.("#previewPane")) return;
+    if (MEDIA_ZOOM.scale > 1) return;
+    const box = typeof previewViewportBox !== "undefined" ? previewViewportBox : null;
+    if (box && mediaZoomScrollModeActive(box)) return;
+    const px = e.deltaMode === 1 ? MEDIA_ZOOM_LINE_PX : 1;
+    if (mediaWheelNavigate((Number(e.deltaX) || 0) * px, (Number(e.deltaY) || 0) * px))
+      e.preventDefault();
+  },
+  { capture: true, passive: false },
 );

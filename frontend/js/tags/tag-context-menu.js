@@ -215,7 +215,8 @@ function openTagContextMenu(context) {
       "Thumbnail",
       containerThumbnailMenuItems({
         current: shows,
-        picked: hasTagThumbPreset,
+        rememberKey: `tag:${tagKey}`,
+        pickedRelPath: metaGetTagThumbnailPresetRelPathByKey(tagKey),
         canChange: true,
         canRandom: canSetRandomThumbnail,
         defaultRotates: tagThumbDefault === "rotate",

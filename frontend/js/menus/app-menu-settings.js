@@ -440,7 +440,7 @@ function appMenuBasicsIconKey(label) {
 
 function buildAppMenuBasicsSubmenu() {
   return createDropdownMenuSubmenu(
-    "Basics",
+    "General",
     [
       buildAppMenuSortButton(),
       buildAppMenuMediaFilterButton(),
