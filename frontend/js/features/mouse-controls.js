@@ -911,12 +911,27 @@ function mediaWheelNavigate(dx, dy) {
   return true;
 }
 
+// The picture under the pointer is replaced at every step, and Chromium keeps
+// aiming the next wheel events at the element that was there (now gone from
+// the page) until the pointer moves, so "is it inside the preview" answered no
+// after the first step. With a file open, any wheel counts except one over
+// something that scrolls or takes typing of its own.
+function mediaWheelTargetIsMedia(target) {
+  if (!target || !target.isConnected) return true;
+  if (target === document.body || target === document.documentElement) return true;
+  if (target.closest?.("#previewPane")) return true;
+  if (isTextInputTarget(target)) return false;
+  return !target.closest?.(
+    "#appActionMenu, #lgTopPanel, #variations, #dailyJournalOverlay, #titlePane, #lgDebugHud",
+  );
+}
+
 window.addEventListener(
   "wheel",
   (e) => {
     if (!MEDIA_WHEEL_NAVIGATION || e.ctrlKey || e.metaKey) return;
     if (!WS.preview || WS.preview.kind !== "file") return;
-    if (!e.target?.closest?.("#previewPane")) return;
+    if (!mediaWheelTargetIsMedia(e.target)) return;
     if (MEDIA_ZOOM.scale > 1) return;
     const box = typeof previewViewportBox !== "undefined" ? previewViewportBox : null;
     if (box && mediaZoomScrollModeActive(box)) return;
