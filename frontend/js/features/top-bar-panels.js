@@ -1,35 +1,41 @@
 /* Top bar panels
-   The mouse versions of the settings menu's sections, and of the select menu. */
+   The mouse menus: the settings panels opened from the top bar, the select
+   panel opened on a card, and their confirm popup. */
 
-/* Every section of the settings menu has an icon in the middle of the top bar
-   that opens a panel for the mouse: switches, chips, swatches and sliders in
-   place of rows to walk. The panels are not a second copy of the menus: each
-   is drawn from the very elements the keyboard menu's own builders make
-   (buildAppMenuBasicsSubmenu and the rest, buildAppMenuItems for the select
-   menu), read as toggles, cyclers, submenus and actions, and every control
-   clicks the builder's own row. So a row added to a menu appears here by
-   itself, and both always do the same thing (Jo, 2026-12-09: total parity).
-   Only a few kinds are drawn their own way: Jump to... (a folder browser),
-   Music (a player), Controls, the filter sliders, the calendar and a day's
-   page. One panel element serves everything, since one is open at a time.
+/* Every menu comes in two kinds (Jo, 2026-12-09). The keyboard menus are the
+   ones the app always had (#appActionMenu). These are the mouse ones, laid
+   out for a pointer: everything in a section on one page in grouped cards,
+   switches, segmented controls, pop-up lists, colour swatches and sliders,
+   search fields, nothing to step into but the few long lists. Which kind is
+   up follows the input in use: moving the mouse while a keyboard menu is open
+   puts its mouse panel up on the same section or item, and a key pressed
+   while a mouse panel is open puts the keyboard menu up there instead.
 
-   The select menu switches between its two forms with the input in use: a
-   right-click or a card's ⋯ opens this panel beside the card, a key pressed
-   while it is open swaps it for the keyboard menu, and moving the mouse while
-   the keyboard select menu is open swaps that for this panel. */
+   The two always offer the same settings and do the same thing: the panels
+   read the rows the keyboard menu's own builders make (buildAppMenuBasicsSubmenu
+   and the rest; buildAppMenuItems in select mode) and every control here
+   presses the builder's own row. So a row added to a keyboard menu appears in
+   its mouse panel by itself, drawn by its kind. Only the layout is the
+   panel's own. Jump to..., Music, History and Controls are laid out by hand.
+
+   One panel element serves all of it, since only one is open at a time. */
 
 const TOP_PANEL = {
   el: null,
   kind: "", // "settings" | "select"
-  section: "", // the settings section's name
-  path: [], // the submenus stepped into, by name
+  section: "",
+  anchor: null, // the top bar button it hangs from
   card: null, // the select panel's card
-  confirmKey: "", // a destructive row waiting for its second click
+  expanded: new Set(), // disclosed rows, by name
 };
+let TP_LAST_SECTION = "Basics";
 let TP_RUNNING = false;
 let TP_CLOSE_REQUESTED = false;
 let TP_CAPTURE_CONTROL = "";
+let TP_CONTROLS_QUERY = "";
 let TP_JUMP_STACK = null;
+let TP_JUMP_QUERY = "";
+let TP_HISTORY_TAB = "Stats";
 
 const TP_SECTIONS = [
   { label: "Jump to...", special: "jump" },
@@ -38,8 +44,8 @@ const TP_SECTIONS = [
   { label: "Appearance", build: () => buildAppMenuAppearanceSettingsSubmenu() },
   { label: "Thumbnails", build: () => buildAppMenuThumbnailsSubmenu() },
   { label: "Music", special: "music" },
-  { label: "History", build: () => buildAppMenuHistorySubmenu() },
-  { label: "Controls", build: () => buildAppMenuControlsSubmenu() },
+  { label: "History", special: "history", build: () => buildAppMenuHistorySubmenu() },
+  { label: "Controls", special: "controls", build: () => buildAppMenuControlsSubmenu() },
   { label: "Lock", build: () => buildAppMenuLockSubmenu() },
   { label: "Experimental", build: () => buildAppMenuExperimentalSubmenu() },
   { label: "Library folder", build: () => buildAppMenuLibraryFolderSubmenu() },
@@ -53,8 +59,8 @@ function tpSection(label) {
   return TP_SECTIONS.find((s) => s.label === label) || null;
 }
 
-/* ----- The top bar: left (gear, path, counts), the section icons in the
-   middle, the search on the right ----- */
+/* ----- The top bar: the gear, path and counts on the left, the section
+   icons centred, the search on the right ----- */
 
 function installTopBarPanelButtons() {
   const top = document.getElementById("titlePaneTop");
@@ -104,17 +110,28 @@ function tpCloseKeyboardMenu() {
   }
 }
 
-function tpResetMenuState() {
-  TOP_PANEL.path = [];
-  TOP_PANEL.confirmKey = "";
+function tpResetState() {
+  TOP_PANEL.expanded = new Set();
   TP_CAPTURE_CONTROL = "";
+  TP_CONTROLS_QUERY = "";
   TP_JUMP_STACK = null;
+  TP_JUMP_QUERY = "";
   APP_MENU_CALENDAR_DAY_VIEW = "";
   APP_MENU_HISTORY_DAY_DELETE_CONFIRM = "";
   resetAddToTagCreateDraft();
+  tpClosePopup();
 }
 
-function openTopPanel(label) {
+function tpShowPanel(kind) {
+  const panel = TOP_PANEL.el;
+  panel.hidden = false;
+  panel.dataset.kind = kind;
+  panel.classList.remove("tpIn");
+  void panel.offsetWidth;
+  panel.classList.add("tpIn");
+}
+
+function openTopPanel(label, anchorBtn = null) {
   const sec = tpSection(label);
   const panel = TOP_PANEL.el;
   if (!sec || !panel || !WS.root) return;
@@ -123,42 +140,57 @@ function openTopPanel(label) {
     sec.action();
     return;
   }
-  const btn = document.querySelector(
-    `#titleMouseBtns [data-top-panel="${CSS.escape(label)}"]`,
-  );
+  const btn =
+    anchorBtn ||
+    document.querySelector(`#titleMouseBtns [data-top-panel="${CSS.escape(label)}"]`);
   tpCloseKeyboardMenu();
-  tpResetMenuState();
+  tpResetState();
   TOP_PANEL.kind = "settings";
   TOP_PANEL.section = label;
+  TOP_PANEL.anchor = btn;
   TOP_PANEL.card = null;
-  panel.hidden = false;
-  panel.dataset.kind = "settings";
-  document
-    .querySelectorAll("#titleMouseBtns .titleMouseBtn")
-    .forEach((b) => b.classList.toggle("on", b === btn));
-  if (label === "Music" && WS.root && !MUSIC.listed && !MUSIC.loading) {
+  TP_LAST_SECTION = label;
+  tpShowPanel("settings");
+  tpMarkSectionButton();
+  if (label === "Music" && !MUSIC.listed && !MUSIC.loading) {
     musicLoadTracks().then(() => renderTopPanel());
   }
   renderTopPanel();
-  if (btn) {
-    const b = btn.getBoundingClientRect();
-    const w = panel.offsetWidth;
-    const left = b.left + b.width / 2 - w / 2;
-    panel.style.left = `${Math.max(8, Math.min(left, window.innerWidth - w - 8))}px`;
-    panel.style.top = `${b.bottom + 6}px`;
-  }
+  tpPlaceUnderButton();
+}
+
+function tpMarkSectionButton() {
+  document.querySelectorAll("#titleMouseBtns .titleMouseBtn").forEach((b) => {
+    b.classList.toggle(
+      "on",
+      TOP_PANEL.kind === "settings" && b.dataset.topPanel === TOP_PANEL.section,
+    );
+  });
+}
+
+function tpPlaceUnderButton() {
+  const panel = TOP_PANEL.el;
+  const btn = TOP_PANEL.anchor;
+  if (!btn || !btn.isConnected) return;
+  const b = btn.getBoundingClientRect();
+  const w = panel.offsetWidth;
+  const centred = btn.closest("#titleMouseBtns");
+  const left = centred ? b.left + b.width / 2 - w / 2 : b.left - 4;
+  panel.style.left = `${Math.max(8, Math.min(left, window.innerWidth - w - 8))}px`;
+  panel.style.top = `${b.bottom + 8}px`;
+  panel.style.maxHeight = `${window.innerHeight - b.bottom - 20}px`;
 }
 
 function closeTopPanel() {
   if (!topPanelIsOpen()) return false;
+  tpClosePopup();
   TOP_PANEL.el.hidden = true;
   TOP_PANEL.kind = "";
   TOP_PANEL.section = "";
   TOP_PANEL.card = null;
+  TOP_PANEL.anchor = null;
   TP_CAPTURE_CONTROL = "";
-  document
-    .querySelectorAll("#titleMouseBtns .titleMouseBtn.on")
-    .forEach((b) => b.classList.remove("on"));
+  tpMarkSectionButton();
   return true;
 }
 
@@ -168,23 +200,20 @@ function toggleTopPanel(label) {
   else openTopPanel(label);
 }
 
-/* ----- The select menu as a panel ----- */
+/* ----- The select panel ----- */
 
 function openMouseSelectPanel(card) {
   const panel = TOP_PANEL.el;
   if (!panel || !card || !WS.root) return false;
   tpCloseKeyboardMenu();
-  tpResetMenuState();
+  tpResetState();
   TOP_PANEL.kind = "select";
   TOP_PANEL.section = "";
+  TOP_PANEL.anchor = null;
   TOP_PANEL.card = card;
-  panel.hidden = false;
-  panel.dataset.kind = "select";
-  document
-    .querySelectorAll("#titleMouseBtns .titleMouseBtn.on")
-    .forEach((b) => b.classList.remove("on"));
+  tpShowPanel("select");
+  tpMarkSectionButton();
   renderTopPanel();
-  tpPlaceBesideCard();
   return true;
 }
 
@@ -194,11 +223,13 @@ function tpPlaceBesideCard() {
   if (!panel || !card || !card.isConnected) return;
   const r = card.getBoundingClientRect();
   const w = panel.offsetWidth;
+  const top0 = 56;
+  panel.style.maxHeight = `${window.innerHeight - top0 - 12}px`;
   const h = panel.offsetHeight;
-  let left = r.right + 8;
-  if (left + w > window.innerWidth - 8) left = r.left - w - 8;
+  let left = r.right + 10;
+  if (left + w > window.innerWidth - 8) left = r.left - w - 10;
   if (left < 8) left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
-  const top = Math.max(56, Math.min(r.top, window.innerHeight - h - 8));
+  const top = Math.max(top0, Math.min(r.top, window.innerHeight - h - 12));
   panel.style.left = `${left}px`;
   panel.style.top = `${top}px`;
 }
@@ -207,9 +238,9 @@ function tpSelectMenuOpenOn(card) {
   return topPanelIsOpen() && TOP_PANEL.kind === "select" && TOP_PANEL.card === card;
 }
 
-/* ----- Reading what the keyboard menu's builders made ----- */
+/* ----- Reading what the keyboard menu's builders make ----- */
 
-function tpBuildItems() {
+function tpBuildNodes(sectionLabel = TOP_PANEL.section) {
   const prev = BUILDING_NAVIGATION_ONLY_ACTION_MENU;
   BUILDING_NAVIGATION_ONLY_ACTION_MENU = true;
   try {
@@ -222,7 +253,7 @@ function tpBuildItems() {
         APP_MENU_MODE = prevMode;
       }
     }
-    const sec = tpSection(TOP_PANEL.section);
+    const sec = tpSection(sectionLabel);
     if (!sec || !sec.build) return [];
     let el = sec.build();
     if (!el) return [];
@@ -239,7 +270,7 @@ function tpName(el) {
   const clone = el.cloneNode(true);
   clone
     .querySelectorAll(
-      ".appIcon, .menuRowValue, .menuRowKey, .dropdownMenuSubmenuCaret, .menuRowChevronSlot, .lgFilterStep",
+      ".appIcon, .menuRowValue, .menuRowKey, .dropdownMenuSubmenuCaret, .menuRowChevronSlot, .lgFilterStep, .menuRowCheck",
     )
     .forEach((n) => n.remove());
   return String(clone.textContent || "")
@@ -262,8 +293,23 @@ function tpIconOf(el) {
   return icon ? icon.outerHTML : "";
 }
 
+function tpIsDestructive(node) {
+  return (
+    node.classList.contains("destructiveAction") ||
+    /^(move-to-trash|delete)$/.test(String(node.dataset.action || ""))
+  );
+}
+
+// One row of a keyboard menu, read as what it is.
 function tpEntry(node) {
   if (!node || node.nodeType !== 1) return null;
+  if (node.classList.contains("dropdownMenuItemInfo") || node.classList.contains("dropdownMenuItemInfoHeader")) {
+    const rows = Array.from(node.querySelectorAll(".dropdownMenuItemInfoRow")).map((r) => [
+      tpName(r.querySelector(".dropdownMenuItemInfoLabel")),
+      tpName(r.querySelector(".dropdownMenuItemInfoValue")),
+    ]);
+    return { kind: "info", rows };
+  }
   if (node.classList.contains("dropdownMenuSubmenu")) {
     const trigger = node.querySelector(":scope > .dropdownMenuSubmenuTrigger");
     const panel = node.querySelector(":scope > .dropdownMenuSubmenuPanel");
@@ -271,12 +317,9 @@ function tpEntry(node) {
     const stateKey = String(trigger?.dataset?.menuStateKey || "");
     if (node.classList.contains("menuCycleSubmenu")) {
       const raw = tpName(trigger);
-      const name = stateKey.startsWith("cycle:")
-        ? stateKey.slice(6)
-        : raw.split(": ")[0];
       return {
         kind: "cycle",
-        name,
+        name: stateKey.startsWith("cycle:") ? stateKey.slice(6) : raw.split(": ")[0],
         icon: tpIconOf(trigger),
         choices: children
           .filter((b) => b.tagName === "BUTTON")
@@ -289,12 +332,18 @@ function tpEntry(node) {
       icon: tpIconOf(trigger),
       trigger,
       hybrid: trigger?.dataset?.appMenuHybrid === "true",
-      children,
+      entries: tpEntries(children),
+      nodes: children,
     };
   }
   if (node.tagName === "BUTTON") {
+    if (node.disabled) return null;
     if (node.dataset.appMenuFilterControl)
-      return { kind: "filter", key: node.dataset.appMenuFilterControl, icon: tpIconOf(node), name: tpName(node.querySelector(".appMenuFilterLabel")) };
+      return {
+        kind: "filter",
+        key: node.dataset.appMenuFilterControl,
+        icon: tpIconOf(node),
+      };
     if (node.classList.contains("appMenuControlRow"))
       return { kind: "control", id: node.dataset.appMenuControl };
     if (node.classList.contains("appMenuHistoryDayRow"))
@@ -306,7 +355,7 @@ function tpEntry(node) {
         name: tpName(node.querySelector(".appMenuJournalDate")),
         sub: tpName(node.querySelector(".appMenuJournalHeadings")),
         el: node,
-        closes: true,
+        leaves: true,
       };
     const on = tpToggleState(node);
     return {
@@ -315,16 +364,16 @@ function tpEntry(node) {
       icon: tpIconOf(node),
       on,
       el: node,
-      destructive:
-        node.classList.contains("destructiveAction") ||
-        /^(move-to-trash|delete)$/.test(String(node.dataset.action || "")),
+      destructive: tpIsDestructive(node),
+      stateKey: String(node.dataset.menuStateKey || ""),
     };
   }
   if (node.classList.contains("appMenuCalendar")) return { kind: "calendar", el: node };
-  if (node.classList.contains("dropdownMenuTitle"))
-    return { kind: "title", text: tpName(node) };
+  if (node.classList.contains("dropdownMenuTitle")) return { kind: "title", text: tpName(node) };
+  if (node.classList.contains("appMenuHistoryDayRule")) return null;
   // Words written for the keys ("Step right onto Delete...") are left out.
   if (/step right|press /i.test(String(node.textContent || ""))) return null;
+  if (!String(node.textContent || "").trim()) return null;
   return { kind: "static", el: node };
 }
 
@@ -332,25 +381,10 @@ function tpEntries(nodes) {
   return nodes.map(tpEntry).filter(Boolean);
 }
 
-// The entries of the level the panel is on, following TOP_PANEL.path; a name
-// that is no longer there ends the path where it is.
-function tpCurrentLevel() {
-  let entries = tpEntries(tpBuildItems());
-  const walked = [];
-  for (const name of TOP_PANEL.path) {
-    const sub = entries.find((e) => e.kind === "submenu" && e.name === name);
-    if (!sub) break;
-    walked.push(name);
-    entries = tpEntries(sub.children);
-  }
-  TOP_PANEL.path = walked;
-  return entries;
-}
-
 /* ----- Running a row ----- */
 
-// Clicks the builder's own row. If the row closed the keyboard menu (it goes
-// somewhere, or opens a field), the panel closes too.
+// Presses the builder's own row. If the row closed the keyboard menu (it
+// went somewhere, or opened a naming field), the panel closes too.
 function tpRun(fn) {
   TP_RUNNING = true;
   TP_CLOSE_REQUESTED = false;
@@ -360,13 +394,15 @@ function tpRun(fn) {
     TP_RUNNING = false;
   }
   if (TP_CLOSE_REQUESTED) {
-    closeTopPanel();
+    // A confirm the row asked for stays over the panel until answered.
+    if (TP_CONFIRM) TP_CONFIRM.closePanel = true;
+    else closeTopPanel();
     return;
   }
   renderTopPanel();
   // Some changes land a moment later (a refresh, a save).
   setTimeout(() => {
-    if (topPanelIsOpen() && !TP_CAPTURE_CONTROL) renderTopPanel();
+    if (topPanelIsOpen() && !TP_CAPTURE_CONTROL && !tpPopupIsOpen()) renderTopPanel();
   }, 300);
 }
 
@@ -397,7 +433,7 @@ function tpButton(cls, text, onClick, title = "") {
   }
   btn.addEventListener("click", (e) => {
     e.stopPropagation();
-    onClick();
+    onClick(e);
     renderTopPanel();
   });
   return btn;
@@ -407,110 +443,180 @@ function tpHead(text) {
   return tpEl("div", "tpHead", text);
 }
 
-function tpLabel(icon, name) {
-  const label = tpEl("span", "tpName");
-  label.innerHTML = (icon || "") + `<span>${escapeHtml(name)}</span>`;
-  label.querySelector(".appIcon")?.classList.add("tpIcon");
+function tpLabel(icon, name, sub = "") {
+  const label = tpEl("span", "tpLabel");
+  if (icon) {
+    const wrap = tpEl("span", "tpIcon");
+    wrap.innerHTML = icon;
+    label.appendChild(wrap);
+  }
+  const text = tpEl("span", "tpText");
+  text.appendChild(tpEl("span", "tpTextMain", name));
+  if (sub) text.appendChild(tpEl("span", "tpTextSub", sub));
+  label.appendChild(text);
   return label;
 }
 
-/* ----- Drawing a level ----- */
+function tpIcon(key) {
+  return APP_ICON_SVGS[key] || "";
+}
+
+function tpCard(extra = "") {
+  return tpEl("div", "tpCard" + (extra ? " " + extra : ""));
+}
+
+function tpSearchField(value, placeholder, onInput) {
+  const wrap = tpEl("label", "tpSearch");
+  wrap.innerHTML = tpIcon("luSearch") || "";
+  const input = document.createElement("input");
+  input.type = "search";
+  input.placeholder = placeholder;
+  input.value = value;
+  input.spellcheck = false;
+  input.addEventListener("input", () => onInput(input.value));
+  input.addEventListener("click", (e) => e.stopPropagation());
+  wrap.appendChild(input);
+  return wrap;
+}
+
+/* ----- Drawing ----- */
 
 function renderTopPanel(onlySection = "") {
   if (!topPanelIsOpen()) return;
   if (onlySection && onlySection !== TOP_PANEL.section) return;
   const panel = TOP_PANEL.el;
-  const scrollers = Array.from(panel.querySelectorAll(".tpScroll")).map((n) => n.scrollTop);
-  const panelScroll = panel.scrollTop;
+  const scrolls = Array.from(panel.querySelectorAll(".tpScroll")).map((n) => n.scrollTop);
+  const bodyScroll = panel.querySelector(".tpPanelBody")?.scrollTop || 0;
+  const focused = document.activeElement;
+  const focusedSearch = focused && panel.contains(focused) && focused.matches("input[type=search]");
+  const caret = focusedSearch ? focused.selectionStart : 0;
   panel.textContent = "";
-  const section = tpSection(TOP_PANEL.section);
-  if (TOP_PANEL.kind === "settings" && section?.special === "music") {
-    panel.append(tpTopHeader(section.label));
-    renderMusicPanel(panel);
-  } else if (TOP_PANEL.kind === "settings" && section?.special === "jump") {
-    renderJumpPanel(panel);
+  const body = tpEl("div", "tpPanelBody");
+  if (TOP_PANEL.kind === "select") {
+    renderSelectPanel(body);
   } else {
-    renderMenuLevel(panel);
+    const sec = tpSection(TOP_PANEL.section);
+    body.appendChild(tpPanelTitle(sec.label));
+    if (sec.special === "music") renderMusicPanel(body);
+    else if (sec.special === "jump") renderJumpPanel(body);
+    else if (sec.special === "history") renderHistoryPanel(body);
+    else if (sec.special === "controls") renderControlsPanel(body);
+    else tpRenderEntriesInto(body, tpEntries(tpBuildNodes()), 0);
   }
-  panel.scrollTop = panelScroll;
+  panel.appendChild(body);
+  body.scrollTop = bodyScroll;
   panel.querySelectorAll(".tpScroll").forEach((n, i) => {
-    if (scrollers[i] != null) n.scrollTop = scrollers[i];
+    if (scrolls[i] != null) n.scrollTop = scrolls[i];
   });
+  if (focusedSearch) {
+    const input = panel.querySelector("input[type=search]");
+    if (input) {
+      input.focus();
+      try {
+        input.setSelectionRange(caret, caret);
+      } catch {}
+    }
+  }
+  if (TOP_PANEL.kind === "select") tpPlaceBesideCard();
+  else tpPlaceUnderButton();
 }
 
-function tpTopHeader(label) {
-  const head = tpEl("div", "tpTitle");
+function tpPanelTitle(label) {
+  const head = tpEl("div", "tpPanelTitle");
   head.innerHTML =
-    (APP_ICON_SVGS[APP_MENU_SECTION_ICON_KEYS[label]] || "") +
+    tpIcon(APP_MENU_SECTION_ICON_KEYS[label]) +
     `<span>${escapeHtml(label.replace(/\.\.\.$/, ""))}</span>`;
   return head;
 }
 
-function tpBackHeader(name, onBack) {
-  const head = tpEl("button", "tpTitle tpBack");
-  head.type = "button";
-  head.innerHTML = SUBMENU_CHEVRON_SVG + `<span>${escapeHtml(name)}</span>`;
-  head.addEventListener("click", (e) => {
-    e.stopPropagation();
-    onBack();
-    renderTopPanel();
-  });
-  return head;
-}
-
-function renderMenuLevel(panel) {
-  const entries = tpCurrentLevel();
-  const depth = TOP_PANEL.path.length;
-  if (depth) {
-    const name = TOP_PANEL.path[depth - 1];
-    panel.append(
-      tpBackHeader(name, () => {
-        // A day's page steps back to the month first.
-        if (name === "Calendar" && APP_MENU_CALENDAR_DAY_VIEW) {
-          APP_MENU_CALENDAR_DAY_VIEW = "";
-          APP_MENU_HISTORY_DAY_DELETE_CONFIRM = "";
-          return;
-        }
-        TOP_PANEL.path = TOP_PANEL.path.slice(0, -1);
-      }),
-    );
-  } else if (TOP_PANEL.kind === "settings") {
-    panel.append(tpTopHeader(TOP_PANEL.section));
+// What kind of control a row is drawn as decides which card it shares: rows
+// of one kind sit together, and a change of kind starts a new card.
+function tpEntryGroup(entry, depth = 0) {
+  if (TOP_PANEL.kind === "select" || depth > 0) {
+    if (entry.kind === "action" && entry.destructive) return "danger";
+    if (entry.kind === "cycle" && TP_SCHEME_SWATCH_CYCLERS[entry.name]) return "swatch:" + entry.name;
+    return "row";
   }
-  const body = tpEl("div", "tpBody");
-  // Long lists (Controls, Stats, every Tag) scroll inside the panel.
-  if (entries.length > 14) body.classList.add("tpScroll");
-  entries.forEach((entry) => {
-    const el = tpRenderEntry(entry);
-    if (el) body.appendChild(el);
-  });
-  if (!body.childNodes.length)
-    body.appendChild(tpEl("div", "tpEmpty", "Nothing here."));
-  panel.append(body);
+  if (entry.kind === "toggle") return "switch";
+  if (entry.kind === "cycle") return TP_SCHEME_SWATCH_CYCLERS[entry.name] ? "swatch:" + entry.name : "choice";
+  if (entry.kind === "filter")
+    return FILTER_MENU_EFFECT_CONTROLS.some((c) => c.key === entry.key) ? "slider:Effects" : "slider:Color";
+  if (entry.kind === "action" && entry.destructive) return "danger";
+  return "row";
 }
 
-function tpRenderEntry(entry) {
+function tpRenderEntriesInto(container, entries, depth) {
+  let card = null;
+  let group = "";
+  const flush = () => {
+    if (card && card.childNodes.length) container.appendChild(card);
+    card = null;
+    group = "";
+  };
+  entries.forEach((entry) => {
+    if (entry.kind === "submenu" && !entry.hybrid) {
+      flush();
+      tpRenderSubmenuSection(container, entry, depth);
+      return;
+    }
+    if (entry.kind === "title") {
+      flush();
+      container.appendChild(tpEl("div", "tpSectionHead", entry.text));
+      return;
+    }
+    if (entry.kind === "info") {
+      flush();
+      container.appendChild(tpInfoCard(entry));
+      return;
+    }
+    if (entry.kind === "static") {
+      flush();
+      container.appendChild(tpStatic(entry.el));
+      return;
+    }
+    const g = tpEntryGroup(entry, depth);
+    if (!card || g !== group) {
+      flush();
+      // The filters fall in two kinds, each under its name.
+      if (g.startsWith("slider:")) container.appendChild(tpEl("div", "tpSectionHead", g.slice(7)));
+      card = tpCard(g === "danger" ? "tpDangerCard" : "");
+      group = g;
+    }
+    const el = tpRenderRow(entry);
+    if (el) card.appendChild(el);
+  });
+  flush();
+}
+
+// A submenu is drawn in place, under its own heading: nothing to step into.
+// A long one (every Tag, every song) scrolls inside its card.
+function tpRenderSubmenuSection(container, entry, depth) {
+  if (!entry.entries.length) return;
+  const head = tpEl("div", depth ? "tpSubHead" : "tpSectionHead");
+  head.innerHTML = (depth ? "" : entry.icon) + `<span>${escapeHtml(entry.name)}</span>`;
+  container.appendChild(head);
+  const inner = tpEl("div", "tpSection");
+  tpRenderEntriesInto(inner, entry.entries, depth + 1);
+  if (entry.entries.length > 12) inner.classList.add("tpScroll", "tpLong");
+  container.appendChild(inner);
+}
+
+function tpRenderRow(entry) {
   switch (entry.kind) {
-    case "title":
-      return tpEl("div", "tpItemTitle", entry.text);
-    case "static":
-      return tpStatic(entry.el);
     case "toggle":
       return tpSwitchRow(entry);
     case "action":
       return tpActionRow(entry);
     case "cycle":
-      return tpCycleBlock(entry);
+      return tpCycleRow(entry);
     case "submenu":
-      return tpSubmenuRow(entry);
+      return tpHybridRow(entry);
     case "filter":
       return tpFilterRow(entry);
     case "control":
       return tpControlRow(entry);
     case "historyDay":
       return tpHistoryDayRow(entry);
-    case "calendar":
-      return tpCalendar(entry);
     default:
       return null;
   }
@@ -524,15 +630,29 @@ function tpStatic(el) {
   return wrap;
 }
 
-// A Mac switch for an on/off row; the whole row toggles it.
+function tpInfoCard(entry) {
+  const card = tpCard("tpInfo");
+  entry.rows.forEach(([k, v]) => {
+    const row = tpEl("div", "tpInfoRow");
+    row.append(tpEl("span", "tpInfoKey", k), tpEl("span", "tpInfoValue", v));
+    card.appendChild(row);
+  });
+  return card;
+}
+
+function tpSwitch(on) {
+  const sw = tpEl("span", "tpSwitch" + (on ? " on" : ""));
+  sw.innerHTML = '<span class="tpKnob"></span>';
+  return sw;
+}
+
+// A setting that is on or off: the name, and a switch; the whole row flips it.
 function tpSwitchRow(entry) {
-  const row = tpEl("button", "tpRow tpClickable");
+  const row = tpEl("button", "tpRow");
   row.type = "button";
   row.setAttribute("role", "switch");
   row.setAttribute("aria-checked", entry.on ? "true" : "false");
-  const sw = tpEl("span", "tpSwitch" + (entry.on ? " on" : ""));
-  sw.innerHTML = '<span class="tpKnob"></span>';
-  row.append(tpLabel(entry.icon, entry.name), sw);
+  row.append(tpLabel(entry.icon, entry.name), tpSwitch(entry.on));
   row.addEventListener("click", (e) => {
     e.stopPropagation();
     tpRun(() => entry.el.click());
@@ -540,28 +660,13 @@ function tpSwitchRow(entry) {
   return row;
 }
 
-// A plain row. A destructive one (Move to Trash, Delete) asks for a second
-// click, the way the keyboard menu's confirm page does.
 function tpActionRow(entry) {
-  const key = `action:${entry.name}`;
-  const confirming = entry.destructive && TOP_PANEL.confirmKey === key;
-  const row = tpEl("button", "tpRow tpClickable tpAction" + (confirming ? " tpConfirming" : ""));
+  const row = tpEl("button", "tpRow tpActionRow" + (entry.destructive ? " tpDanger" : ""));
   row.type = "button";
-  const label = tpLabel(entry.icon, confirming ? `Click again to ${entry.name.toLowerCase()}` : entry.name);
-  if (entry.sub) {
-    label.classList.add("tpTwoLine");
-    label.appendChild(tpEl("span", "tpSub", entry.sub));
-  }
-  row.append(label);
+  row.append(tpLabel(entry.icon, entry.name, entry.sub || ""));
   row.addEventListener("click", (e) => {
     e.stopPropagation();
-    if (entry.destructive && !confirming) {
-      TOP_PANEL.confirmKey = key;
-      renderTopPanel();
-      return;
-    }
-    TOP_PANEL.confirmKey = "";
-    if (entry.closes) {
+    if (entry.leaves) {
       closeTopPanel();
       entry.el.click();
       return;
@@ -571,66 +676,124 @@ function tpActionRow(entry) {
   return row;
 }
 
-function tpSubmenuRow(entry) {
-  const row = tpEl("div", "tpRow tpSubRow");
-  const open = () => {
-    TOP_PANEL.path = TOP_PANEL.path.concat(entry.name);
-    TOP_PANEL.confirmKey = "";
-    renderTopPanel();
-    TOP_PANEL.el.scrollTop = 0;
-  };
-  const main = tpEl("button", "tpSubMain tpClickable");
+// A row that does something when pressed and holds more besides (Create new
+// tag and its settings): pressed, it acts; its disclosure shows the rest.
+function tpHybridRow(entry) {
+  const wrap = tpEl("div", "tpHybrid");
+  const row = tpEl("div", "tpRow tpSplitRow");
+  const main = tpEl("button", "tpSplitMain");
   main.type = "button";
   main.append(tpLabel(entry.icon, entry.name));
-  const chev = tpEl("button", "tpChevron tpClickable");
-  chev.type = "button";
-  chev.innerHTML = SUBMENU_CHEVRON_SVG;
-  chev.title = `Open ${entry.name}`;
-  if (entry.hybrid) {
-    // A hybrid row does something when pressed and lists more when opened.
-    main.addEventListener("click", (e) => {
-      e.stopPropagation();
-      tpRun(() => entry.trigger.click());
-    });
-  } else {
-    main.addEventListener("click", (e) => {
-      e.stopPropagation();
-      open();
-    });
-  }
-  chev.addEventListener("click", (e) => {
+  main.addEventListener("click", (e) => {
     e.stopPropagation();
-    open();
+    tpRun(() => entry.trigger.click());
   });
-  row.append(main, chev);
-  return row;
+  const open = TOP_PANEL.expanded.has(entry.name);
+  const more = tpEl("button", "tpDisclose" + (open ? " open" : ""));
+  more.type = "button";
+  more.title = open ? "Show less" : "More options";
+  more.innerHTML = SUBMENU_CHEVRON_SVG;
+  more.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (open) TOP_PANEL.expanded.delete(entry.name);
+    else TOP_PANEL.expanded.add(entry.name);
+    renderTopPanel();
+  });
+  row.append(main, more);
+  wrap.appendChild(row);
+  if (open) {
+    const inner = tpEl("div", "tpDisclosed");
+    tpRenderEntriesInto(inner, entry.entries, 2);
+    wrap.appendChild(inner);
+  }
+  return wrap;
 }
 
-/* ----- Cyclers: chips, a segmented switch, or colour swatches ----- */
+/* ----- A setting with several values ----- */
 
 const TP_SCHEME_SWATCH_CYCLERS = { "Theme color": "tint", "Accent color": "accent" };
 
-function tpCycleBlock(entry) {
-  const block = tpEl("div", "tpBlock");
-  block.appendChild(tpLabel(entry.icon, entry.name));
+// Two or three short values: a segmented control. More: a pop-up button
+// showing the value, with the list a click away. The scheme colours: swatches.
+function tpCycleRow(entry) {
   const swatchKind = TP_SCHEME_SWATCH_CYCLERS[entry.name];
   if (swatchKind) {
-    block.appendChild(tpSwatchGrid(entry, swatchKind));
+    const block = tpEl("div", "tpRow tpStacked");
+    block.append(tpLabel(entry.icon, entry.name), tpSwatchGrid(entry, swatchKind));
     return block;
   }
-  const short = entry.choices.length <= 3 && entry.choices.every((c) => c.label.length <= 10);
-  const wrap = tpEl("div", short ? "tpSeg" : "tpChips tpScrollChips");
-  entry.choices.forEach((c) => {
-    const btn = tpEl("button", (short ? "tpSegBtn" : "tpChip") + (c.on ? " on" : ""), c.label);
-    btn.type = "button";
-    btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      tpRun(() => c.el.click());
+  const short =
+    entry.choices.length <= 3 && entry.choices.every((c) => c.label.length <= 9);
+  const row = tpEl("div", "tpRow");
+  row.appendChild(tpLabel(entry.icon, entry.name));
+  if (short) {
+    const seg = tpEl("div", "tpSeg");
+    entry.choices.forEach((c) => {
+      const btn = tpEl("button", "tpSegBtn" + (c.on ? " on" : ""), c.label);
+      btn.type = "button";
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (!c.on) tpRun(() => c.el.click());
+      });
+      seg.appendChild(btn);
     });
-    wrap.appendChild(btn);
+    row.appendChild(seg);
+    return row;
+  }
+  const current = entry.choices.find((c) => c.on);
+  const pop = tpEl("button", "tpPopButton");
+  pop.type = "button";
+  pop.innerHTML =
+    `<span>${escapeHtml(current ? current.label : "Choose")}</span>` +
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>`;
+  pop.addEventListener("click", (e) => {
+    e.stopPropagation();
+    tpOpenPopup(pop, entry.choices);
   });
-  block.appendChild(wrap);
-  return block;
+  row.appendChild(pop);
+  return row;
+}
+
+/* The pop-up list: the values, a check on the current one, over the panel
+   right where the button is. */
+let TP_POPUP = null;
+function tpPopupIsOpen() {
+  return !!TP_POPUP;
+}
+function tpClosePopup() {
+  if (!TP_POPUP) return;
+  const el = TP_POPUP;
+  TP_POPUP = null;
+  el.classList.add("tpOut");
+  setTimeout(() => el.remove(), 120);
+}
+function tpOpenPopup(button, choices) {
+  tpClosePopup();
+  const list = tpEl("div", "tpPopup");
+  choices.forEach((c) => {
+    const item = tpEl("button", "tpPopItem" + (c.on ? " on" : ""));
+    item.type = "button";
+    const check = tpEl("span", "tpPopCheck");
+    if (c.on) check.innerHTML = tpIcon("luCheck") || "✓";
+    item.append(check, tpEl("span", "", c.label));
+    item.addEventListener("click", (e) => {
+      e.stopPropagation();
+      tpClosePopup();
+      if (!c.on) tpRun(() => c.el.click());
+    });
+    list.appendChild(item);
+  });
+  document.body.appendChild(list);
+  TP_POPUP = list;
+  const b = button.getBoundingClientRect();
+  const w = Math.max(list.offsetWidth, b.width);
+  list.style.minWidth = `${b.width}px`;
+  const onIndex = Math.max(0, choices.findIndex((c) => c.on));
+  const itemH = list.firstChild ? list.firstChild.offsetHeight : 28;
+  let top = b.top - 4 - onIndex * itemH;
+  top = Math.max(8, Math.min(top, window.innerHeight - list.offsetHeight - 8));
+  list.style.top = `${top}px`;
+  list.style.left = `${Math.max(8, Math.min(b.right - w, window.innerWidth - w - 8))}px`;
 }
 
 function tpSchemeColors(value, theme) {
@@ -651,38 +814,40 @@ function tpSchemeColors(value, theme) {
   return { bg: hsl(side.bg), accent: hsl(side.accent) };
 }
 
-// The colour cyclers as swatches; each still clicks its own menu row.
 function tpSwatchGrid(entry, kind) {
   const opts = WS.meta?.options || {};
   const theme = normalizeAppThemeValue(opts.appTheme);
   const tintNow = normalizeUiTintValue(opts.uiTint);
   const palettes = kind === "tint" ? uiTintPalettes() : uiHighlightPalettes();
-  const grid = tpEl("div", "tpGrid");
+  const grid = tpEl("div", "tpSwatches");
   entry.choices.forEach((choice) => {
     const pal = palettes.find((p) => p.label === choice.label) || null;
     const value = pal ? pal.value : "";
     const colors =
       value === "match" ? tpSchemeColors(tintNow, theme) : tpSchemeColors(value, theme);
-    const sw = tpEl("span", "tpSwatch");
-    if (colors) {
-      sw.style.background = kind === "accent" ? colors.accent : colors.bg;
-      if (kind === "tint") {
-        const dot = tpEl("span", "tpDot");
-        dot.style.background = colors.accent;
-        sw.appendChild(dot);
-      }
-    }
-    const btn = tpEl("button", "tpSwatchChoice" + (choice.on ? " on" : ""));
+    const btn = tpEl("button", "tpSwatch" + (choice.on ? " on" : ""));
     btn.type = "button";
-    btn.title = choice.label;
-    btn.append(sw, tpEl("span", "tpSwatchName", pal?.cycleLabel || choice.label));
+    btn.title = pal?.cycleLabel || choice.label;
+    btn.setAttribute("aria-label", btn.title);
+    if (colors) {
+      btn.style.setProperty("--sw-bg", kind === "accent" ? colors.accent : colors.bg);
+      btn.style.setProperty("--sw-dot", colors.accent);
+    }
+    if (kind === "tint") btn.appendChild(tpEl("span", "tpSwatchDot"));
+    if (value === "match") btn.classList.add("tpSwatchMatch");
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      tpRun(() => choice.el.click());
+      if (!choice.on) tpRun(() => choice.el.click());
     });
     grid.appendChild(btn);
   });
-  return grid;
+  const picked = entry.choices.find((c) => c.on);
+  const caption = tpEl("div", "tpSwatchCaption");
+  const pal = palettes.find((p) => p.label === picked?.label);
+  caption.textContent = pal?.cycleLabel || picked?.label || "";
+  const wrap = tpEl("div", "tpSwatchWrap");
+  wrap.append(grid, caption);
+  return wrap;
 }
 
 /* ----- Filters: a slider each ----- */
@@ -696,9 +861,11 @@ function tpFilterControl(key) {
 function tpFilterRow(entry) {
   const control = tpFilterControl(entry.key);
   if (!control) return null;
-  const row = tpEl("div", "tpBlock tpFilter");
+  const row = tpEl("div", "tpRow tpStacked tpFilter");
   const head = tpEl("div", "tpFilterHead");
-  const value = tpEl("span", "tpFilterValue");
+  const value = tpEl("button", "tpFilterValue");
+  value.type = "button";
+  value.title = "Back to none";
   head.append(tpLabel(entry.icon, control.label), value);
   const slider = document.createElement("input");
   slider.type = "range";
@@ -715,7 +882,8 @@ function tpFilterRow(entry) {
       : Math.round(filterMenuControlPercent(control, v) / 5) * 5;
   };
   const show = (p) => {
-    value.textContent = `${p > 0 ? "+" : ""}${p}%`;
+    value.textContent = p === 0 ? "None" : `${p > 0 && min < 0 ? "+" : ""}${p}%`;
+    value.classList.toggle("zero", p === 0);
     const zero = ((0 - min) / (100 - min)) * 100;
     const at = ((p - min) / (100 - min)) * 100;
     slider.style.setProperty("--tp-from", `${Math.min(zero, at)}%`);
@@ -730,8 +898,8 @@ function tpFilterRow(entry) {
     show(next);
   });
   slider.addEventListener("click", (e) => e.stopPropagation());
-  // A double-click puts it back to none.
-  slider.addEventListener("dblclick", () => {
+  value.addEventListener("click", (e) => {
+    e.stopPropagation();
     setFilterMenuControlPercent(control, 0);
     slider.value = "0";
     show(0);
@@ -740,42 +908,382 @@ function tpFilterRow(entry) {
   return row;
 }
 
-/* ----- Controls: click a key to change it ----- */
+/* ----- The confirm popup ----- */
 
-function tpControlRow(entry) {
-  const binding = appMenuControlBindingById(entry.id);
+/* One confirm for every mouse menu: a card over the panel that settles in,
+   Cancel and the action. The keyboard menus keep their own confirm page; a
+   confirm asked while a mouse panel is up comes here instead
+   (showConfirmDialog is wrapped below). */
+let TP_CONFIRM = null;
+const TP_CONFIRM_CLOSES_PANEL = (layer) => !!layer._tpConfirm?.closePanel;
+function tpConfirmIsOpen() {
+  return !!TP_CONFIRM;
+}
+// The confirm button says what it does ("Move", "Delete"), as a Mac sheet's
+// does, when the question starts with the doing word.
+function tpConfirmVerb(message) {
+  const m = /^(Move|Delete|Remove|Empty|Send|Turn|Hide|Clear|Discard|Replace|Reset)\b/.exec(
+    String(message || ""),
+  );
+  return m ? m[1] : "OK";
+}
+
+function tpConfirm(message, opts = {}) {
+  return new Promise((resolve) => {
+    if (TP_CONFIRM) TP_CONFIRM.settle(false);
+    tpClosePopup();
+    const layer = tpEl("div", "tpConfirmLayer");
+    const box = tpEl("div", "tpConfirm");
+    box.setAttribute("role", "alertdialog");
+    if (opts.title) box.appendChild(tpEl("div", "tpConfirmTitle", opts.title));
+    box.appendChild(tpEl("div", "tpConfirmMessage", String(message || "")));
+    const buttons = tpEl("div", "tpConfirmButtons");
+    const cancel = tpEl("button", "tpConfirmBtn", opts.cancelLabel || "Cancel");
+    cancel.type = "button";
+    const ok = tpEl(
+      "button",
+      "tpConfirmBtn tpConfirmOk" + (opts.danger ? " danger" : ""),
+      opts.okLabel || tpConfirmVerb(message),
+    );
+    ok.type = "button";
+    if (opts.mode === "alert") cancel.hidden = true;
+    buttons.append(cancel, ok);
+    box.appendChild(buttons);
+    layer.appendChild(box);
+    const panel = TOP_PANEL.el;
+    const r = topPanelIsOpen() ? panel.getBoundingClientRect() : null;
+    document.body.appendChild(layer);
+    if (r) {
+      box.style.left = `${r.left + r.width / 2}px`;
+      box.style.top = `${Math.min(r.top + Math.min(r.height, 360) / 2, window.innerHeight - 120)}px`;
+    }
+    requestAnimationFrame(() => layer.classList.add("in"));
+    const settle = (value) => {
+      if (!TP_CONFIRM || TP_CONFIRM.layer !== layer) return;
+      TP_CONFIRM = null;
+      layer.classList.remove("in");
+      layer.classList.add("out");
+      setTimeout(() => layer.remove(), 160);
+      // Cancelled, the panel stays as it was; done, a row that went
+      // somewhere takes the panel with it.
+      if (value && TP_CONFIRM_CLOSES_PANEL(layer)) closeTopPanel();
+      resolve(value);
+    };
+    TP_CONFIRM = { layer, settle, alert: opts.mode === "alert", closePanel: false };
+    layer._tpConfirm = TP_CONFIRM;
+    cancel.addEventListener("click", (e) => {
+      e.stopPropagation();
+      settle(false);
+    });
+    ok.addEventListener("click", (e) => {
+      e.stopPropagation();
+      settle(true);
+    });
+    layer.addEventListener("pointerdown", (e) => {
+      if (!box.contains(e.target)) settle(opts.mode === "alert");
+    });
+  });
+}
+
+(function wrapConfirmDialog() {
+  const original = window.showConfirmDialog;
+  if (typeof original !== "function") return;
+  window.showConfirmDialog = function (message, opts = {}) {
+    if (topPanelIsOpen() || TP_RUNNING || mouseIsInUse())
+      return tpConfirm(message, opts || {});
+    return original.call(this, message, opts);
+  };
+})();
+
+/* ----- The select panel: the item first, then what can be done to it ----- */
+
+const TP_SELECT_TAG_SUBMENU = "Edit tags";
+
+function renderSelectPanel(body) {
+  const entries = tpEntries(tpBuildNodes());
+  const title = entries.find((e) => e.kind === "title");
+  const info = entries.find((e) => e.kind === "info");
+  body.appendChild(tpSelectHeader(title?.text || "", info));
+  const rest = entries.filter((e) => e !== title && e !== info);
+  const tags = rest.find((e) => e.kind === "submenu" && e.name === TP_SELECT_TAG_SUBMENU);
+  if (tags) body.appendChild(tpTagsSection(tags));
+  const danger = rest.filter((e) => e.kind === "action" && e.destructive);
+  const middle = rest.filter((e) => e !== tags && !danger.includes(e));
+  tpRenderEntriesInto(body, middle, 0);
+  if (info && info.rows.length) {
+    body.appendChild(tpEl("div", "tpSectionHead", "Info"));
+    body.appendChild(tpInfoCard(info));
+  }
+  if (danger.length) {
+    const card = tpCard("tpDangerCard");
+    danger.forEach((e) => card.appendChild(tpActionRow(e)));
+    body.appendChild(card);
+  }
+}
+
+// The picture the card shows, its name, and what it is.
+function tpSelectHeader(name, info) {
+  const head = tpEl("div", "tpSelectHead");
+  const pic = tpEl("div", "tpSelectPic");
+  const img = TOP_PANEL.card?.querySelector?.("img");
+  const src = img && (img.currentSrc || img.src);
+  if (src && !/^data:image\/gif/.test(src)) {
+    const copy = document.createElement("img");
+    copy.src = src;
+    copy.alt = "";
+    pic.appendChild(copy);
+  } else {
+    pic.innerHTML = tpIcon("luImage");
+    pic.classList.add("empty");
+  }
+  const rows = new Map(info?.rows || []);
+  const bits = [];
+  if (rows.get("Type")) bits.push(rows.get("Type"));
+  if (rows.get("Folders") && rows.get("Folders") !== "0") bits.push(`${rows.get("Folders")} folders`);
+  if (rows.get("Files")) bits.push(`${rows.get("Files")} files`);
+  if (rows.get("Size")) bits.push(rows.get("Size"));
+  const text = tpEl("div", "tpSelectText");
+  text.append(
+    tpEl("div", "tpSelectName", name || "Selection"),
+    tpEl("div", "tpSelectSub", bits.join(" · ")),
+  );
+  if (!TOP_PANEL.card?.querySelector?.("img")) pic.hidden = !src;
+  head.append(pic, text);
+  return head;
+}
+
+// Edit tags as chips: every Tag, filled when the selection is in it; a click
+// puts it in or takes it out. New tag opens the naming card on the grid.
+function tpTagsSection(entry) {
+  const wrap = tpEl("div", "tpTagsWrap");
+  const head = tpEl("div", "tpSectionHead");
+  head.innerHTML = entry.icon + "<span>Tags</span>";
+  wrap.appendChild(head);
+  const chips = tpEl("div", "tpTagChips");
+  const create = entry.entries.find((e) => e.kind === "submenu" && e.hybrid);
+  if (create) {
+    const add = tpEl("button", "tpTagChip tpTagNew");
+    add.type = "button";
+    add.innerHTML = (tpIcon("luPlus") || "+") + "<span>New tag</span>";
+    add.addEventListener("click", (e) => {
+      e.stopPropagation();
+      tpRun(() => create.trigger.click());
+    });
+    chips.appendChild(add);
+  }
+  entry.entries
+    .filter((e) => e.kind === "toggle")
+    .forEach((t) => {
+      const chip = tpEl("button", "tpTagChip" + (t.on ? " on" : ""));
+      chip.type = "button";
+      chip.innerHTML =
+        (t.on ? tpIcon("luCheck") || "" : "") + `<span>${escapeHtml(t.name)}</span>`;
+      chip.addEventListener("click", (e) => {
+        e.stopPropagation();
+        tpRun(() => t.el.click());
+      });
+      chips.appendChild(chip);
+    });
+  if (chips.childNodes.length > 24) chips.classList.add("tpScroll");
+  wrap.appendChild(chips);
+  return wrap;
+}
+
+/* ----- History: Stats, the calendar, the journal, side by side as tabs ----- */
+
+function renderHistoryPanel(body) {
+  const entries = tpEntries(tpBuildNodes("History"));
+  const tabs = entries.filter((e) => e.kind === "submenu");
+  if (!tabs.find((t) => t.name === TP_HISTORY_TAB)) TP_HISTORY_TAB = tabs[0]?.name || "";
+  const seg = tpEl("div", "tpSeg tpTabs");
+  tabs.forEach((t) => {
+    const b = tpEl("button", "tpSegBtn" + (t.name === TP_HISTORY_TAB ? " on" : ""), t.name);
+    b.type = "button";
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      TP_HISTORY_TAB = t.name;
+      APP_MENU_CALENDAR_DAY_VIEW = "";
+      renderTopPanel();
+    });
+    seg.appendChild(b);
+  });
+  body.appendChild(seg);
+  const tab = tabs.find((t) => t.name === TP_HISTORY_TAB);
+  if (!tab) {
+    body.appendChild(tpEl("div", "tpEmpty", "Nothing recorded yet."));
+    return;
+  }
+  if (tab.name === "Calendar") return renderCalendarTab(body, tab);
+  const card = tpCard("tpScroll tpLong");
+  tab.entries.forEach((e) => {
+    if (e.kind === "static") card.appendChild(tpStatic(e.el));
+    else if (e.kind === "action") card.appendChild(tpActionRow(e));
+  });
+  body.appendChild(card);
+}
+
+function renderCalendarTab(body, tab) {
+  const day = APP_MENU_CALENDAR_DAY_VIEW;
+  if (!day) {
+    const cal = tab.entries.find((e) => e.kind === "calendar");
+    if (!cal) return;
+    const clone = cal.el.cloneNode(true);
+    clone.classList.add("tpScroll");
+    clone.querySelectorAll(".appMenuCalendarDaySelected").forEach((c) =>
+      c.classList.remove("appMenuCalendarDaySelected"),
+    );
+    clone.querySelectorAll("[data-score-history-day]").forEach((cell) => {
+      cell.classList.add("tpDay");
+      cell.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const key = String(cell.getAttribute("data-score-history-day") || "");
+        if (!key) return;
+        APP_MENU_CALENDAR_SELECTED_DAY = key;
+        APP_MENU_CALENDAR_DAY_VIEW = key;
+        renderTopPanel();
+      });
+    });
+    body.appendChild(clone);
+    requestAnimationFrame(() => {
+      if (!clone.dataset.tpScrolled) clone.scrollTop = clone.scrollHeight;
+      clone.dataset.tpScrolled = "1";
+    });
+    return;
+  }
+  // A day's page: back to the month, the folders whose scores moved, the
+  // journal, and deleting the day.
+  const back = tpEl("button", "tpBackLink");
+  back.type = "button";
+  back.innerHTML = SUBMENU_CHEVRON_SVG + "<span>Calendar</span>";
+  back.addEventListener("click", (e) => {
+    e.stopPropagation();
+    APP_MENU_CALENDAR_DAY_VIEW = "";
+    renderTopPanel();
+  });
+  body.appendChild(back);
+  const title = tab.entries.find((e) => e.kind === "title");
+  if (title) body.appendChild(tpEl("div", "tpDayTitle", title.text));
+  const rows = tab.entries.filter((e) => e.kind === "historyDay");
+  if (rows.length) {
+    const card = tpCard("tpScroll");
+    rows.forEach((r) => card.appendChild(tpHistoryDayRow(r)));
+    body.appendChild(card);
+  } else {
+    tab.entries
+      .filter((e) => e.kind === "static")
+      .forEach((e) => body.appendChild(tpStatic(e.el)));
+  }
+  const actions = tpCard();
+  tab.entries
+    .filter((e) => e.kind === "action")
+    .forEach((e) => {
+      if (e.stateKey === "history-day-delete") {
+        const row = tpEl("button", "tpRow tpActionRow tpDanger");
+        row.type = "button";
+        row.append(tpLabel(tpIcon("selectTrash"), "Delete this day"));
+        row.addEventListener("click", async (ev) => {
+          ev.stopPropagation();
+          const ok = await tpConfirm(
+            `Delete every score change logged on ${title?.text || "this day"}?`,
+            { title: "Delete this day?", okLabel: "Delete", danger: true },
+          );
+          if (!ok) return;
+          // The keyboard menu deletes on its second press; that is what the
+          // confirm stands for here.
+          APP_MENU_HISTORY_DAY_DELETE_CONFIRM = day;
+          const again = tpEntries(tpBuildNodes("History"))
+            .find((t) => t.kind === "submenu" && t.name === "Calendar")
+            ?.entries.find((t) => t.stateKey === "history-day-delete");
+          tpRun(() => again?.el.click());
+        });
+        actions.appendChild(row);
+      } else {
+        actions.appendChild(tpActionRow({ ...e, icon: tpIcon("menuJournal"), leaves: true }));
+      }
+    });
+  if (actions.childNodes.length) body.appendChild(actions);
+}
+
+function tpHistoryDayRow(entry) {
+  const row = tpEl("div", "tpRow");
+  const name = tpName(entry.el.querySelector(".appMenuHistoryDayName")) || entry.root;
+  const delta = tpName(entry.el.querySelector(".appMenuHistoryDayDelta"));
+  const del = tpEl("button", "tpMiniBtn", "Delete");
+  del.type = "button";
+  del.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    const ok = await tpConfirm(`Delete ${name}'s score changes on this day?`, {
+      title: "Delete changes?",
+      okLabel: "Delete",
+      danger: true,
+    });
+    if (!ok) return;
+    deleteAppMenuHistoryDayRoot(APP_MENU_CALENDAR_DAY_VIEW, entry.root);
+    renderTopPanel();
+  });
+  const right = tpEl("span", "tpRowEnd");
+  right.append(tpEl("span", "tpDelta", delta), del);
+  row.append(tpLabel("", name), right);
+  return row;
+}
+
+/* ----- Controls: search, click a key to change it ----- */
+
+function renderControlsPanel(body) {
+  const entries = tpEntries(tpBuildNodes("Controls")).filter((e) => e.kind === "control");
+  body.appendChild(
+    tpSearchField(TP_CONTROLS_QUERY, "Find a control", (v) => {
+      TP_CONTROLS_QUERY = v;
+      renderTopPanel();
+    }),
+  );
+  const q = TP_CONTROLS_QUERY.trim().toLowerCase();
+  const card = tpCard("tpScroll tpLong");
+  entries.forEach((entry) => {
+    const binding = appMenuControlBindingById(entry.id);
+    if (!binding) return;
+    const label = String(binding.label || binding.id);
+    if (q && !label.toLowerCase().includes(q) && !keyLabel(binding.key || "").toLowerCase().includes(q))
+      return;
+    card.appendChild(tpControlRow(entry, binding));
+  });
+  if (!card.childNodes.length) card.appendChild(tpEl("div", "tpEmpty", "No control by that name."));
+  body.appendChild(card);
+  body.appendChild(
+    tpEl("div", "tpFootnote", "Click a key, then press the new one. Esc cancels."),
+  );
+}
+
+function tpControlRow(entry, binding = appMenuControlBindingById(entry.id)) {
   if (!binding) return null;
   const row = tpEl("div", "tpRow tpControl");
-  const name = tpEl("span", "tpControlName", binding.label || binding.id);
   const capturing = TP_CAPTURE_CONTROL === entry.id;
-  const keyText = capturing
-    ? "Press a key…"
-    : binding.key
-      ? keyLabel(binding.key)
-      : "Set key";
   const keyBtn = tpEl(
     "button",
     "tpKeyChip" + (capturing ? " capturing" : binding.key ? "" : " empty"),
-    keyText,
+    capturing ? "Press a key…" : binding.key ? keyLabel(binding.key) : "Not set",
   );
   keyBtn.type = "button";
-  keyBtn.title = "Click, then press the new key";
   keyBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     TP_CAPTURE_CONTROL = capturing ? "" : entry.id;
     renderTopPanel();
   });
-  row.append(name, keyBtn);
-  const clear = tpEl("button", "tpClear", "Clear");
+  const clear = tpEl("button", "tpClearX");
   clear.type = "button";
-  clear.disabled = !binding.key;
+  clear.title = "Clear";
+  clear.setAttribute("aria-label", "Clear");
+  clear.innerHTML = tpIcon("luX") || "×";
+  clear.hidden = !binding.key || capturing;
   clear.addEventListener("click", (e) => {
     e.stopPropagation();
     assignKeybindForAction(entry.id, "");
     TP_CAPTURE_CONTROL = "";
     renderTopPanel();
   });
-  row.append(clear);
+  const end = tpEl("span", "tpRowEnd");
+  end.append(keyBtn, clear);
+  row.append(tpLabel("", binding.label || binding.id), end);
   return row;
 }
 
@@ -791,92 +1299,111 @@ function tpCaptureKey(e) {
     return true;
   }
   const key = keybindValueFromEvent(e);
-  if (!key) return true; // a bare modifier: keep waiting
+  if (!key) return true; // a modifier on its own: keep waiting
   TP_CAPTURE_CONTROL = "";
   if (appMenuControlKeyReserved(key, id)) {
     showStatusMessage("That key is reserved.");
   } else {
     const result = assignKeybindForAction(id, key);
-    if (!result.ok) showStatusMessage(result.message || "Unable to update keybind.");
+    if (result && !result.ok) showStatusMessage(result.message || "Unable to update keybind.");
   }
   renderTopPanel();
   return true;
 }
 
-/* ----- History: the calendar and a day's page ----- */
+/* ----- Jump to...: search the library, or browse it ----- */
 
-function tpCalendar(entry) {
-  const wrap = tpEl("div", "tpCalendar");
-  const cal = entry.el.cloneNode(true);
-  cal.classList.add("tpScroll");
-  cal.querySelectorAll("[data-score-history-day]").forEach((cell) => {
-    cell.classList.add("tpClickable");
-    cell.addEventListener("click", (e) => {
-      e.stopPropagation();
-      const key = String(cell.getAttribute("data-score-history-day") || "");
-      if (!key) return;
-      APP_MENU_CALENDAR_SELECTED_DAY = key;
-      APP_MENU_CALENDAR_DAY_VIEW = key;
-      renderTopPanel();
+function tpJumpAll() {
+  const out = [];
+  const models = appMenuJumpChildTargets({ kind: "dir", node: WS.root }).filter(
+    (t) => t.kind === "dir",
+  );
+  models.forEach((m) => {
+    out.push({ target: m, sub: "" });
+    (m.node.childrenDirs || []).forEach((set) => {
+      const t = { kind: "dir", node: set };
+      if (!appMenuJumpTargetIsExcluded(t))
+        out.push({ target: t, sub: dirDisplayName(m.node) });
     });
   });
-  wrap.appendChild(cal);
-  // Open on the latest month, as the keyboard calendar does.
-  requestAnimationFrame(() => {
-    cal.scrollTop = cal.scrollHeight;
-  });
-  return wrap;
+  return out;
 }
 
-function tpHistoryDayRow(entry) {
-  const row = tpEl("div", "tpRow tpHistoryDay");
-  const name = tpName(entry.el.querySelector(".appMenuHistoryDayName"));
-  const delta = entry.el.querySelector(".appMenuHistoryDayDelta");
-  const key = `day-root:${entry.root}`;
-  const confirming = TOP_PANEL.confirmKey === key;
-  const del = tpEl("button", "tpClear" + (confirming ? " tpConfirming" : ""), confirming ? "Confirm" : "Delete");
-  del.type = "button";
-  del.addEventListener("click", (e) => {
-    e.stopPropagation();
-    if (!confirming) {
-      TOP_PANEL.confirmKey = key;
-      renderTopPanel();
-      return;
-    }
-    TOP_PANEL.confirmKey = "";
-    deleteAppMenuHistoryDayRoot(APP_MENU_CALENDAR_DAY_VIEW, entry.root);
-    renderTopPanel();
-  });
-  row.append(
-    tpEl("span", "tpControlName", name),
-    tpEl("span", "tpDelta " + (delta?.parentElement?.className.match(/appMenuStatsRow-(\w+)/)?.[1] || ""), delta?.textContent || ""),
-    del,
+function tpJumpRow(target, sub = "", browsable = false) {
+  const row = tpEl("div", "tpRow tpSplitRow");
+  const main = tpEl("button", "tpSplitMain");
+  main.type = "button";
+  main.append(
+    tpLabel(appIconHtml(appMenuJumpTargetIconKey(target)), appMenuJumpTargetLabel(target), sub),
   );
+  main.addEventListener("click", (e) => {
+    e.stopPropagation();
+    closeTopPanel();
+    jumpToLocationTarget(target);
+  });
+  row.appendChild(main);
+  if (browsable && appMenuJumpChildTargets(target).length) {
+    const more = tpEl("button", "tpDisclose");
+    more.type = "button";
+    more.title = `Look inside ${appMenuJumpTargetLabel(target)}`;
+    more.innerHTML = SUBMENU_CHEVRON_SVG;
+    more.addEventListener("click", (e) => {
+      e.stopPropagation();
+      TP_JUMP_STACK = TP_JUMP_STACK.concat(target);
+      renderTopPanel();
+      TOP_PANEL.el.querySelector(".tpScroll")?.scrollTo(0, 0);
+    });
+    row.appendChild(more);
+  }
   return row;
 }
 
-/* ----- Jump to...: browse the library, click to go ----- */
-
-function renderJumpPanel(panel) {
+function renderJumpPanel(body) {
   if (!Array.isArray(TP_JUMP_STACK) || TP_JUMP_STACK[0]?.node !== WS.root) {
     TP_JUMP_STACK = [{ kind: "dir", node: WS.root }];
   }
-  const here = TP_JUMP_STACK[TP_JUMP_STACK.length - 1];
-  if (TP_JUMP_STACK.length > 1) {
-    panel.append(
-      tpBackHeader(appMenuJumpTargetLabel(here), () => {
-        TP_JUMP_STACK = TP_JUMP_STACK.slice(0, -1);
-      }),
+  body.appendChild(
+    tpSearchField(TP_JUMP_QUERY, "Find a Model or Set", (v) => {
+      TP_JUMP_QUERY = v;
+      renderTopPanel();
+    }),
+  );
+  const q = TP_JUMP_QUERY.trim().toLowerCase();
+  const card = tpCard("tpScroll tpLong");
+  if (q) {
+    const hits = tpJumpAll().filter(({ target }) =>
+      appMenuJumpTargetLabel(target).toLowerCase().includes(q),
     );
-  } else {
-    panel.append(tpTopHeader("Jump to..."));
+    hits.slice(0, 200).forEach(({ target, sub }) => card.appendChild(tpJumpRow(target, sub)));
+    if (!hits.length) card.appendChild(tpEl("div", "tpEmpty", "Nothing by that name."));
+    body.appendChild(card);
+    return;
   }
-  const go = tpEl("button", "tpRow tpClickable tpGo");
+  // Where you are in the browse, each step a link back.
+  const crumbs = tpEl("div", "tpCrumbs");
+  TP_JUMP_STACK.forEach((t, i) => {
+    if (i) crumbs.appendChild(tpEl("span", "tpCrumbSep", "›"));
+    const c = tpEl(
+      "button",
+      "tpCrumb" + (i === TP_JUMP_STACK.length - 1 ? " on" : ""),
+      i ? appMenuJumpTargetLabel(t) : "Library",
+    );
+    c.type = "button";
+    c.addEventListener("click", (e) => {
+      e.stopPropagation();
+      TP_JUMP_STACK = TP_JUMP_STACK.slice(0, i + 1);
+      renderTopPanel();
+    });
+    crumbs.appendChild(c);
+  });
+  body.appendChild(crumbs);
+  const here = TP_JUMP_STACK[TP_JUMP_STACK.length - 1];
+  const go = tpEl("button", "tpRow tpActionRow tpGo");
   go.type = "button";
   go.append(
     tpLabel(
-      appIconHtml(here.node === WS.root ? "luHouse" : appMenuJumpTargetIconKey(here)),
-      here.node === WS.root ? "Go to the library" : `Go to ${appMenuJumpTargetLabel(here)}`,
+      tpIcon("luCornerDownRight") || tpIcon("luHouse"),
+      TP_JUMP_STACK.length > 1 ? `Go to ${appMenuJumpTargetLabel(here)}` : "Go to the library",
     ),
   );
   go.addEventListener("click", (e) => {
@@ -884,36 +1411,11 @@ function renderJumpPanel(panel) {
     closeTopPanel();
     jumpToLocationTarget(here);
   });
-  panel.append(go);
-  const body = tpEl("div", "tpBody tpScroll");
-  appMenuJumpChildTargets(here).forEach((target) => {
-    const row = tpEl("div", "tpRow tpSubRow");
-    const main = tpEl("button", "tpSubMain tpClickable");
-    main.type = "button";
-    main.title = `Go to ${appMenuJumpTargetLabel(target)}`;
-    main.append(tpLabel(appIconHtml(appMenuJumpTargetIconKey(target)), appMenuJumpTargetLabel(target)));
-    main.addEventListener("click", (e) => {
-      e.stopPropagation();
-      closeTopPanel();
-      jumpToLocationTarget(target);
-    });
-    row.append(main);
-    if (appMenuJumpChildTargets(target).length) {
-      const chev = tpEl("button", "tpChevron tpClickable");
-      chev.type = "button";
-      chev.innerHTML = SUBMENU_CHEVRON_SVG;
-      chev.title = `Look inside ${appMenuJumpTargetLabel(target)}`;
-      chev.addEventListener("click", (e) => {
-        e.stopPropagation();
-        TP_JUMP_STACK = TP_JUMP_STACK.concat(target);
-        renderTopPanel();
-        TOP_PANEL.el.querySelector(".tpScroll")?.scrollTo(0, 0);
-      });
-      row.append(chev);
-    }
-    body.appendChild(row);
-  });
-  panel.append(body);
+  const goCard = tpCard();
+  goCard.appendChild(go);
+  body.appendChild(goCard);
+  appMenuJumpChildTargets(here).forEach((t) => card.appendChild(tpJumpRow(t, "", true)));
+  body.appendChild(card);
 }
 
 /* ----- Music ----- */
@@ -1040,7 +1542,7 @@ function renderTopPanelMusicProgress() {
   if (b) b.textContent = known ? musicTimeLabel(d) : "";
 }
 
-/* ----- Opening, closing, switching with the input ----- */
+/* ----- Opening and closing, and switching with the input in use ----- */
 
 window.addEventListener(
   "click",
@@ -1055,75 +1557,145 @@ window.addEventListener(
   true,
 );
 
-// Pressing anywhere outside the panel (and its own button) closes it.
+// A press outside the panel closes it (a press outside a pop-up list closes
+// just the list).
 window.addEventListener(
   "pointerdown",
   (e) => {
-    if (!topPanelIsOpen()) return;
     const t = e.target;
+    if (TP_CONFIRM) return;
+    if (TP_POPUP) {
+      if (TP_POPUP.contains(t)) return;
+      tpClosePopup();
+      if (TOP_PANEL.el?.contains(t)) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+    }
+    if (!topPanelIsOpen()) return;
     if (TOP_PANEL.el.contains(t)) return;
-    if (
-      TOP_PANEL.kind === "settings" &&
-      t?.closest?.(`#titleMouseBtns [data-top-panel="${CSS.escape(TOP_PANEL.section)}"]`)
-    )
-      return;
+    if (TOP_PANEL.anchor && TOP_PANEL.anchor.contains(t)) return;
     if (TOP_PANEL.kind === "select" && TOP_PANEL.card && TOP_PANEL.card.contains(t)) return;
     closeTopPanel();
   },
   true,
 );
 
-/* A key: a waiting Controls key takes it; Escape closes; any other key closes
-   the panel -- and, for the select menu, hands over to the keyboard version
-   of it, on the same item, swallowing that first key. */
+// The keyboard menu at the same place: the select menu on the same item, or
+// the settings menu stepped into the same section.
+function tpOpenKeyboardVersion(kind, section) {
+  if (kind === "select") {
+    openAppMenuForSelectionKeybindAction();
+    return;
+  }
+  if (!toggleAppMenuFromReservedKey()) return;
+  const menu = appActionMenuEl;
+  const trigger = numberedMenuOptionsForPanel(menu).find(
+    (btn) => tpName(btn) === section,
+  );
+  if (!trigger) return;
+  if (trigger.classList.contains("dropdownMenuSubmenuTrigger")) {
+    applyNumberedMenuKeyState(menu, { path: [menuOptionStateKey(trigger)], activeIndex: 0 });
+  } else {
+    setMenuHighlight(menu, trigger);
+  }
+}
+
 window.addEventListener(
   "keydown",
   (e) => {
-    if (!topPanelIsOpen()) return;
-    if (tpCaptureKey(e)) return;
-    if (["Meta", "Shift", "Control", "Alt", "CapsLock"].includes(e.key)) return;
-    const wasSelect = TOP_PANEL.kind === "select";
-    closeTopPanel();
-    if (e.key === "Escape") {
+    if (TP_CONFIRM) {
       e.preventDefault();
       e.stopImmediatePropagation();
+      if (e.key === "Escape") TP_CONFIRM.settle(TP_CONFIRM.alert);
+      else if (e.key === "Enter") TP_CONFIRM.settle(true);
       return;
     }
-    if (wasSelect) {
+    if (TP_POPUP && e.key === "Escape") {
       e.preventDefault();
       e.stopImmediatePropagation();
-      openAppMenuForSelectionKeybindAction();
+      tpClosePopup();
+      return;
     }
+    if (!topPanelIsOpen()) return;
+    if (tpCaptureKey(e)) return;
+    if (MOUSE_MODIFIER_KEYS.has(e.key)) return;
+    // Typing in the panel's own search field stays there.
+    const field = e.target?.closest?.("#lgTopPanel input");
+    if (field && e.key !== "Escape" && e.key !== "Tab") return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const kind = TOP_PANEL.kind;
+    const section = TOP_PANEL.section;
+    closeTopPanel();
+    if (e.key === "Escape") return;
+    tpOpenKeyboardVersion(kind, section);
   },
   true,
 );
 
-// The mouse moving while the keyboard select menu is open hands over to the
-// mouse version, on the same item.
+// Moving the mouse while a keyboard menu is open puts its mouse panel up in
+// its place: the same item, or the section the keyboard menu is in.
 let TP_LAST_POINTER = null;
 window.addEventListener(
   "pointermove",
   (e) => {
-    const pos = `${e.screenX},${e.screenY}`;
+    const pos = `${e.clientX},${e.clientY}`;
     const moved = TP_LAST_POINTER !== null && TP_LAST_POINTER !== pos;
     TP_LAST_POINTER = pos;
-    if (!moved || topPanelIsOpen()) return;
-    if (!appActionMenuEl?.classList?.contains("open") || !appMenuModeIsSelect()) return;
-    if (APP_MENU_CONFIRM) return;
-    const card = findSelectedPreviewCard();
-    if (!card) return;
-    openMouseSelectPanel(card);
+    if (!moved || mouseIsInUse() || topPanelIsOpen()) return;
+    const menu = appActionMenuEl;
+    if (!menu?.classList?.contains("open")) return;
+    if (APP_MENU_CONFIRM || appMenuFindIsOpen()) return;
+    if (appMenuModeIsSelect()) {
+      const anchor = APP_MENU_STATE?.anchor;
+      const card =
+        (anchor && anchor.isConnected && previewCardForEventTarget(anchor)) ||
+        findSelectedPreviewCard();
+      if (card) openMouseSelectPanel(card);
+      return;
+    }
+    const openTrigger = menu.querySelector(
+      ":scope > .dropdownMenuSubmenu.submenuOpen > .dropdownMenuSubmenuTrigger",
+    );
+    const highlighted = menu.querySelector(":scope > .menuKeyActive");
+    const name = tpName(openTrigger || highlighted);
+    const sec = tpSection(name);
+    openTopPanel(sec && !sec.action ? name : TP_LAST_SECTION);
   },
   true,
 );
 
-window.addEventListener("resize", () => closeTopPanel());
+window.addEventListener("resize", () => {
+  tpClosePopup();
+  if (!topPanelIsOpen()) return;
+  if (TOP_PANEL.kind === "select") tpPlaceBesideCard();
+  else tpPlaceUnderButton();
+});
+
+// The select panel follows its card when the grid scrolls.
+document.addEventListener(
+  "scroll",
+  (e) => {
+    if (!topPanelIsOpen() || TOP_PANEL.kind !== "select") return;
+    if (TOP_PANEL.el.contains(e.target)) return;
+    tpClosePopup();
+    if (TOP_PANEL.card?.isConnected) tpPlaceBesideCard();
+    else closeTopPanel();
+  },
+  true,
+);
 
 // The panel takes the pointer, so its right-click is its own (none).
 document.addEventListener(
   "contextmenu",
   (e) => {
-    if (TOP_PANEL.el && TOP_PANEL.el.contains(e.target)) e.preventDefault();
+    if (
+      (TOP_PANEL.el && TOP_PANEL.el.contains(e.target)) ||
+      (TP_POPUP && TP_POPUP.contains(e.target))
+    )
+      e.preventDefault();
   },
   true,
 );

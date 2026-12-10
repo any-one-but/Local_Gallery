@@ -444,11 +444,8 @@ function buildAppMenuBasicsSubmenu() {
     [
       buildAppMenuSortButton(),
       buildAppMenuMediaFilterButton(),
-      appMenuChoiceButton(
-        "Quick navigation",
-        () => handleExtrasKeybindAction("toggleQuickNavigation"),
-        quickNavigationEnabled(),
-      ),
+      // Grouped by kind (Jo, 2026-12-09): how the grid is ordered and
+      // narrowed, what it shows, how moving works, then playback.
       appMenuChoiceButton(
         "Reveal hidden items",
         () => handleExtrasKeybindAction("toggleShowHiddenFolder"),
@@ -469,7 +466,11 @@ function buildAppMenuBasicsSubmenu() {
         () => handleExtrasKeybindAction("toggleFloatTags"),
         !!WS.meta?.options?.showTagFolderSpacerRow,
       ),
-      ...buildAppMenuSlideshowRows(),
+      appMenuChoiceButton(
+        "Quick navigation",
+        () => handleExtrasKeybindAction("toggleQuickNavigation"),
+        quickNavigationEnabled(),
+      ),
       // Every sound in the app but the music: the video mute setting, the
       // same switch as the mute key (moved here from Music, 2026-12-09).
       appMenuChoiceButton(
@@ -477,6 +478,7 @@ function buildAppMenuBasicsSubmenu() {
         () => toggleDefaultVideoAudioMode(),
         previewVideoMode() !== "muted",
       ),
+      ...buildAppMenuSlideshowRows(),
       MUTE_MESSAGES_EXPOSED
         ? appMenuChoiceButton(
             "Disable messages",

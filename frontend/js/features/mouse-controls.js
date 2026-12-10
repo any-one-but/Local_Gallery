@@ -80,22 +80,14 @@ installTitleSettingsButton();
 
 // The settings menu, dropped under the button the way a Mac menu drops from
 // its title. Tab still opens it wherever Menu placement says.
+// The gear opens the mouse settings panel (features/top-bar-panels.js) on the
+// section last used there; Tab opens the keyboard menu.
 function openSettingsMenuFromButton(btn) {
-  const wasOpen =
-    appActionMenuEl?.classList?.contains("open") && !appMenuModeIsSelect();
-  if (!toggleAppMenuFromReservedKey() || wasOpen) return;
-  requestAnimationFrame(() => {
-    const menu = appActionMenuEl;
-    if (!menu || !menu.classList.contains("open")) return;
-    if (appMenuShowsAsSidebar()) return;
-    const b = btn.getBoundingClientRect();
-    const m = menu.getBoundingClientRect();
-    const left = Math.max(4, Math.min(b.left, window.innerWidth - m.width - 4));
-    const top = Math.max(4, Math.min(b.bottom + 6, window.innerHeight - m.height - 4));
-    APP_MENU_DOCK_POS = { left, top };
-    menu.style.left = `${left}px`;
-    menu.style.top = `${top}px`;
-  });
+  if (topPanelIsOpen() && TOP_PANEL.kind === "settings" && TOP_PANEL.anchor === btn) {
+    closeTopPanel();
+    return;
+  }
+  openTopPanel(TP_LAST_SECTION, btn);
 }
 
 /* ----- The ⋯ button on every card ----- */

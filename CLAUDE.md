@@ -404,8 +404,9 @@ under Utility containers. A library
 from before it seeds the switch from `showUtilityContainers`, so nothing
 changed on screen. There is no Reveal... /
 Special containers submenu any more. Favorites is not a utility container --
-it shows whenever something is favourited. Reveal hidden items (the same name
-as its Controls action) sits in Basics beside it, after Quick navigation. `Random actions` is
+it shows whenever something is favourited. Basics is ordered by kind (2026-12-09): Sort and Media filter, then what
+shows (Reveal hidden items, Utility containers, Untagged, Float tags), Quick
+navigation, then playback (Video sound, Slideshow, Slideshow duration). `Random actions` is
 gone from the menu -- its jump weighting was removed outright and its sort
 toggles are ordinary Controls; the builder is still in the file.
 
@@ -1648,13 +1649,13 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   do cards and `#appActionMenu` take the pointer (`keyboard-only.css` keeps
   them `pointer-events: none` otherwise), does the ⋯ show and does hovering
   move the menu's cursor. A keyboard user sees nothing new.
-- **Top bar settings button** (`#titleSettingsBtn`, grid column 1, left of
-  the path): opens the settings menu as Tab does, then drops it under the
-  button (`APP_MENU_DOCK_POS`); a second click closes it. Because of it the
+- **Top bar settings button** (`#titleSettingsBtn`, left of the path):
+  opens the mouse settings panel on the section last used there
+  (`TP_LAST_SECTION`, Basics at first); a second click closes it. Because of it the
   top bar can no longer be hidden (`topBarEnabled` is always true; a stored
   `showTopBar: false` is ignored, and the Appearance row is gone).
 - **⋯ on a card** (`.lgCardMenuBtn`, added on hover, top-right like the
-  score pill) and **right-click on a card**: the select menu for that card,
+  score pill) and **right-click on a card**: the mouse select panel for that card,
   or for the whole selection when the card is part of it. A card with no
   select menu gets no ⋯ (`cardHasSelectMenu` asks the select menu's own
   builder: the utility containers never have one, an empty Trash has none),
@@ -1701,17 +1702,47 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   after an option, or the music player redrawing its section, used to put the
   key cursor back on its own row and scroll for a few frames, so the
   highlight flickered under a resting pointer.
-- **Top bar panels** (`features/top-bar-panels.js`,
-  `styles/top-bar-panels.css`): beside the gear (`#titleMouseBtns`), three
-  buttons open small clicked panels (`#lgTopPanel`, one element): **Basics**
-  (every Basics row: chips for Sort, Media filter, Slideshow duration; Mac
-  switches for the toggles), **Look** (Theme, Theme color, Accent color, the
-  same panel as Variations' Look menu) and **Music** (now playing, a line to
-  click into, shuffle / previous / play / next / repeat, a volume slider on
-  `appVolume`, a Video sound switch on `videoAudio` -- also a row in the
-  settings menu's Music -- and the songs). Every
-  control calls what the menu row calls. A press outside, a key, or a resize
-  closes it; `renderMusicPlayer` / `renderMusicProgress` redraw it.
+- **Two kinds of every menu** (Jo, 2026-12-09). The keyboard menus are
+  `#appActionMenu`, as they always were. The mouse menus are panels
+  (`features/top-bar-panels.js`, `styles/top-bar-panels.css`, one element,
+  `#lgTopPanel`) laid out for a pointer: a whole section on one page in
+  grouped cards (a change of kind -- switches, values, sliders -- starts a new
+  card at the top level), on/off rows as Mac switches, two or three short
+  values as a segmented control, more as a pop-up button with its list
+  (`tpOpenPopup`), Theme color / Accent color as round swatches, filters as
+  sliders (under Color and Effects; the value resets to none), submenus drawn
+  in place under their heading, nothing to step into. Laid out by hand:
+  **Jump to...** (a search over every Model and Set, or browse with
+  breadcrumbs: a name goes there, its chevron looks inside), **History**
+  (Stats / Calendar / Journal as tabs; a day's page with Delete per folder),
+  **Controls** (a search, a key chip to click and then press, a clear button)
+  and **Music** (the player, volume slider, songs). **The same rows, always**:
+  every panel is read off the rows the keyboard menu's own builders make
+  (`tpBuildNodes`, `tpEntry`) and every control presses the builder's own row
+  (`tpRun`), so a row added to a keyboard menu appears in its panel by itself
+  and does the same thing; if the row closed the keyboard menu, the panel
+  closes too (`closeAppMenu` is wrapped to notice).
+- **The section icons are in the middle of the top bar**
+  (`#titleMouseBtns`, centred: `#titleLeft` holds the gear, path and counts,
+  `#titleRight` the search, the two sharing what is left equally). One per
+  settings section; Refresh app runs at once.
+- **The select panel** (`openMouseSelectPanel`, beside the card, following it
+  when the grid scrolls): the card's picture, name and what it is, its Tags as
+  chips (filled when the selection is in it; New tag opens the naming card),
+  the rest of the select menu in cards, Info, and the removal row last.
+- **The menu follows the input in use.** A key (not a modifier, not typed in
+  a panel's search) while a panel is open closes it and opens the keyboard
+  menu at the same place: the select menu on the same item, or the settings
+  menu stepped into the same section (`tpOpenKeyboardVersion`); Escape only
+  closes. A real mouse move while a keyboard menu is open, with the mouse not
+  yet in use, puts up the panel for the same item or the section the keyboard
+  menu is in. Tab opens the keyboard menu, the gear the panel.
+- **One confirm for the mouse** (`tpConfirm`): a small card over the panel
+  that scales in on a light dim, the question, Cancel and the action named by
+  its verb (Move, Delete; `tpConfirmVerb`); Return / Escape answer it, a press
+  outside cancels. `showConfirmDialog` is wrapped so any confirm asked while a
+  panel is open or the mouse is in use comes here; a row that asks one has no
+  second "click again" of its own. Cancelled, the panel stays as it was.
 - `dev_send_mouse` (dev only) sends real moves, clicks and wheel turns.
 
 ### Keyboard-only interaction
