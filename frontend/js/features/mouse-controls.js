@@ -880,12 +880,37 @@ window.addEventListener(
 // as they did. True turns the stepping on and makes zoom a pinch or ⌘-wheel.
 const MEDIA_WHEEL_NAVIGATION = true;
 const MEDIA_WHEEL = { x: 0, y: 0, locked: false, quiet: 0, lastMag: 0, stepAt: 0 };
+// How far a gesture must scroll to take a step: Experimental -> Scroll
+// sensitivity. 100% is 6px (the most sensitive, Jo's ceiling), 50% twice
+// that, 5% twenty times it; 0% turns scrolling through media off.
 const MEDIA_WHEEL_STEP_PX = 6;
+const MEDIA_SCROLL_SENSITIVITY_CYCLE = Object.freeze(
+  Array.from({ length: 21 }, (_, i) =>
+    Object.freeze({ value: i * 5, label: i === 0 ? "Off" : `${i * 5}%` }),
+  ),
+);
+function mediaScrollSensitivity() {
+  const v = Number(WS.meta?.options?.mediaScrollSensitivity);
+  return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : 50;
+}
+function mediaWheelStepPx() {
+  return (MEDIA_WHEEL_STEP_PX * 100) / Math.max(1, mediaScrollSensitivity());
+}
+function setAppMenuMediaScrollSensitivity(value) {
+  const v = Math.max(0, Math.min(100, Math.round(Number(value) / 5) * 5));
+  if (!Number.isFinite(v)) return false;
+  setOptionValue("mediaScrollSensitivity", v);
+  showStatusMessage(
+    `Scroll sensitivity: ${labelForCycleValue(MEDIA_SCROLL_SENSITIVITY_CYCLE, v)}`,
+  );
+  return true;
+}
 const MEDIA_WHEEL_QUIET_MS = 120;
 
 function mediaWheelNavigate(dx, dy) {
   if (!WS.preview || WS.preview.kind !== "file") return false;
   if (slideshowIsPaused() || topPanelIsOpen()) return false;
+  if (mediaScrollSensitivity() <= 0) return false;
   clearTimeout(MEDIA_WHEEL.quiet);
   MEDIA_WHEEL.quiet = setTimeout(() => {
     MEDIA_WHEEL.locked = false;
@@ -909,7 +934,7 @@ function mediaWheelNavigate(dx, dy) {
   MEDIA_WHEEL.y += dy;
   const ax = Math.abs(MEDIA_WHEEL.x);
   const ay = Math.abs(MEDIA_WHEEL.y);
-  if (Math.max(ax, ay) < MEDIA_WHEEL_STEP_PX) return true;
+  if (Math.max(ax, ay) < mediaWheelStepPx()) return true;
   MEDIA_WHEEL.locked = true;
   MEDIA_WHEEL.stepAt = performance.now();
   const action =

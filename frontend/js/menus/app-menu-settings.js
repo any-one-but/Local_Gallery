@@ -242,6 +242,14 @@ function buildAppMenuExperimentalSubmenu() {
       mediaOpenZoomMismatch(),
       setAppMenuMediaOpenZoomMismatch,
     ),
+    // How far a swipe or wheel must go to step through open media
+    // (features/mouse-controls.js); Off lets the wheel do nothing there.
+    buildAppMenuCycleButton(
+      "Scroll sensitivity",
+      MEDIA_SCROLL_SENSITIVITY_CYCLE,
+      mediaScrollSensitivity(),
+      setAppMenuMediaScrollSensitivity,
+    ),
   ]);
 }
 
