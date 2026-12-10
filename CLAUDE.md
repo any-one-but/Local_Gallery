@@ -1653,11 +1653,17 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   do cards and `#appActionMenu` take the pointer (`keyboard-only.css` keeps
   them `pointer-events: none` otherwise), does the ⋯ show and does hovering
   move the menu's cursor. A keyboard user sees nothing new.
-- **Top bar settings button** (`#titleSettingsBtn`, left of the path):
-  opens the mouse settings window on the tab last used there
-  (`TP_LAST_SECTION`, Basics at first); a second click closes it. Because of it the
-  top bar can no longer be hidden (`topBarEnabled` is always true; a stored
-  `showTopBar: false` is ignored, and the Appearance row is gone).
+- **Back, forward and up in the top bar** (`#titleNavBtns`, left of the
+  path; they replaced the gear button, 2026-12-09, since every settings tab
+  has its own icon in the middle of the bar). Back and forward walk the places
+  shown (`TB_HISTORY`, noted after each title update, grids only so stepping
+  through files is not a hundred places; each entry a
+  `captureViewerCloseRestoreState` snapshot put back with
+  `restoreViewerCloseState`); up is the leave key (`tbGoUp`). Each is dimmed
+  when there is nowhere to go. **The path's crumbs are clickable**
+  (`.titleCrumbLink`, every crumb but the last): one goes up a level at a time
+  until the path is that long (`tbGoToCrumb`), so Tags and views are left the
+  way the leave key leaves them.
 - **⋯ on a card** (`.lgCardMenuBtn`, added on hover, top-right like the
   score pill) and **right-click on a card**: the mouse select panel for that card,
   or for the whole selection when the card is part of it. A card with no
@@ -1749,7 +1755,7 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   apart), the tab's page on the right; one size, centred under the top bar
   (`tpPlaceSettingsWindow`), so switching tabs never moves it.
 - **The section icons are in the middle of the top bar**
-  (`#titleMouseBtns`, centred: `#titleLeft` holds the gear, path and counts,
+  (`#titleMouseBtns`, centred: `#titleLeft` holds back, forward, up, the path and counts,
   `#titleRight` the search, the two sharing what is left equally). Each opens
   the settings window on its tab (or moves an open one there; the same icon
   again closes it); Refresh app runs at once.
@@ -1774,7 +1780,7 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   menu stepped into the same section (`tpOpenKeyboardVersion`); Escape only
   closes. A real mouse move while a keyboard menu is open, with the mouse not
   yet in use, puts up the panel for the same item or the section the keyboard
-  menu is in. Tab opens the keyboard menu, the gear the panel.
+  menu is in. Tab opens the keyboard menu, a section icon the panel.
 - **One confirm for the mouse** (`tpConfirm`): a small card over the panel
   that scales in on a light dim, the question, Cancel and the action named by
   its verb (Move, Delete; `tpConfirmVerb`); Return / Escape answer it, a press
@@ -2439,7 +2445,7 @@ with nothing to count they read "Empty" -- they used to fall back to the
 place's trimmed name, which read as a stray word after the path. A new filter or override belongs in that list.
 
 **Top bar** is always shown (on the `mouse-controls` branch: it holds the
-settings button, so the `showTopBar` switch was removed from Appearance and
+back, forward and up buttons, so the `showTopBar` switch was removed from Appearance and
 `topBarEnabled` answers true; `applyTopBarFromOptions` and the
 `#app.topBarHidden` rule remain). (Menu placement and Select Menu: see "Two
 menus".)

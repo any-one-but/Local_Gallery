@@ -2,33 +2,54 @@
    The top bar's settings button, the ⋯ on a card, and the menu as the mouse
    sees it (js/features/mouse-controls.js). Everything else is unchanged. */
 
-/* The settings button: first in the top bar, before the path. Drawn like
-   the buttons in Variations' top bar -- no fill until hovered. */
-#titleSettingsBtn {
-  grid-column: 1;
-  margin-left: -4px;
-  grid-row: 1;
+/* Back, forward and up: first in the top bar, before the path, drawn like
+   the section icons -- no fill until hovered, dimmed when there is nowhere
+   to go. */
+#titleNavBtns {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex: none;
+  margin-left: -6px;
+}
+#titleNavBtns .titleNavBtn {
   display: grid;
   place-items: center;
-  width: 28px;
+  width: 26px;
   height: 28px;
   padding: 0;
   border: 0;
   border-radius: var(--menu-item-radius);
   background: transparent;
   color: var(--color0-secondary);
+  transform: none;
 }
-#titleSettingsBtn svg {
-  width: 16px;
-  height: 16px;
+#titleNavBtns .titleNavBtn svg {
+  width: 17px;
+  height: 17px;
 }
-#titleSettingsBtn:hover:not(:disabled) {
+#titleNavBtns .titleNavBtn:hover:not(:disabled) {
+  background: var(--ui-control-bg);
+  color: var(--color0-primary);
+  transform: none;
+}
+#titleNavBtns .titleNavBtn:disabled {
+  opacity: 0.35;
+  background: transparent;
+}
+
+/* The path's crumbs go to that place when clicked. */
+#titleLabel .titleCrumbLink {
+  border-radius: 6px;
+  padding: 1px 4px;
+  margin: 0 -4px;
+}
+#titleLabel .titleCrumbLink:hover {
   background: var(--ui-control-bg);
   color: var(--color0-primary);
 }
-html:has(#appActionMenu.open:not(.appMenuSelectMode)) #titleSettingsBtn {
-  background: var(--ui-control-bg);
-  color: var(--color0-primary);
+#titleLabel {
+  pointer-events: auto;
 }
 
 /* The ⋯ on a card: a small round pill in the top-right corner, made like the

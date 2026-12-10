@@ -2,7 +2,7 @@
    The mouse menus (js/features/top-bar-panels.js): the settings panels, the
    select panel and the confirm popup. Solid, on the menu radius, no rim. */
 
-/* The top bar in three parts: the gear, path and counts on the left, the
+/* The top bar in three parts: back, forward and up, the path and counts on the left, the
    section icons in the middle -- centred on the window -- and the search on
    the right. The two sides share what is left equally, so the middle stays
    in the middle. */
@@ -24,7 +24,7 @@
 #titleLeft > #titleBtns {
   flex: 0 1 auto;
 }
-#titleLeft #titleSettingsBtn {
+#titleLeft #titleNavBtns {
   flex: none;
   margin-left: -4px;
 }

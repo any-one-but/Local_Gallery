@@ -15,8 +15,6 @@
 const MOUSE_IN_USE_CLASS = "lgPointerActive";
 let MOUSE_LAST_POS = null;
 
-const MOUSE_SETTINGS_ICON_SVG =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>';
 const MOUSE_ELLIPSIS_ICON_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>';
 
@@ -63,32 +61,130 @@ window.addEventListener(
   true,
 );
 
-/* ----- The settings button in the top bar ----- */
+/* ----- Back, forward and up in the top bar ----- */
 
-function installTitleSettingsButton() {
+// Left of the path, as Finder has them (Jo, 2026-12-09; they replaced the
+// gear, since every settings tab has its own icon in the middle of the bar).
+// Back and forward walk the places you have been (TB_HISTORY: grids only, so
+// stepping through files in a Set is not a hundred places), and up is the
+// leave key.
+const TB_NAV_ICONS = {
+  back: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
+  forward: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>',
+  up: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg>',
+};
+
+function installTitleNavButtons() {
   const top = document.getElementById("titlePaneTop");
-  if (!top || document.getElementById("titleSettingsBtn")) return;
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.id = "titleSettingsBtn";
-  btn.title = "Settings (Tab)";
-  btn.setAttribute("aria-label", "Settings");
-  btn.innerHTML = MOUSE_SETTINGS_ICON_SVG;
-  top.appendChild(btn);
+  if (!top || document.getElementById("titleNavBtns")) return;
+  const group = document.createElement("div");
+  group.id = "titleNavBtns";
+  [
+    ["back", "Back"],
+    ["forward", "Forward"],
+    ["up", "Up a level"],
+  ].forEach(([key, label]) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "titleNavBtn";
+    btn.dataset.titleNav = key;
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
+    btn.innerHTML = TB_NAV_ICONS[key];
+    group.appendChild(btn);
+  });
+  top.appendChild(group);
 }
-installTitleSettingsButton();
+installTitleNavButtons();
 
-// The settings menu, dropped under the button the way a Mac menu drops from
-// its title. Tab still opens it wherever Menu placement says.
-// The gear opens the mouse settings window (features/top-bar-panels.js) on
-// the tab last used; a second click closes it. Tab opens the keyboard menu.
-function openSettingsMenuFromButton(btn) {
-  if (topPanelIsOpen() && TOP_PANEL.kind === "settings") {
-    closeTopPanel();
-    return;
-  }
-  openTopPanel(TP_LAST_SECTION, btn);
+const TB_HISTORY = { stack: [], index: -1, restoring: false, timer: 0 };
+
+function tbLocationKey() {
+  if (!WS.root || !WS.preview || WS.preview.kind === "file") return "";
+  return getCurrentTitleText();
 }
+
+// Called after every title update, settled a moment so a render has finished.
+function tbNoteLocation() {
+  clearTimeout(TB_HISTORY.timer);
+  TB_HISTORY.timer = setTimeout(() => {
+    const key = tbLocationKey();
+    if (key) {
+      const cur = TB_HISTORY.stack[TB_HISTORY.index];
+      const state = captureViewerCloseRestoreState();
+      if (cur && cur.key === key) cur.state = state;
+      else if (!TB_HISTORY.restoring) {
+        TB_HISTORY.stack.splice(TB_HISTORY.index + 1);
+        TB_HISTORY.stack.push({ key, state });
+        if (TB_HISTORY.stack.length > 100) TB_HISTORY.stack.shift();
+        TB_HISTORY.index = TB_HISTORY.stack.length - 1;
+      }
+    }
+    TB_HISTORY.restoring = false;
+    tbSyncNavButtons();
+  }, 120);
+}
+
+function tbSyncNavButtons() {
+  const set = (key, enabled) => {
+    const b = document.querySelector(`#titleNavBtns [data-title-nav="${key}"]`);
+    if (b) b.disabled = !enabled;
+  };
+  set("back", TB_HISTORY.index > 0);
+  set("forward", TB_HISTORY.index < TB_HISTORY.stack.length - 1);
+  set("up", tbCrumbCount() > 1 || (WS.preview && WS.preview.kind === "file"));
+}
+
+function tbGoHistory(delta) {
+  const next = TB_HISTORY.index + delta;
+  const entry = TB_HISTORY.stack[next];
+  if (!entry || !WS.root) return;
+  TB_HISTORY.index = next;
+  TB_HISTORY.restoring = true;
+  restoreViewerCloseState(entry.state, { restorePreviewForAnyPane: true });
+  tbNoteLocation();
+}
+
+// Up: what the leave key does where you are.
+function tbGoUp() {
+  if (!WS.root) return;
+  if (restorePanesClosedByFilePaneEnter()) return;
+  if (handleClosedFilePaneNavigationAction("leaveDir")) return;
+  handlePreviewPaneAction("leaveDir", WS.preview.kind === "file" && !!WS.preview.fileId);
+}
+
+function tbCrumbCount() {
+  return String(getCurrentTitleText() || "").split(TITLE_PATH_SEPARATOR).length;
+}
+
+// A crumb goes to that place: up, one level at a time, until the path is that
+// long -- the same steps the leave key takes, so Tags and views come out the
+// way they always do.
+async function tbGoToCrumb(index) {
+  for (let step = 0; step < 12; step++) {
+    const before = getCurrentTitleText();
+    if (before.split(TITLE_PATH_SEPARATOR).length <= index + 1) break;
+    tbGoUp();
+    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+    if (getCurrentTitleText() === before) break;
+  }
+}
+
+(function wrapTitleLabelForNav() {
+  const original = window.updateTitleLabel;
+  if (typeof original !== "function") return;
+  window.updateTitleLabel = function () {
+    const result = original.apply(this, arguments);
+    try {
+      document.querySelectorAll("#titleLabel .titleCrumb").forEach((el, i, all) => {
+        el.dataset.crumbIndex = String(i);
+        el.classList.toggle("titleCrumbLink", i < all.length - 1);
+      });
+      tbNoteLocation();
+    } catch {}
+    return result;
+  };
+})();
 
 /* ----- The ⋯ button on every card ----- */
 
@@ -597,11 +693,24 @@ window.addEventListener(
     const target = e.target;
     if (!target?.closest) return;
 
-    const settingsBtn = target.closest("#titleSettingsBtn");
-    if (settingsBtn) {
+    const navBtn = target.closest("#titleNavBtns .titleNavBtn");
+    if (navBtn) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      openSettingsMenuFromButton(settingsBtn);
+      if (navBtn.disabled) return;
+      if (topPanelIsOpen()) closeTopPanel();
+      const key = navBtn.dataset.titleNav;
+      if (key === "back") tbGoHistory(-1);
+      else if (key === "forward") tbGoHistory(1);
+      else tbGoUp();
+      return;
+    }
+    const crumb = target.closest("#titleLabel .titleCrumbLink");
+    if (crumb) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (topPanelIsOpen()) closeTopPanel();
+      tbGoToCrumb(Number(crumb.dataset.crumbIndex) || 0);
       return;
     }
 

@@ -71,7 +71,7 @@ function installTopBarPanelButtons() {
   right.id = "titleRight";
   const group = document.createElement("div");
   group.id = "titleMouseBtns";
-  ["titleSettingsBtn", "titleMain", "titleBtns"].forEach((id) => {
+  ["titleNavBtns", "titleMain", "titleBtns"].forEach((id) => {
     const el = document.getElementById(id);
     if (el) left.appendChild(el);
   });
@@ -1618,7 +1618,7 @@ window.addEventListener(
     if (!topPanelIsOpen()) return;
     if (TOP_PANEL.el.contains(t)) return;
     // The top bar's own buttons open, switch and close it themselves.
-    if (t?.closest?.("#titleMouseBtns, #titleSettingsBtn")) return;
+    if (t?.closest?.("#titleMouseBtns, #titleNavBtns")) return;
     if (TOP_PANEL.kind === "select" && TOP_PANEL.card && TOP_PANEL.card.contains(t)) return;
     closeTopPanel();
   },
