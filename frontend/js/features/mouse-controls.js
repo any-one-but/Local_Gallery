@@ -146,11 +146,26 @@ function tbGoHistory(delta) {
 }
 
 // Up: what the leave key does where you are.
+// The same order of handlers galleryKeydown runs for the leave key.
 function tbGoUp() {
-  if (!WS.root) return;
+  if (!WS.root || BANIC_ACTIVE) return;
+  const inFile = WS.preview.kind === "file" && !!WS.preview.fileId;
+  const previewActive =
+    !directoriesPaneOpenEnabled() || WS.view.activePane === "preview";
   if (restorePanesClosedByFilePaneEnter()) return;
   if (handleClosedFilePaneNavigationAction("leaveDir")) return;
-  handlePreviewPaneAction("leaveDir", WS.preview.kind === "file" && !!WS.preview.fileId);
+  if (previewActive && !inFile) {
+    handlePreviewPaneAction("leaveDir", false);
+    return;
+  }
+  if (previewActive && handlePreviewPaneAction("leaveDir", inFile)) return;
+  if (handleDirectoriesPaneSwitchAction("leaveDir")) return;
+  if (inFile) {
+    if (WS.view.previewFileSelectionBridgeActive) closeFilePreviewToFolder();
+    else goDirUp();
+    return;
+  }
+  leaveDirectory();
 }
 
 function tbCrumbCount() {
@@ -788,6 +803,20 @@ window.addEventListener(
       e.preventDefault();
       e.stopImmediatePropagation();
       mouseMenuBack(menu);
+      return;
+    }
+    // On empty space in the grid, or on open media, a right-click goes up a
+    // level, as the leave key does (Jo, 2026-12-09).
+    if (
+      e.target?.closest?.("#previewPane") &&
+      !isTextInputTarget(e.target) &&
+      !(menu && menu.classList.contains("open")) &&
+      !topPanelIsOpen() &&
+      !slideshowIsPaused()
+    ) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      tbGoUp();
     }
   },
   true,

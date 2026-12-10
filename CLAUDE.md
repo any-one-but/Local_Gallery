@@ -1670,6 +1670,9 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   select menu gets no ⋯ (`cardHasSelectMenu` asks the select menu's own
   builder: the utility containers never have one, an empty Trash has none),
   and right-click on it only selects it.
+- **Right-click on empty grid space or on open media goes up a level**, as
+  the leave key does (`tbGoUp`, which runs the leave key's handlers in
+  `galleryKeydown`'s order; the top bar's up button is the same call).
 - **In the menu**: hover is the cursor (`menuKeyActive`), a chevron row opens
   its level (`enterMenuSubmenuFromTrigger`; a cycler's list, never the next
   value), the level's name gets a back chevron and steps out, as does a
