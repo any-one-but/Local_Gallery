@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OnlyHaven Stripper
 // @namespace    https://github.com/any-one-but/Local_Gallery
-// @version      00.05.02
+// @version      00.05.03
 // @description  OnlyHaven (cum.st) creator downloader. Drop a creator link to download her posts, one zip per post, named by creator and date. Filter by file type, post number and date.
 // @author       normal person
 // @updateURL    https://raw.githubusercontent.com/any-one-but/Local_Gallery/main/safekeeping/userscripts/OnlyHaven_Stripper.user.js
@@ -164,6 +164,11 @@
   const VIDEO_EXTS = new Set(['avi', 'flv', 'm4v', 'mkv', 'mov', 'mp4', 'webm', 'wmv']);
   // The only two answers that mean a file will never be there again. Anything
   // else is a bad afternoon and is tried again next run.
+  // A file that would not come is asked for again after the rest of its post,
+  // once after each of these waits. The file host sometimes refuses a file
+  // for a while and then serves it (seen: the same video failing in one run
+  // and coming at once a few minutes later).
+  const LATE_RETRY_WAITS_MS = [8000, 30000];
   const MEDIA_GONE_STATUSES = new Set([404, 410]);
 
   // The site accent: OnlyHaven's blue (#028cd4), warmed a step so it sits on the
@@ -179,7 +184,7 @@
   const LIST_KEY_PREFIX = 'oh:list:';
   const FAILURES_KEY = 'oh:failures';
   const FAILURE_NOTES_MAX = 300;
-  const SCRIPT_VERSION = '00.05.02';
+  const SCRIPT_VERSION = '00.05.03';
   const RETIRED_KEY_PREFIXES = ['oh:dl:', 'oh:creators'];
   const PANEL_POS_KEY = 'OnlyHavenStripper.panelpos.v1';
   const FILTERS_KEY = 'OnlyHavenStripper.filters.v1';
@@ -1740,7 +1745,8 @@
     };
     step();
 
-    const fetchOne = async file => {
+    let failedFiles = [];
+    const fetchOne = async (file, again) => {
       try {
         if (file.kind === 'video' && file.bytes > VIDEO_SIZE_WARN_BYTES) {
           logLine(`A ${formatBytes(file.bytes)} video. It has to sit in memory to go in the zip.`);
@@ -1760,9 +1766,9 @@
           file.gone = errorMessage(err);
           gone++;
           noteForReport(creator.name, `post ${post.number} (${post.dateSec}): a ${file.kind} is gone from the site (${file.gone}) ${file.urls[0] || ''}`);
-        } else failures.push(fileReport(file, err));
+        } else { failures.push(fileReport(file, err)); failedFiles.push(file); }
       }
-      done++;
+      if (!again) done++;
       step();
     };
 
@@ -1772,6 +1778,20 @@
     for (const file of files.filter(f => f.kind === 'video')) {
       if (state.cancel) throw cancelledError();
       await fetchOne(file);
+    }
+    for (const wait of LATE_RETRY_WAITS_MS) {
+      if (!failedFiles.length || state.cancel) break;
+      const retrying = failedFiles;
+      failedFiles = [];
+      failures.length = 0;
+      setDisplay(ui.files, `${done}/${total}, waiting to retry ${retrying.length}`);
+      await delay(wait);
+      for (const file of retrying) {
+        if (state.cancel) throw cancelledError();
+        await fetchOne(file, true);
+      }
+      const back = retrying.length - failedFiles.length;
+      if (back) logLine(`Post ${post.number}: ${back} file${back === 1 ? '' : 's'} came on a later try.`);
     }
     if (state.cancel) throw cancelledError();
     // Some files would not come, others did: the post is saved with what came,
