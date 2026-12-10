@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         OnlyHaven Stripper
 // @namespace    https://github.com/any-one-but/Local_Gallery
-// @version      00.04.00
+// @version      00.05.00
 // @description  OnlyHaven (cum.st) creator downloader. Drop a creator link to download her posts, one zip per post, named by creator and date. Filter by file type, post number and date.
 // @author       normal person
 // @updateURL    https://raw.githubusercontent.com/any-one-but/Local_Gallery/main/safekeeping/userscripts/OnlyHaven_Stripper.user.js
@@ -51,8 +51,8 @@
 // Each post lists its attachments with a storage key, and the full-size file
 // is https://cdn.cum.st/media/<key>/<variant> — the same link behind the
 // site's own Download button. (It was e1.cum.st until December 2026; that host
-// stopped answering, which is what broke every download. e1 is still tried
-// after cdn, in case it comes back.) Locked attachments (paid content the archive never got)
+// stopped answering, which is what broke every download. Its name no longer
+// resolves at all, so it is not tried.) Locked attachments (paid content the archive never got)
 // carry no key and are left out. Posts with nothing downloadable in them are
 // not posts here: no zip, no number. DMs are not taken; they have no dates and
 // are mostly the same promo clip sent again and again.
@@ -81,6 +81,24 @@
 // run does not start until it is fixed.
 //
 // ---------------------------------------------------------------------------
+// FAILURES
+// ---------------------------------------------------------------------------
+// Every post that fails is kept in a list, with the reason for each file in
+// it, until a later run saves it. So is a creator whose post list could not
+// be read. The list is shared by every cum.st tab and survives a reload. When
+// it holds anything, the foot of the panel says how many failed and why
+// (grouped by reason), with three buttons:
+//
+//   Retry failed   queues every creator with failures, taking only the posts
+//                  that failed (by post id, so new posts do not shift them)
+//                  with the file type they were taken with.
+//   Copy report    copies a plain-text report: the reasons with counts, then
+//                  every failed post with its files, sizes, links and the
+//                  exact error, then notes that are not failures (files gone
+//                  from the site, saves that fell back to a plain download).
+//   Clear          forgets the list.
+//
+// ---------------------------------------------------------------------------
 // NUMBERS ON THE SITE
 // ---------------------------------------------------------------------------
 // On a creator's page every post card gets a small label with its number in
@@ -103,8 +121,10 @@
 
   const ORIGIN = location.origin;
   // Where the files live, tried in this order. The site's own Download button
-  // points at cdn; e1 was the host until it stopped answering.
-  const FILE_HOSTS = ['https://cdn.cum.st', 'https://e1.cum.st'];
+  // points at cdn. e1 was the host until it stopped answering; trying it
+  // anyway cost every failing file three more retries and hid cdn's own
+  // answer behind e1's "network error", so it is gone from the list.
+  const FILE_HOSTS = ['https://cdn.cum.st'];
 
   // The API answers 50 posts at a time whatever is asked for.
   const PAGE_SIZE = 50;
@@ -120,7 +140,11 @@
   const PAGE_TIMEOUT_MS = 45000;
   const BLOB_TIMEOUT_MS = 180000;
   const VIDEO_TIMEOUT_MS = 3600000;
+  // A save gets 20 seconds plus one more for every 10 MB of zip, up to ten
+  // minutes: a flat 20 seconds timed out on big zips while the browser was
+  // still writing them, and the fallbacks then saved the same zip twice.
   const SAVE_TIMEOUT_MS = 20000;
+  const SAVE_TIMEOUT_MAX_MS = 600000;
   const VIDEO_SIZE_WARN_BYTES = 900 * 1024 * 1024;
 
   // Everything lands under one folder in your downloads directory.
@@ -149,6 +173,9 @@
   // back at once. The two old keys are the retired download record; whatever
   // they still hold is deleted at start.
   const LIST_KEY_PREFIX = 'oh:list:';
+  const FAILURES_KEY = 'oh:failures';
+  const FAILURE_NOTES_MAX = 300;
+  const SCRIPT_VERSION = '00.05.00';
   const RETIRED_KEY_PREFIXES = ['oh:dl:', 'oh:creators'];
   const PANEL_POS_KEY = 'OnlyHavenStripper.panelpos.v1';
   const FILTERS_KEY = 'OnlyHavenStripper.filters.v1';
@@ -220,6 +247,260 @@
 
   function creatorKey(service, id) {
     return `${String(service || '').toLowerCase()}:${String(id || '')}`;
+  }
+
+  // --- failures -------------------------------------------------------------
+  //
+  // What failed, kept until a run saves it. Read afresh before every write, so
+  // two tabs downloading at once add to one list rather than overwrite it.
+  //
+  //   { posts: { "<creator key>|<post id>": post failure },
+  //     creators: { "<creator key>": creator failure },
+  //     notes: [ { at, who, what } ] }
+  //
+  // A post failure: { key, service, id, name, postId, number, date, base,
+  //   type, code, reason, files: [{ kind, bytes, url, code, reason }], at, tries }
+  // A creator failure: { key, service, id, name, filters, code, reason, at, tries }
+
+  let failuresCache = null;
+
+  function readFailures() {
+    const v = gmGet(FAILURES_KEY, null);
+    const out = v && typeof v === 'object' ? v : {};
+    if (!out.posts || typeof out.posts !== 'object') out.posts = {};
+    if (!out.creators || typeof out.creators !== 'object') out.creators = {};
+    if (!Array.isArray(out.notes)) out.notes = [];
+    return out;
+  }
+
+  function failures() {
+    if (!failuresCache) failuresCache = readFailures();
+    return failuresCache;
+  }
+
+  function changeFailures(change) {
+    const f = readFailures();
+    change(f);
+    if (f.notes.length > FAILURE_NOTES_MAX) f.notes = f.notes.slice(-FAILURE_NOTES_MAX);
+    if (Object.keys(f.posts).length || Object.keys(f.creators).length || f.notes.length) gmSet(FAILURES_KEY, f);
+    else gmDelete(FAILURES_KEY);
+    failuresCache = f;
+    renderFailures();
+  }
+
+  function recordPostFailure(creator, post, type, err) {
+    const why = reasonOf(err);
+    const files = Array.isArray(err && err.fileFailures) ? err.fileFailures : [];
+    changeFailures(f => {
+      const id = `${creator.key}|${post.id}`;
+      const before = f.posts[id];
+      f.posts[id] = {
+        key: creator.key, service: creator.service, id: creator.id, name: creator.name,
+        postId: post.id, number: post.number, date: post.dateSec, base: post.base, type,
+        code: why.code, reason: why.text, files,
+        at: Date.now(), tries: (before && before.tries || 0) + 1
+      };
+    });
+  }
+
+  function clearPostFailure(creatorKey, postId) {
+    if (!failures().posts[`${creatorKey}|${postId}`]) return;
+    changeFailures(f => { delete f.posts[`${creatorKey}|${postId}`]; });
+  }
+
+  function recordCreatorFailure(job, err) {
+    const why = reasonOf(err);
+    const filters = job.filters || {};
+    changeFailures(f => {
+      const before = f.creators[job.key];
+      f.creators[job.key] = {
+        key: job.key, service: job.service, id: job.id, name: job.name,
+        filters: { type: filters.type || 'both', postsText: filters.postsText || '', datesText: filters.datesText || '' },
+        code: why.code, reason: why.text, at: Date.now(), tries: (before && before.tries || 0) + 1
+      };
+    });
+  }
+
+  function clearCreatorFailure(creatorKey) {
+    if (!failures().creators[creatorKey]) return;
+    changeFailures(f => { delete f.creators[creatorKey]; });
+  }
+
+  function noteForReport(who, what) {
+    changeFailures(f => { f.notes.push({ at: Date.now(), who: String(who || ''), what: String(what || '') }); });
+  }
+
+  // Each error is sorted into a kind, so the panel can say "12 server busy"
+  // rather than list twelve lines. The text keeps the exact message.
+  const REASON_LABELS = {
+    timeout: 'timed out',
+    network: 'could not connect',
+    html: 'got a web page, not the file',
+    empty: 'empty answer',
+    memory: 'ran out of memory',
+    save: 'could not save',
+    zip: 'could not build the zip',
+    jszip: 'zip library missing',
+    other: 'other'
+  };
+
+  function httpMeaning(status) {
+    if (status === 401 || status === 403) return 'blocked';
+    if (status === 404 || status === 410) return 'not found';
+    if (status === 429) return 'too many requests';
+    if (status === 500) return 'server error';
+    if (status === 502 || status === 503 || status === 504) return 'server busy';
+    if (status >= 520 && status <= 527) return 'shield error';
+    return status >= 500 ? 'server error' : 'refused';
+  }
+
+  function reasonOf(err) {
+    const text = errorMessage(err);
+    const status = err && err.httpStatus;
+    if (status) return { code: `http-${status}`, text };
+    const code = err && err.reasonCode
+      || (/timed out|timeout/i.test(text) ? 'timeout'
+        : /network|failed to fetch|load failed|connection|ERR_/i.test(text) ? 'network'
+          : /instead of (?:a file|data)/i.test(text) ? 'html'
+            : /empty response/i.test(text) ? 'empty'
+              : /allocation|out of memory|RangeError|too large/i.test(text) ? 'memory'
+                : 'other');
+    return { code, text };
+  }
+
+  function reasonLabel(code) {
+    const m = String(code || '').match(/^http-(\d+)$/);
+    if (m) return `${httpMeaning(Number(m[1]))} (${m[1]})`;
+    return REASON_LABELS[code] || REASON_LABELS.other;
+  }
+
+  // A post's kind is the kind most of its failed files share, or its own.
+  function failureCounts() {
+    const f = failures();
+    const counts = new Map();
+    const add = code => counts.set(code, (counts.get(code) || 0) + 1);
+    Object.values(f.posts).forEach(entry => add(entry.code));
+    Object.values(f.creators).forEach(entry => add(entry.code));
+    return Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+  }
+
+  function renderFailures() {
+    if (!ui.fails) return;
+    const f = failures();
+    const posts = Object.values(f.posts);
+    const creators = Object.values(f.creators);
+    const who = new Set(posts.map(p => p.key).concat(creators.map(c => c.key)));
+    const any = posts.length || creators.length;
+    ui.fails.hidden = !any && !f.notes.length;
+    if (ui.fails.hidden) return;
+    const parts = [];
+    if (posts.length) parts.push(`${posts.length} post${posts.length === 1 ? '' : 's'} failed`);
+    if (creators.length) parts.push(`${creators.length} creator${creators.length === 1 ? '' : 's'} could not be read`);
+    ui.failsTitle.textContent = any
+      ? `${parts.join(', ')}${who.size > 1 ? ` · ${who.size} creators` : ''}`
+      : 'Nothing failed';
+    ui.failsWhy.textContent = failureCounts().map(([code, n]) => `${n} ${reasonLabel(code)}`).join(' · ');
+    ui.failsWhy.hidden = !any;
+    ui.failsRetry.disabled = !any;
+  }
+
+  // One job per creator: the posts that failed, each with the file type it
+  // was taken with; or, for a creator that could not be read, the filters it
+  // was asked for.
+  function retryFailures() {
+    const f = failures();
+    const jobs = new Map();
+    const jobFor = entry => {
+      if (!jobs.has(entry.key)) {
+        jobs.set(entry.key, { key: entry.key, service: entry.service, id: entry.id, name: entry.name || `${entry.service} ${entry.id}`, retryPosts: new Map() });
+      }
+      return jobs.get(entry.key);
+    };
+    Object.values(f.posts).forEach(entry => { jobFor(entry).retryPosts.set(String(entry.postId), entry.type || 'both'); });
+    Object.values(f.creators).forEach(entry => {
+      const saved = entry.filters || {};
+      const posts = parseNumberList(saved.postsText);
+      const dates = parseDateList(saved.datesText);
+      jobFor(entry).filters = {
+        type: saved.type || 'both', posts: posts.ranges, dates: dates.ranges,
+        postsText: saved.postsText || '', datesText: saved.datesText || '', ok: true
+      };
+    });
+    if (!jobs.size) return;
+    jobs.forEach(job => requestDownload(job));
+    showSummary(`Retrying ${jobs.size === 1 ? 'one creator' : `${jobs.size} creators`}.`);
+  }
+
+  function clearFailures() {
+    if (!window.confirm('Forget every failed download in the list? Nothing on disk is touched.')) return;
+    changeFailures(f => { f.posts = {}; f.creators = {}; f.notes = []; });
+  }
+
+  function localTime(ms) {
+    const d = new Date(ms);
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function failureReport() {
+    const f = failures();
+    const posts = Object.values(f.posts).sort((a, b) => String(a.name).localeCompare(String(b.name)) || (a.number - b.number));
+    const creators = Object.values(f.creators);
+    const lines = [];
+    lines.push(`OnlyHaven Stripper ${SCRIPT_VERSION} failure report, ${localTime(Date.now())}`);
+    lines.push(`Browser: ${navigator.userAgent}`);
+    lines.push(`Failed posts: ${posts.length}. Creators not read: ${creators.length}. Notes: ${f.notes.length}.`);
+    lines.push('');
+    lines.push('By reason:');
+    failureCounts().forEach(([code, n]) => {
+      const sample = posts.find(p => p.code === code) || creators.find(c => c.code === code);
+      lines.push(`  ${String(n).padStart(4)}  ${reasonLabel(code)}  e.g. "${sample ? sample.reason : ''}"`);
+    });
+    if (creators.length) {
+      lines.push('');
+      lines.push('Creators that could not be read:');
+      creators.forEach(c => {
+        const fl = c.filters || {};
+        lines.push(`  ${c.name} (${c.service} ${c.id}) · ${c.reason} · tried ${c.tries}x, last ${localTime(c.at)}`
+          + ` · filters: type ${fl.type || 'both'}${fl.postsText ? `, posts ${fl.postsText}` : ''}${fl.datesText ? `, dates ${fl.datesText}` : ''}`);
+      });
+    }
+    if (posts.length) {
+      lines.push('');
+      lines.push('Failed posts:');
+      posts.forEach(p => {
+        lines.push(`  ${p.name} (${p.service} ${p.id}) post ${p.number}, ${p.date}, id ${p.postId}, type ${p.type}`
+          + ` · ${p.reason} · tried ${p.tries}x, last ${localTime(p.at)}`);
+        lines.push(`    ${ORIGIN}/creators/${p.service}/${p.id}/post/${p.postId}`);
+        (p.files || []).forEach(file => {
+          lines.push(`    ${file.kind} ${file.bytes ? formatBytes(file.bytes) : '?'} · ${file.reason} · ${file.url}`);
+        });
+      });
+    }
+    if (f.notes.length) {
+      lines.push('');
+      lines.push('Notes (not failures):');
+      f.notes.forEach(n => lines.push(`  ${localTime(n.at)} · ${n.who} · ${n.what}`));
+    }
+    return lines.join('\n');
+  }
+
+  async function copyFailureReport() {
+    const text = failureReport();
+    let copied = false;
+    try { await navigator.clipboard.writeText(text); copied = true; } catch {}
+    if (!copied) {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      document.documentElement.appendChild(area);
+      area.select();
+      try { copied = document.execCommand('copy'); } catch {}
+      area.remove();
+    }
+    const button = ui.failsCopy;
+    button.textContent = copied ? 'Copied' : 'Copy failed';
+    setTimeout(() => { button.textContent = 'Copy report'; }, 1600);
   }
 
   // --- her numbered posts ---------------------------------------------------
@@ -501,6 +782,14 @@
       ${P} .oh-fieldNote{margin-left:64px;color:#e8a3a3;font-weight:700;font-size:11px;line-height:1.35}
       ${P} .oh-fieldNote:empty{display:none}
 
+      ${P} .oh-fails{flex:0 0 auto;display:flex;flex-direction:column;gap:7px;padding:9px;border-radius:8px;
+        background:rgba(224,138,138,.08);border:1px solid rgba(224,138,138,.22)}
+      ${P} .oh-failsTitle{color:#f0c4c4;font-weight:900;font-size:12px}
+      ${P} .oh-failsWhy{color:#bdb1a0;font-weight:700;font-size:11px;line-height:1.4}
+      ${P} .oh-failsBtns{display:grid;grid-template-columns:1fr 1fr auto;gap:6px}
+      ${P} .oh-failsBtns button{min-height:26px;padding:0 9px;border-radius:6px;font-size:11px}
+      ${P} .oh-failsRetry{background:${acc(0.22)}!important;border-color:${acc(0.55)}!important;color:#e6f3fb!important}
+
       @media (max-width:700px){
         ${P}{width:calc(100vw - 16px);right:8px;left:auto}
       }
@@ -556,6 +845,16 @@
         <button class="oh-stop" data-ui="stop" type="button" hidden>Stop</button>
         <div class="oh-log" data-ui="log" aria-live="polite"></div>
 
+        <div class="oh-fails" data-ui="fails" hidden>
+          <div class="oh-failsTitle" data-ui="failsTitle"></div>
+          <div class="oh-failsWhy" data-ui="failsWhy"></div>
+          <div class="oh-failsBtns">
+            <button class="oh-failsRetry" data-ui="failsRetry" type="button" title="Try every failed post again, and every creator that could not be read">Retry failed</button>
+            <button data-ui="failsCopy" type="button" title="Copy a report of what failed and why, to paste into a message">Copy report</button>
+            <button data-ui="failsClear" type="button" title="Forget the list">Clear</button>
+          </div>
+        </div>
+
       </div>
     `;
     document.documentElement.appendChild(panel);
@@ -565,6 +864,12 @@
     ui.stop.addEventListener('click', requestStop);
     ui.results.addEventListener('click', handleRowAction);
     installFilterFields();
+    ui.failsRetry.addEventListener('click', retryFailures);
+    ui.failsCopy.addEventListener('click', copyFailureReport);
+    ui.failsClear.addEventListener('click', clearFailures);
+    // Another tab may have added to the list meanwhile.
+    window.addEventListener('focus', () => { failuresCache = null; renderFailures(); });
+    renderFailures();
     ui.collapse.addEventListener('click', () => {
       panel.classList.toggle('oh-collapsed');
       ui.collapse.innerHTML = panel.classList.contains('oh-collapsed') ? '&#9662;' : '&#9652;';
@@ -907,15 +1212,19 @@
   function requestDownload(job) {
     if (!job || !job.key) return;
     if (state.currentJobKey === job.key || state.queue.some(entry => entry.key === job.key)) return;
-    const filters = readFilters();
-    if (!filters.ok) {
-      showSummary(`Fix the filters first, then press Download for ${job.name}.`);
-      return;
+    // A retry brings its own: the failed posts, or the filters a creator that
+    // could not be read was asked for.
+    if (!job.filters && !job.retryPosts) {
+      const filters = readFilters();
+      if (!filters.ok) {
+        showSummary(`Fix the filters first, then press Download for ${job.name}.`);
+        return;
+      }
+      job.filters = filters;
     }
-    job.filters = filters;
     if (state.busy) {
       state.queue.push(job);
-      const said = filtersSay(filters);
+      const said = jobSay(job);
       logLine(`Queued ${job.name}${said ? ` (${said})` : ''}.`);
       refreshResultRows();
       return;
@@ -1056,6 +1365,30 @@
     if (type === 'images') return file.kind === 'image';
     if (type === 'videos') return file.kind === 'video';
     return true;
+  }
+
+  function jobSay(job) {
+    const parts = [];
+    if (job.retryPosts && job.retryPosts.size) parts.push(`retrying ${job.retryPosts.size} failed post${job.retryPosts.size === 1 ? '' : 's'}`);
+    const said = job.filters ? filtersSay(job.filters) : '';
+    if (said) parts.push(said);
+    return parts.join(', ');
+  }
+
+  // What a job takes: what its filters match, and the posts it retries (by
+  // post id, each with the file type it failed under).
+  function selectPosts(all, job) {
+    const chosen = new Map();
+    if (job.filters) applyFilters(all, job.filters).forEach(post => chosen.set(String(post.id), post));
+    if (job.retryPosts) {
+      all.forEach(post => {
+        const type = job.retryPosts.get(String(post.id));
+        if (!type || chosen.has(String(post.id))) return;
+        const files = post.files.filter(file => fileWanted(type, file));
+        if (files.length) chosen.set(String(post.id), Object.assign({}, post, { files, retryType: type }));
+      });
+    }
+    return all.map(post => chosen.get(String(post.id))).filter(Boolean);
   }
 
   // The posts a run takes, each with only the files the Type filter lets
@@ -1315,13 +1648,23 @@
       const all = planPosts(raw);
       const newest = raw.length ? String(raw[raw.length - 1].id) : '';
       rememberList(creator.key, all, raw.total, newest);
-      const filters = job.filters || readFilters();
-      const posts = applyFilters(all, filters);
+      clearCreatorFailure(creator.key);
+      const posts = selectPosts(all, job);
       nameCreatorPosts(creator, posts);
-      const said = filtersSay(filters);
+      const said = jobSay(job);
       logLine(`${creator.name}: ${all.length} post${all.length === 1 ? '' : 's'} with something in ${all.length === 1 ? 'it' : 'them'}`
-        + `${said ? `, ${posts.length} matching ${said}` : ''}.`);
+        + `${said ? `, ${posts.length} taken (${said})` : ''}.`);
+      if (job.retryPosts) {
+        // A failed post that is no longer on the site has nothing left to retry.
+        const present = new Set(all.map(post => String(post.id)));
+        job.retryPosts.forEach((type, postId) => {
+          if (present.has(postId)) return;
+          clearPostFailure(creator.key, postId);
+          noteForReport(creator.name, `post ${postId} is no longer on the site; dropped from the failures`);
+        });
+      }
       if (!posts.length) { logLine('Nothing to download.'); return; }
+      const postType = post => post.retryType || (job.filters && job.filters.type) || 'both';
 
       let saved = 0;
       let failed = 0;
@@ -1335,10 +1678,11 @@
         try {
           await savePost(creator, post, i, posts.length);
           saved++;
+          clearPostFailure(creator.key, post.id);
         } catch (err) {
           if (isCancelledError(err)) throw err;
           failed++;
-          post.failed = true;
+          recordPostFailure(creator, post, postType(post), err);
           logLine(`Post ${post.number} failed: ${errorMessage(err)}`);
         }
         progress();
@@ -1346,14 +1690,14 @@
       }
       setProgress(100);
       logLine(`Finished ${creator.name}: ${saved} saved${failed ? `, ${failed} failed` : ''}.`);
-      if (failed) {
-        const numbers = posts.filter(p => p.failed).map(p => p.number);
-        logLine(`To try those again, put ${numbers.join(',')} in Posts and drop her again.`);
-      }
+      if (failed) logLine('They are kept in the failures list below. Press Retry failed to try them again.');
     } catch (err) {
       setProgress(0);
       if (isCancelledError(err)) logLine('Cancelled.');
-      else logLine(`${label} failed: ${errorMessage(err)}`);
+      else {
+        recordCreatorFailure(job, err);
+        logLine(`${label} failed: ${errorMessage(err)}. Kept in the failures list.`);
+      }
     } finally {
       setBusy(false);
       refreshResultRows();
@@ -1373,6 +1717,10 @@
     let done = 0;
     let gone = 0;
     const failures = [];
+    const fileReport = (file, err) => {
+      const why = reasonOf(err);
+      return { kind: file.kind, bytes: file.bytes || 0, url: file.urls[0] || '', code: why.code, reason: why.text };
+    };
     const step = () => {
       setDisplay(ui.files, `${done}/${total}${gone ? `, ${gone} gone` : ''}`);
       setProgress(((index + (done / Math.max(1, total)) * 0.9) / count) * 100);
@@ -1387,8 +1735,11 @@
         file.data = await fetchFromHosts(file.urls, file.kind === 'video' ? VIDEO_TIMEOUT_MS : BLOB_TIMEOUT_MS);
       } catch (err) {
         if (isCancelledError(err)) throw err;
-        if (err && MEDIA_GONE_STATUSES.has(err.httpStatus)) { file.gone = errorMessage(err); gone++; }
-        else failures.push(errorMessage(err));
+        if (err && MEDIA_GONE_STATUSES.has(err.httpStatus)) {
+          file.gone = errorMessage(err);
+          gone++;
+          noteForReport(creator.name, `post ${post.number} (${post.dateSec}): a ${file.kind} is gone from the site (${file.gone}) ${file.urls[0] || ''}`);
+        } else failures.push(fileReport(file, err));
       }
       done++;
       step();
@@ -1404,7 +1755,13 @@
     if (state.cancel) throw cancelledError();
     if (failures.length) {
       files.forEach(f => { f.data = null; });
-      throw new Error(`${failures.length} of ${total} file${total === 1 ? '' : 's'} could not be fetched (${failures[0]})`);
+      const err = new Error(`${failures.length} of ${total} file${total === 1 ? '' : 's'} could not be fetched (${failures[0].reason})`);
+      err.fileFailures = failures;
+      // The post is filed under the reason most of its files failed for.
+      const tally = new Map();
+      failures.forEach(f => tally.set(f.code, (tally.get(f.code) || 0) + 1));
+      err.reasonCode = Array.from(tally.entries()).sort((a, b) => b[1] - a[1])[0][0];
+      throw err;
     }
 
     const kept = files.filter(file => file.data);
@@ -1417,14 +1774,31 @@
     kept.forEach(file => {
       zip.file(`${base}/${base}_${String(file.place).padStart(6, '0')}.${file.ext}`, file.data);
     });
-    const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' }, () => {
-      if (state.cancel) throw cancelledError();
-    });
+    let blob;
+    try {
+      blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' }, () => {
+        if (state.cancel) throw cancelledError();
+      });
+    } catch (err) {
+      if (isCancelledError(err) || state.cancel) throw cancelledError();
+      files.forEach(f => { f.data = null; });
+      const why = reasonOf(err);
+      const wrapped = new Error(`building the zip failed: ${why.text}`);
+      wrapped.reasonCode = why.code === 'memory' ? 'memory' : 'zip';
+      throw wrapped;
+    }
     files.forEach(f => { f.data = null; });
     if (state.cancel) throw cancelledError();
 
     const name = `${ROOT_FOLDER}/${creatorFolderName(creator)}/${base}.zip`;
-    await saveBlob(blob, name);
+    try {
+      await saveBlob(blob, name, `${creator.name} post ${post.number}`);
+    } catch (err) {
+      if (isCancelledError(err) || state.cancel) throw cancelledError();
+      const wrapped = new Error(`saving the zip failed: ${errorMessage(err)}`);
+      wrapped.reasonCode = 'save';
+      throw wrapped;
+    }
     logLine(`Saved ${base}.zip (${kept.length} file${kept.length === 1 ? '' : 's'}, ${formatBytes(blob.size)})${gone ? ` — ${gone} gone from the site` : ''}.`);
   }
 
@@ -1441,19 +1815,19 @@
   }
 
   // The first host that has the file wins. A host that cannot be reached at
-  // all, or says the file is not there, hands over to the next; the last
-  // host's answer is the one reported.
+  // all, or says the file is not there, hands over to the next. The first
+  // host's answer is the one reported: it is the one that matters.
   async function fetchFromHosts(urls, timeoutMs) {
-    let lastErr = null;
+    let firstErr = null;
     for (const url of urls) {
       try {
         return await withRetry(() => httpBinary(url, timeoutMs), 'file download');
       } catch (err) {
         if (isCancelledError(err) || state.cancel) throw cancelledError();
-        lastErr = err;
+        if (!firstErr) firstErr = err;
       }
     }
-    throw lastErr || new Error('no file host answered');
+    throw firstErr || new Error('no file host answered');
   }
 
   function formatBytes(bytes) {
@@ -1604,6 +1978,7 @@
 
   async function httpBinary(url, timeoutMs) {
     const ms = timeoutMs || BLOB_TIMEOUT_MS;
+    let fetchErr = null;
     try {
       const res = await nativeFetch(url, { credentials: 'omit' }, ms, 'file fetch');
       if (!res.ok) throw httpStatusError(res.status);
@@ -1618,13 +1993,27 @@
       if (isCancelledError(err) || state.cancel) throw cancelledError();
       if (err && err.httpStatus) throw err;
       if (!hasGmRequest()) throw err;
+      fetchErr = err;
     }
-    return gmRequest(url, 'arraybuffer', ms);
+    // Both answers are kept: the browser's own often says more.
+    try {
+      return await gmRequest(url, 'arraybuffer', ms);
+    } catch (err) {
+      if (isCancelledError(err) || state.cancel) throw cancelledError();
+      if (err && err.httpStatus) throw err;
+      const both = new Error(`${errorMessage(fetchErr)}; then through Tampermonkey: ${errorMessage(err)}`);
+      both.reasonCode = reasonOf(fetchErr).code === 'timeout' || reasonOf(err).code === 'timeout' ? 'timeout' : reasonOf(err).code;
+      throw both;
+    }
   }
 
   // GM_download keeps the folders in the name; a browser download flattens
   // them. A name GM_download refuses is retried in plain letters first.
-  async function saveBlob(blob, rawName) {
+  function saveTimeoutFor(bytes) {
+    return Math.min(SAVE_TIMEOUT_MAX_MS, SAVE_TIMEOUT_MS + Math.ceil((bytes || 0) / (10 * 1024 * 1024)) * 1000);
+  }
+
+  async function saveBlob(blob, rawName, who) {
     const url = URL.createObjectURL(blob);
     const names = [sanitizeSavePath(rawName, false), sanitizeSavePath(rawName, true)]
       .filter((name, i, all) => all.indexOf(name) === i);
@@ -1632,7 +2021,7 @@
       if (typeof GM_download === 'function') {
         for (const name of names) {
           try {
-            await withDeadline('save', SAVE_TIMEOUT_MS, (ok, fail) => {
+            await withDeadline('save', saveTimeoutFor(blob.size), (ok, fail) => {
               GM_download({
                 url,
                 name,
@@ -1643,13 +2032,16 @@
               });
               return null;
             });
+            if (name !== names[0]) noteForReport(who, `saved under plain letters as ${name}`);
             return;
           } catch (err) {
             if (isCancelledError(err) || state.cancel) throw cancelledError();
             logLine(`Saving as "${name}" did not work (${errorMessage(err)}).`);
+            noteForReport(who, `saving as "${name}" (${formatBytes(blob.size)}) did not work: ${errorMessage(err)}`);
           }
         }
         logLine('Saving through the browser instead; the zip lands loose in Downloads.');
+        noteForReport(who, `saved through the browser instead: the zip is loose in Downloads, possibly twice`);
       }
       const anchor = document.createElement('a');
       anchor.href = url;
