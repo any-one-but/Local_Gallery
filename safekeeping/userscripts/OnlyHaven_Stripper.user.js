@@ -1289,6 +1289,7 @@
   async function downloadCreator(job) {
     if (state.busy) { requestDownload(job); return; }
     state.cancel = false;
+    state.transport = '';
     state.currentJobKey = job.key;
     setBusy(true);
     resetLog();
@@ -1536,8 +1537,10 @@
     });
   }
 
+  // Said in the log once per run, not while the card labels read in the
+  // background with nothing else going on.
   function noteTransport(name) {
-    if (state.transport === name) return;
+    if (!state.busy || state.transport === name) return;
     state.transport = name;
     logLine(`Transport: ${name}.`);
   }
