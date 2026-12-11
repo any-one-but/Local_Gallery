@@ -406,7 +406,7 @@ changed on screen. There is no Reveal... /
 Special containers submenu any more. Favorites is not a utility container --
 it shows whenever something is favourited. Basics is ordered by kind (2026-12-09): Sort and Media filter, then what
 shows (Reveal hidden items, Utility containers, Untagged, Float tags), Quick
-navigation, then playback (Video sound, Slideshow, Slideshow duration). `Random actions` is
+navigation, then playback (Video sound, Video speed, Slideshow, Slideshow duration). `Random actions` is
 gone from the menu -- its jump weighting was removed outright and its sort
 toggles are ordinary Controls; the builder is still in the file.
 
@@ -1819,9 +1819,14 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   puts a bar along the bottom of the window -- a scrub bar (drag or click;
   the time under the pointer shows above it), back / play-pause / forward
   by the skip step, the Video sound switch, the app volume as a slider (the
-  wheel over it steps it), and Speed (0.5x-2x, this session only,
-  `VIDEO_PLAYBACK_SPEED`, which `normalizeVideoPlaybackRate` gives every
-  video). It follows the cursor's rules exactly: it appears when the cursor
+  wheel over it steps it), and Speed (0.5x-2x). Speed is the stored
+  **Video speed** setting (`videoPlaybackSpeed`, playback preferences, "1"
+  by default), the same one as General -> Video speed (a cycler) and the
+  bindable `cycleVideoSpeed` control ("Video speed", unbound, in the playback
+  group and the hold-`[` page's Video group); all three go through
+  `setVideoPlaybackSpeed`, which saves it and puts it on the video on screen
+  at once, and `normalizeVideoPlaybackRate` (`videoPlaybackSpeed()`) gives it
+  to every video that opens. It follows the cursor's rules exactly: it appears when the cursor
   comes back, stays while the pointer is over it, a slider is held or the
   speed list is open, and otherwise goes 2.5 s after the last move, at once
   on a key or a scroll elsewhere; while it is up the cursor stays
