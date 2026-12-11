@@ -245,6 +245,8 @@ function showGlobalCursor() {
 // hides while it is open.
 function hideGlobalCursor() {
   if (typeof variationsIsOpen === "function" && variationsIsOpen()) return;
+  // The video overlay keeps the cursor while it is up; they go together.
+  if (typeof videoOverlayKeepsCursor === "function" && videoOverlayKeepsCursor()) return;
   document.body.classList.add("cursor-hidden");
 }
 

@@ -139,11 +139,15 @@ function applyVideoCarryToElement(vid, fileId, opts = {}) {
   } catch {}
 }
 
+// The speed every video plays at: 1, unless the video overlay's Speed list
+// changed it for this session (it is not stored).
+let VIDEO_PLAYBACK_SPEED = 1;
+
 function normalizeVideoPlaybackRate(vid) {
   if (!vid) return;
   try {
-    vid.defaultPlaybackRate = 1;
-    vid.playbackRate = 1;
+    vid.defaultPlaybackRate = VIDEO_PLAYBACK_SPEED;
+    vid.playbackRate = VIDEO_PLAYBACK_SPEED;
   } catch {}
 }
 

@@ -1,0 +1,335 @@
+/* The video overlay (js/media/video-overlay.js): the mouse's controls for an
+   open video, along the bottom of the window. The bubble surface the panels
+   use, no borders, the menus' corner; it fades in on a move and out when
+   the mouse rests. */
+
+#lgVideoOverlay {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  z-index: 9000;
+  box-sizing: border-box;
+  width: min(680px, calc(100vw - 48px));
+  padding: 10px 16px 8px;
+  border-radius: var(--menu-surface-radius);
+  background: var(--glass-tint);
+  -webkit-backdrop-filter: var(--glass-blur-strong);
+  backdrop-filter: var(--glass-blur-strong);
+  border: 0;
+  color: var(--color0-primary);
+  font-size: var(--text-body);
+  user-select: none;
+  -webkit-user-select: none;
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  pointer-events: none;
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease;
+}
+#lgVideoOverlay.voVisible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  #lgVideoOverlay {
+    transition: opacity 0.12s linear;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* ----- The scrub row: time, bar, length ----- */
+#lgVideoOverlay .voScrubRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+#lgVideoOverlay .voTime {
+  flex: none;
+  min-width: 42px;
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--color0-secondary);
+}
+#lgVideoOverlay .voTimeEnd {
+  text-align: right;
+}
+
+/* A slider: a thin rail that thickens under the pointer, a fill in the
+   accent, a white knob that appears on hover. --vo-frac is 0..1. */
+#lgVideoOverlay .voTrack {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  cursor: default;
+  touch-action: none;
+  --vo-frac: 0;
+  --vo-buffered: 0;
+}
+#lgVideoOverlay .voRail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--ui-control-hover-bg);
+  transition:
+    height 0.12s ease,
+    margin-top 0.12s ease;
+}
+#lgVideoOverlay .voScrub:hover .voRail,
+#lgVideoOverlay .voScrub.voDragging .voRail {
+  height: 6px;
+  margin-top: -3px;
+}
+#lgVideoOverlay .voBuffered,
+#lgVideoOverlay .voFill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+}
+#lgVideoOverlay .voBuffered {
+  width: calc(var(--vo-buffered) * 100%);
+  background: color-mix(in srgb, var(--color0-primary) 14%, transparent);
+}
+#lgVideoOverlay .voFill {
+  width: calc(var(--vo-frac) * 100%);
+  background: var(--accent);
+}
+#lgVideoOverlay .voKnob {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--vo-frac) * 100%);
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.25), 0 1px 3px rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 0.12s ease,
+    transform 0.12s ease;
+}
+#lgVideoOverlay .voTrack:hover .voKnob,
+#lgVideoOverlay .voTrack.voDragging .voKnob {
+  opacity: 1;
+  transform: scale(1);
+}
+#lgVideoOverlay .voScrub.voDisabled {
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+/* The time under the pointer, over the bar. */
+#lgVideoOverlay .voHoverTime {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 0;
+  transform: translateX(-50%);
+  padding: 2px 7px;
+  border-radius: var(--menu-item-radius);
+  background: var(--tint-base);
+  color: var(--color0-primary);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.1s ease;
+}
+#lgVideoOverlay .voScrub.voHovering .voHoverTime {
+  opacity: 1;
+}
+
+/* ----- The controls row: sound left, playing in the middle, the rest
+   right ----- */
+#lgVideoOverlay .voControlsRow {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin-top: 2px;
+}
+#lgVideoOverlay .voGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+#lgVideoOverlay .voCenter {
+  gap: var(--space-3);
+}
+#lgVideoOverlay .voRight {
+  justify-content: flex-end;
+}
+#lgVideoOverlay .voVolume {
+  flex: 0 1 96px;
+  margin-left: var(--space-1);
+}
+
+/* Buttons: plain icons that take the one hover fill. The page's general
+   button:hover (a fill and a lift) is undone first. */
+#lgVideoOverlay :where(button) {
+  transform: none;
+  box-shadow: none;
+}
+#lgVideoOverlay .voBtn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  min-width: 32px;
+  padding: 0 6px;
+  margin: 0;
+  border: 0;
+  border-radius: var(--menu-item-radius);
+  background: transparent;
+  color: var(--color0-primary);
+  font: inherit;
+  font-size: var(--text-small);
+  font-weight: var(--weight-medium);
+  line-height: 1.3;
+  cursor: default;
+  outline: none;
+}
+#lgVideoOverlay .voBtn:hover,
+#lgVideoOverlay .voBtn.voPressed {
+  background: var(--ui-control-hover-bg);
+  transform: none;
+}
+#lgVideoOverlay .voBtn:active {
+  background: var(--ui-control-bg);
+}
+#lgVideoOverlay .voBtn svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+#lgVideoOverlay .voPlay {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+#lgVideoOverlay .voPlay svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+#lgVideoOverlay .voBack,
+#lgVideoOverlay .voForward {
+  width: 36px;
+  padding: 0;
+}
+#lgVideoOverlay .voBack svg,
+#lgVideoOverlay .voForward svg {
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.6;
+}
+/* The skip step, written small inside the arrow. */
+#lgVideoOverlay .voStep {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-46%);
+  text-align: center;
+  font-size: 8px;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+#lgVideoOverlay .voMute.voOff {
+  color: var(--color0-secondary);
+}
+#lgVideoOverlay .voVolume.voMutedTrack .voFill {
+  background: var(--color0-secondary);
+}
+#lgVideoOverlay .voText {
+  padding: 0 10px;
+  color: var(--color0-secondary);
+}
+#lgVideoOverlay .voText:hover,
+#lgVideoOverlay .voText.voPressed {
+  color: var(--color0-primary);
+}
+#lgVideoOverlay .voSpeed {
+  min-width: 44px;
+  font-variant-numeric: tabular-nums;
+}
+#lgVideoOverlay .voEnd svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ----- A list over its button (Speed, At the end) ----- */
+#lgVideoOverlay .voPopup {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  min-width: 150px;
+  padding: var(--menu-pad);
+  border-radius: var(--menu-surface-radius);
+  background: var(--tint-base);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+  animation: voPopIn 0.14s ease;
+}
+@keyframes voPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+#lgVideoOverlay .voPopupTitle {
+  padding: 4px 8px 6px;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+  color: var(--color0-secondary);
+}
+#lgVideoOverlay .voPopupItem {
+  display: grid;
+  grid-template-columns: 18px 1fr 14px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: var(--menu-row-h);
+  padding: 0 8px;
+  margin: 0;
+  border: 0;
+  border-radius: var(--menu-item-radius);
+  background: transparent;
+  color: var(--color0-primary);
+  font: inherit;
+  font-size: var(--text-body);
+  text-align: left;
+  cursor: default;
+  outline: none;
+}
+#lgVideoOverlay .voPopupItem:hover {
+  background: var(--accent);
+  color: #fff;
+  transform: none;
+}
+#lgVideoOverlay .voPopupIcon svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+#lgVideoOverlay .voPopupItem.voOn .voPopupCheck::after {
+  content: "";
+  display: block;
+  width: 5px;
+  height: 9px;
+  margin: -3px 0 0 4px;
+  border: solid currentColor;
+  border-width: 0 1.8px 1.8px 0;
+  transform: rotate(45deg);
+}

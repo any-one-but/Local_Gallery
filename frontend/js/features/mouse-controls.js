@@ -986,7 +986,7 @@ function mediaWheelTargetIsMedia(target) {
   if (target.closest?.("#previewPane")) return true;
   if (isTextInputTarget(target)) return false;
   return !target.closest?.(
-    "#appActionMenu, #lgTopPanel, #variations, #dailyJournalOverlay, #titlePane, #lgDebugHud",
+    "#appActionMenu, #lgTopPanel, #variations, #dailyJournalOverlay, #titlePane, #lgDebugHud, #lgVideoOverlay",
   );
 }
 
