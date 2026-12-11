@@ -566,6 +566,12 @@ const KEYBIND_ACTIONS = [
     section: "playback",
   },
   {
+    id: "cycleVideoSpeed",
+    label: "Video speed",
+    hint: "Step the speed every video plays at (0.5x to 2x), the same setting as General -> Video speed and the video bar's Speed.",
+    section: "playback",
+  },
+  {
     id: "slideshow",
     label: "Slideshow",
     hint: "Turn the slideshow on or off (General -> Slideshow duration sets how long each file stays; Cycle steps through the durations).",
@@ -798,6 +804,7 @@ const KEYBIND_DEFAULT_BINDINGS = Object.freeze({
   // Media filter is menu-only. The select menu opens with F (openAppMenu, locked).
   cycleFilter: "",
   slideshow: "v",
+  cycleVideoSpeed: "",
   volumeUp: "Alt+ArrowUp",
   volumeDown: "Alt+ArrowDown",
   musicPlayPause: "",

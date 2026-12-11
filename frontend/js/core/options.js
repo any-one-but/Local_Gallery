@@ -881,6 +881,7 @@ function defaultOptions() {
     preloadNextMode: "on",
     videoEndBehavior: "loop",
     slideshowDuration: "5",
+    videoPlaybackSpeed: "1",
     mediaFilter: "off",
     mediaFilterIntensity: 1,
     activeAppearancePresetId: "builtin-null",
@@ -1291,6 +1292,11 @@ function normalizeOptions(o) {
       src.slideshowDuration,
       d.slideshowDuration,
     ),
+    // General -> Video speed, also the video overlay's Speed list.
+    videoPlaybackSpeed: normalizeVideoPlaybackSpeedValue(
+      src.videoPlaybackSpeed,
+      d.videoPlaybackSpeed,
+    ),
     colorScheme,
     appTheme: normalizeAppThemeValue(src.appTheme, d.appTheme),
     uiTint: normalizeUiTintValue(src.uiTint),
@@ -1578,6 +1584,13 @@ function normalizeAppVolumeValue(value, fallback = 100) {
 // Basics -> Slideshow duration: seconds as a string, or "cycle". Called by
 // normalizeOptions at load, so it lists its values itself rather than reading
 // SLIDESHOW_DURATION_CYCLE (declared in a later file).
+// The speeds a video can play at (General -> Video speed, the video
+// overlay's Speed list), stored as text like "1.25".
+function normalizeVideoPlaybackSpeedValue(value, fallback = "1") {
+  const n = Number(value);
+  return [0.5, 0.75, 1, 1.25, 1.5, 2].includes(n) ? String(n) : fallback;
+}
+
 function normalizeSlideshowDurationValue(value, fallback = "5") {
   const raw = String(value == null ? "" : value).trim().toLowerCase();
   return ["1", "3", "5", "10", "20", "cycle"].includes(raw) ? raw : fallback;

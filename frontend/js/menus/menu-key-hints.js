@@ -17,6 +17,7 @@ const APP_MENU_ROW_KEY_ACTIONS = Object.freeze({
     "Float tags": "toggleFloatTags",
     Slideshow: "slideshow",
     "Video sound": "muteToggle",
+    "Video speed": "cycleVideoSpeed",
     "Disable messages": "toggleMuteMessages",
   }),
   Filters: Object.freeze({

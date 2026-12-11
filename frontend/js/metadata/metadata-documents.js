@@ -70,6 +70,7 @@ const META_PREFERENCE_SECTION_OPTION_KEYS = Object.freeze({
     "preloadNextMode",
     "slideshowDuration",
     "videoAudio",
+    "videoPlaybackSpeed",
     "videoSkipStep",
     "videoEndBehavior",
   ]),

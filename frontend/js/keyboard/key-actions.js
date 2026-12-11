@@ -180,6 +180,8 @@ function handleExtrasKeybindAction(action) {
       );
       return true;
     }
+    case "cycleVideoSpeed":
+      return cycleVideoPlaybackSpeed();
     case "cycleVideoSkipStep": {
       const next = cycleOptionValue("videoSkipStep", VIDEO_SKIP_STEP_CYCLE);
       showStatusMessage(

@@ -446,6 +446,7 @@ const APP_MENU_BASICS_ICON_KEYS = Object.freeze({
   "Float tags": "luTags",
   Slideshow: "slideshow",
   "Video sound": "luFilm",
+  "Video speed": "luGauge",
   "Slideshow duration": "slideshowDuration",
   "Disable messages": "messagesOff",
 });
@@ -497,6 +498,14 @@ function buildAppMenuBasicsSubmenu() {
         "Video sound",
         () => toggleDefaultVideoAudioMode(),
         previewVideoMode() !== "muted",
+      ),
+      // The speed every video plays at; the overlay's Speed list and the
+      // cycleVideoSpeed key set the same option.
+      buildAppMenuCycleButton(
+        "Video speed",
+        VIDEO_SPEED_CYCLE,
+        String(videoPlaybackSpeed()),
+        (value) => setVideoPlaybackSpeed(Number(value), { announce: true }),
       ),
       ...buildAppMenuSlideshowRows(),
       MUTE_MESSAGES_EXPOSED

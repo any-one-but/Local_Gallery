@@ -35,13 +35,19 @@
    - Volume: the app's one volume (appVolume), as Option+Up / Option+Down and
      the Music panel's slider. Dragging it up from a muted video unmutes.
      The wheel over it steps it by APP_VOLUME_STEP.
-   - Speed: this session only (VIDEO_PLAYBACK_SPEED, applied by
-     normalizeVideoPlaybackRate to every video that opens), not stored.
+   - Speed: the stored Video speed setting (videoPlaybackSpeed), the same
+     one as General -> Video speed and the cycleVideoSpeed key; all three
+     go through setVideoPlaybackSpeed, and normalizeVideoPlaybackRate gives
+     it to every video that opens.
    There is no loop / end control: video always loops (videoEndBehavior is
    pinned to "loop" in normalizeOptions). */
 
 const VIDEO_OVERLAY_HIDE_MS = 2500;
 const VIDEO_OVERLAY_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+// General -> Video speed's list, and what the cycleVideoSpeed key steps.
+const VIDEO_SPEED_CYCLE = Object.freeze(
+  VIDEO_OVERLAY_SPEEDS.map((r) => ({ value: String(r), label: `${r}x` })),
+);
 const VIDEO_OVERLAY = {
   el: null,
   visible: false,
@@ -333,7 +339,7 @@ function renderVideoOverlay() {
   volume.classList.toggle("voMutedTrack", muted);
   volume.title = `Volume ${vol}%`;
 
-  voSetText(el.querySelector(".voSpeed"), voSpeedLabel(VIDEO_PLAYBACK_SPEED));
+  voSetText(el.querySelector(".voSpeed"), voSpeedLabel(videoPlaybackSpeed()));
 }
 
 /* ----- Buttons ----- */
@@ -417,7 +423,7 @@ function voOpenPopup(anchor) {
   const items = VIDEO_OVERLAY_SPEEDS.map((r) => ({
     value: String(r),
     label: r === 1 ? "Normal" : voSpeedLabel(r),
-    on: r === VIDEO_PLAYBACK_SPEED,
+    on: r === videoPlaybackSpeed(),
   }));
   const title = document.createElement("div");
   title.className = "voPopupTitle";
@@ -458,13 +464,26 @@ function voPickPopupItem(item) {
   renderVideoOverlay();
 }
 
-function setVideoPlaybackSpeed(rate) {
-  const r = VIDEO_OVERLAY_SPEEDS.includes(rate) ? rate : 1;
-  VIDEO_PLAYBACK_SPEED = r;
+// The one writer of the video speed: the overlay's list, General -> Video
+// speed and the cycleVideoSpeed key. Stored, put on every video on screen at
+// once, and shown on the overlay and in an open menu.
+function setVideoPlaybackSpeed(rate, { announce = false } = {}) {
+  const r = VIDEO_OVERLAY_SPEEDS.includes(Number(rate)) ? Number(rate) : 1;
+  setOptionValue("videoPlaybackSpeed", String(r));
+  metaScheduleSave();
   for (const vid of getActiveMediaVideos()) {
     if (videoScrubIsHolding(vid)) continue;
     normalizeVideoPlaybackRate(vid);
   }
+  if (VIDEO_OVERLAY.el) renderVideoOverlay();
+  if (announce) showStatusMessage(`Video speed ${r}x`);
+  return true;
+}
+
+function cycleVideoPlaybackSpeed() {
+  const i = VIDEO_OVERLAY_SPEEDS.indexOf(videoPlaybackSpeed());
+  const next = VIDEO_OVERLAY_SPEEDS[(i + 1) % VIDEO_OVERLAY_SPEEDS.length];
+  return setVideoPlaybackSpeed(next, { announce: true });
 }
 
 /* ----- Sliders: the scrub bar and the volume ----- */
