@@ -1814,6 +1814,22 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   panel is open or the mouse is in use comes here; a row that asks one has no
   second "click again" of its own. Cancelled, the panel stays as it was.
 - `dev_send_mouse` (dev only) sends real moves, clicks and wheel turns.
+- **The video overlay** (`media/video-overlay.js`, `styles/video-overlay.css`,
+  `#lgVideoOverlay`, Jo, 2026-12-11): with a video open, a real mouse move
+  puts a bar along the bottom of the window -- a scrub bar (drag or click;
+  the time under the pointer shows above it), back / play-pause / forward
+  by the skip step, the Video sound switch, the app volume as a slider (the
+  wheel over it steps it), and Speed (0.5x-2x, this session only,
+  `VIDEO_PLAYBACK_SPEED`, which `normalizeVideoPlaybackRate` gives every
+  video). It follows the cursor's rules exactly: it appears when the cursor
+  comes back, stays while the pointer is over it, a slider is held or the
+  speed list is open, and otherwise goes 2.5 s after the last move, at once
+  on a key or a scroll elsewhere; while it is up the cursor stays
+  (`videoOverlayKeepsCursor`, asked by `hideGlobalCursor`) and the two go
+  together. It sits outside `#previewPane`, so the click router and the
+  right-click "up" leave it alone, and `mediaWheelTargetIsMedia` names it.
+  Nothing in it takes focus. There is no loop / end control, since video
+  always loops (`videoEndBehavior` is pinned in `normalizeOptions`).
 
 ### Keyboard-only interaction
 

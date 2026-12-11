@@ -266,16 +266,11 @@
   min-width: 44px;
   font-variant-numeric: tabular-nums;
 }
-#lgVideoOverlay .voEnd svg {
-  width: 15px;
-  height: 15px;
-}
-
-/* ----- A list over its button (Speed, At the end) ----- */
+/* ----- The speed list, over its button ----- */
 #lgVideoOverlay .voPopup {
   position: absolute;
   bottom: calc(100% + 8px);
-  min-width: 150px;
+  min-width: 120px;
   padding: var(--menu-pad);
   border-radius: var(--menu-surface-radius);
   background: var(--tint-base);
@@ -296,7 +291,7 @@
 }
 #lgVideoOverlay .voPopupItem {
   display: grid;
-  grid-template-columns: 18px 1fr 14px;
+  grid-template-columns: 1fr 14px;
   align-items: center;
   gap: 8px;
   width: 100%;
@@ -317,11 +312,6 @@
   background: var(--accent);
   color: #fff;
   transform: none;
-}
-#lgVideoOverlay .voPopupIcon svg {
-  width: 15px;
-  height: 15px;
-  display: block;
 }
 #lgVideoOverlay .voPopupItem.voOn .voPopupCheck::after {
   content: "";

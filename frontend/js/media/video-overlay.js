@@ -1,6 +1,6 @@
 /* Video overlay
    The mouse's controls for an open video: scrub bar, play, skip, mute,
-   volume, speed and what happens at the end. Shown by a real mouse move,
+   volume and speed. Shown by a real mouse move,
    gone after a few still seconds. */
 
 /* =========================================================
@@ -37,8 +37,8 @@
      The wheel over it steps it by APP_VOLUME_STEP.
    - Speed: this session only (VIDEO_PLAYBACK_SPEED, applied by
      normalizeVideoPlaybackRate to every video that opens), not stored.
-   - At the end: Video end (videoEndBehavior), as cycleVideoEndBehavior, and
-     put on the open video at once. */
+   There is no loop / end control: video always loops (videoEndBehavior is
+   pinned to "loop" in normalizeOptions). */
 
 const VIDEO_OVERLAY_HIDE_MS = 2500;
 const VIDEO_OVERLAY_SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
@@ -47,7 +47,6 @@ const VIDEO_OVERLAY = {
   visible: false,
   hideTimer: 0,
   raf: 0,
-  hover: false,
   drag: null, // { kind: "scrub" | "volume", pointerId, wasPlaying, video }
   popup: null,
   lastMoveAt: 0,
@@ -58,12 +57,7 @@ const VO_ICONS = {
   pause: APP_ICON_SVGS.luPause,
   back: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>',
   forward: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>',
-  loop: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>',
-  next: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/></svg>',
-  stop: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 12H3"/><path d="M21 5v14"/><path d="m11 18 6-6-6-6"/></svg>',
 };
-
-const VO_END_LABELS = { loop: "Loop", next: "Play next", stop: "Stop at end" };
 
 function videoOverlayVideo() {
   const vids = getActiveMediaVideos();
@@ -142,8 +136,7 @@ function ensureVideoOverlay() {
   fwd.insertAdjacentHTML("beforeend", '<span class="voStep"></span>');
   el.querySelector(".voCenter").append(back, play, fwd);
   const speed = voButton("voSpeed voText", "Speed", "1×");
-  const end = voButton("voEnd voText", "At the end", "");
-  el.querySelector(".voRight").append(speed, end);
+  el.querySelector(".voRight").append(speed);
 
   // Nothing in it takes focus or starts a text selection or a drag.
   el.addEventListener("mousedown", (e) => e.preventDefault());
@@ -151,11 +144,7 @@ function ensureVideoOverlay() {
     e.preventDefault();
     e.stopPropagation();
   });
-  el.addEventListener("pointerenter", () => {
-    VIDEO_OVERLAY.hover = true;
-  });
   el.addEventListener("pointerleave", () => {
-    VIDEO_OVERLAY.hover = false;
     voHideScrubHover();
     voArmHide();
   });
@@ -192,7 +181,6 @@ function hideVideoOverlay(opts = null) {
   voClosePopup();
   if (!VIDEO_OVERLAY.visible) return;
   VIDEO_OVERLAY.visible = false;
-  VIDEO_OVERLAY.hover = false;
   VIDEO_OVERLAY.el?.classList.remove("voVisible");
   voHideScrubHover();
   if (VIDEO_OVERLAY.raf) cancelAnimationFrame(VIDEO_OVERLAY.raf);
@@ -206,10 +194,17 @@ function voArmHide() {
   VIDEO_OVERLAY.hideTimer = setTimeout(voHideTick, VIDEO_OVERLAY_HIDE_MS);
 }
 
+// Asked of :hover rather than kept from enter / leave events, which are lost
+// when the element under the pointer is taken away (a list item picked).
+function voPointerIsOver() {
+  const el = VIDEO_OVERLAY.el;
+  return !!(el && el.matches(":hover"));
+}
+
 function voHideTick() {
   VIDEO_OVERLAY.hideTimer = 0;
   if (!VIDEO_OVERLAY.visible) return;
-  if (VIDEO_OVERLAY.hover || VIDEO_OVERLAY.drag || VIDEO_OVERLAY.popup) {
+  if (voPointerIsOver() || VIDEO_OVERLAY.drag || VIDEO_OVERLAY.popup) {
     voArmHide();
     return;
   }
@@ -339,13 +334,6 @@ function renderVideoOverlay() {
   volume.title = `Volume ${vol}%`;
 
   voSetText(el.querySelector(".voSpeed"), voSpeedLabel(VIDEO_PLAYBACK_SPEED));
-  const endKey = videoEndBehavior();
-  const end = el.querySelector(".voEnd");
-  voSetHtml(
-    end,
-    `end-${endKey}`,
-    `${VO_ICONS[endKey] || VO_ICONS.loop}<span>${VO_END_LABELS[endKey] || "Loop"}</span>`,
-  );
 }
 
 /* ----- Buttons ----- */
@@ -364,10 +352,9 @@ function voOnClick(e) {
     return;
   }
   const vid = videoOverlayVideo();
-  if (btn.classList.contains("voSpeed") || btn.classList.contains("voEnd")) {
-    const kind = btn.classList.contains("voSpeed") ? "speed" : "end";
-    if (VIDEO_OVERLAY.popup?.kind === kind) voClosePopup();
-    else voOpenPopup(kind, btn);
+  if (btn.classList.contains("voSpeed")) {
+    if (VIDEO_OVERLAY.popup) voClosePopup();
+    else voOpenPopup(btn);
     return;
   }
   voClosePopup();
@@ -420,38 +407,29 @@ function voOnWheel(e) {
   renderVideoOverlay();
 }
 
-/* ----- Lists: speed and what happens at the end ----- */
+/* ----- The speed list ----- */
 
-function voOpenPopup(kind, anchor) {
+function voOpenPopup(anchor) {
   voClosePopup();
   const el = VIDEO_OVERLAY.el;
   const pop = document.createElement("div");
   pop.className = "voPopup";
-  const items =
-    kind === "speed"
-      ? VIDEO_OVERLAY_SPEEDS.map((r) => ({
-          value: String(r),
-          label: r === 1 ? "Normal" : voSpeedLabel(r),
-          on: r === VIDEO_PLAYBACK_SPEED,
-        }))
-      : VIDEO_END_BEHAVIOR_CYCLE.map((c) => ({
-          value: c.value,
-          label: VO_END_LABELS[c.value] || c.label,
-          icon: VO_ICONS[c.value],
-          on: c.value === videoEndBehavior(),
-        }));
+  const items = VIDEO_OVERLAY_SPEEDS.map((r) => ({
+    value: String(r),
+    label: r === 1 ? "Normal" : voSpeedLabel(r),
+    on: r === VIDEO_PLAYBACK_SPEED,
+  }));
   const title = document.createElement("div");
   title.className = "voPopupTitle";
-  title.textContent = kind === "speed" ? "Speed" : "At the end";
+  title.textContent = "Speed";
   pop.append(title);
   for (const it of items) {
     const b = document.createElement("button");
     b.type = "button";
     b.tabIndex = -1;
     b.className = "voPopupItem" + (it.on ? " voOn" : "");
-    b.dataset.kind = kind;
     b.dataset.value = it.value;
-    b.innerHTML = `<span class="voPopupIcon">${it.icon || ""}</span><span>${it.label}</span><span class="voPopupCheck"></span>`;
+    b.innerHTML = `<span>${it.label}</span><span class="voPopupCheck"></span>`;
     pop.append(b);
   }
   el.append(pop);
@@ -463,7 +441,7 @@ function voOpenPopup(kind, anchor) {
   left = Math.max(0, Math.min(box.width - w, left));
   pop.style.left = `${left}px`;
   anchor.classList.add("voPressed");
-  VIDEO_OVERLAY.popup = { kind, el: pop, anchor };
+  VIDEO_OVERLAY.popup = { el: pop, anchor };
 }
 
 function voClosePopup() {
@@ -475,10 +453,7 @@ function voClosePopup() {
 }
 
 function voPickPopupItem(item) {
-  const kind = item.dataset.kind;
-  const value = item.dataset.value;
-  if (kind === "speed") setVideoPlaybackSpeed(Number(value));
-  else setVideoEndBehaviorNow(value);
+  setVideoPlaybackSpeed(Number(item.dataset.value));
   voClosePopup();
   renderVideoOverlay();
 }
@@ -490,24 +465,6 @@ function setVideoPlaybackSpeed(rate) {
     if (videoScrubIsHolding(vid)) continue;
     normalizeVideoPlaybackRate(vid);
   }
-}
-
-// The same option as cycleVideoEndBehavior, put on the open video at once
-// (otherwise it waits for the next file), as the preview's render does.
-function setVideoEndBehaviorNow(value) {
-  if (!VIDEO_END_BEHAVIOR_CYCLE.some((c) => c.value === value)) return;
-  setOptionValue("videoEndBehavior", value);
-  metaScheduleSave();
-  if (WS.view.slideshowActive) return;
-  const vid = previewVideoEl;
-  if (!vid) return;
-  vid.loop = value === "loop";
-  vid.onended =
-    value === "next"
-      ? () => {
-          if (!WS.view.slideshowActive) viewerStep(1);
-        }
-      : null;
 }
 
 /* ----- Sliders: the scrub bar and the volume ----- */
@@ -621,7 +578,7 @@ function voEndDrag(cancelled) {
         } catch {}
       }
     }
-    if (!VIDEO_OVERLAY.hover || cancelled) voHideScrubHover();
+    if (!drag.track.matches(":hover") || cancelled) voHideScrubHover();
   } else {
     metaScheduleSave();
   }
