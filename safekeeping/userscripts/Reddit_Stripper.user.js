@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Reddit Stripper
 // @namespace    https://github.com/any-one-but/Local_Gallery
-// @version      00.22.00
+// @version      00.23.00
 // @description  Reddit media + post-text (Markdown) downloader with a built-in Rabbithole saved list.
 // @author       normal person
 // @updateURL    https://raw.githubusercontent.com/any-one-but/Local_Gallery/main/safekeeping/userscripts/Reddit_Stripper.user.js
@@ -956,6 +956,7 @@
           <div class="rg-header">
             <span class="rg-title">Reddit Stripper</span>
             <span id="rgMapCount" class="rg-mapCount" title="Saved Rabbithole items" hidden></span>
+            <button id="rgMediaTypeToggle" class="rg-headBtn" type="button" title="Download images and videos">◈</button>
             <button id="rgSkipToggle" class="rg-headBtn" type="button" title="Skip already-downloaded posts">⏭</button>
             <button id="rgDedupeToggle" class="rg-headBtn" type="button" title="Keep repeated media out of scans">⧉</button>
             <button id="rgHiddenToggle" class="rg-headBtn" type="button" title="Show downloaded posts">◎</button>
@@ -1063,6 +1064,7 @@
         ui.hiddenToggle = panel.querySelector('#rgHiddenToggle');
         ui.skipToggle = panel.querySelector('#rgSkipToggle');
         ui.dedupeToggle = panel.querySelector('#rgDedupeToggle');
+        ui.mediaTypeToggle = panel.querySelector('#rgMediaTypeToggle');
         ui.mapCount = panel.querySelector('#rgMapCount');
         ui.queueCount = panel.querySelector('#rgQueueCount');
         ui.modeBtns = Array.from(panel.querySelectorAll('.rg-modes .rg-modeBtn'));
@@ -1156,6 +1158,16 @@
           syncSkipToggle();
           syncUi();
         });
+        ui.mediaTypeToggle.addEventListener('click', (e) => {
+          e.stopPropagation();
+          cycleMediaTypeFilter();
+          syncMediaTypeToggle();
+          syncUi();
+          const mode = mediaTypeFilter();
+          logLine(mode === 'video' ? 'File type: videos only.'
+            : mode === 'image' ? 'File type: images only.'
+              : 'File type: images and videos.');
+        });
         ui.dedupeToggle.addEventListener('click', (e) => {
           e.stopPropagation();
           rabbithole.cycleDedupeMode();
@@ -1203,6 +1215,7 @@
         syncHiddenToggle();
         syncSkipToggle();
         syncDedupeToggle();
+        syncMediaTypeToggle();
         syncDebugButton();
         logLine('Ready. Open a profile or post to scan, or a subreddit to add.');
         syncUi();
@@ -1785,6 +1798,21 @@
             : 'Every repeated file is left out, wherever it appears — click to keep repeats';
       }
 
+      // Both / videos only / images only, one step per click. The glyph names
+      // the step it is on; anything but Both lights the accent, because then a
+      // download is leaving something out.
+      function syncMediaTypeToggle() {
+        if (!ui.mediaTypeToggle) return;
+        const mode = mediaTypeFilter();
+        ui.mediaTypeToggle.classList.toggle('is-on', mode !== 'both');
+        ui.mediaTypeToggle.textContent = mode === 'video' ? '▶' : mode === 'image' ? '▣' : '◈';
+        ui.mediaTypeToggle.title = mode === 'both'
+          ? 'Downloading images and videos — click for videos only'
+          : mode === 'video'
+            ? 'Downloading videos only — click for images only'
+            : 'Downloading images only — click for images and videos';
+      }
+
       // Tab and the backquote key (` ~, left of 1) both fold the panel away and
       // bring it back. Both have their default suppressed: Tab would otherwise
       // walk focus off down the page, and ` has nothing on Reddit to lose.
@@ -2098,16 +2126,49 @@
         return !!chip && chip.getAttribute('aria-checked') === 'true';
       }
 
+      // Which media a download takes: 'both', 'video' or 'image'. Set from the
+      // cycler in the header and remembered between visits.
+      const MEDIA_TYPE_KEY = 'rrm_media_type_filter';
+      const MEDIA_TYPES = ['both', 'video', 'image'];
+      function mediaTypeFilter() {
+        let value = 'both';
+        try { value = GM_getValue(MEDIA_TYPE_KEY, 'both'); } catch (e) {}
+        return MEDIA_TYPES.includes(value) ? value : 'both';
+      }
+      function cycleMediaTypeFilter() {
+        const next = MEDIA_TYPES[(MEDIA_TYPES.indexOf(mediaTypeFilter()) + 1) % MEDIA_TYPES.length];
+        try { GM_setValue(MEDIA_TYPE_KEY, next); } catch (e) {}
+        return next;
+      }
+      function mediaKindWanted(kind) {
+        const mode = mediaTypeFilter();
+        if (kind === 'text') return postTextWanted();
+        if (mode === 'both') return true;
+        return kind === mode;
+      }
+      // Whether the file-type filter left any of this post's media out. Such a
+      // post is not recorded as downloaded, so it still comes back once the
+      // cycler is set to Both.
+      function mediaLeftOut(allFiles, keptFiles) {
+        const media = list => (Array.isArray(list) ? list : []).filter(f => classifyFileKind(f) !== 'text').length;
+        return media(keptFiles) < media(allFiles);
+      }
+
       // Drop files whose type is unchecked in the File Type filter. A post/page
       // archive keeps its other files — only the individually excluded files are
       // skipped. Single-post scans hide the filter UI, so they take everything.
       function filterFilesByType(files, scanType) {
         if (!Array.isArray(files)) return [];
-        if ((scanType || state.scanType) === 'post') return files.slice();
-        // Everything that is not the text sidecar is kept, including kinds this
-        // does not recognise: an unknown file is far more likely to be media
-        // worth having than something worth dropping.
-        return files.filter(f => classifyFileKind(f) !== 'text' || postTextWanted());
+        const singlePost = (scanType || state.scanType) === 'post';
+        // With the cycler on Both, everything that is not the text sidecar is
+        // kept, including kinds this does not recognise: an unknown file is far
+        // more likely to be media worth having than something worth dropping.
+        // Videos only / Images only keep just that kind, single posts included.
+        return files.filter(f => {
+          const kind = classifyFileKind(f);
+          if (kind === 'text' && singlePost) return true;
+          return mediaKindWanted(kind);
+        });
       }
 
       // Roll up the current scan into a small summary the saved list can show.
@@ -3842,7 +3903,7 @@
           selected: posts.length,
           withFiles: scanned.length,
           skipToggle: skipDownloaded ? 'on' : 'off',
-          fileTypes: `image+video${postTextWanted() ? '+text' : ''}`,
+          fileTypes: `${mediaTypeFilter() === 'both' ? 'image+video' : mediaTypeFilter()}${postTextWanted() ? '+text' : ''}`,
           allTypes: includeAllFileTypes ? 'yes' : 'no'
         });
         // Posts that never reach the queue are the half of "why is this missing"
@@ -3907,7 +3968,7 @@
               // Only a post whose archive actually saved is recorded. A skipped
               // one stays unmarked, so it is still waiting in the Queue and comes
               // back around on the next run rather than being lost quietly.
-              markDownloadedPosts([item.post]);
+              if (includeAllFileTypes || !mediaLeftOut(item.post.files, files)) markDownloadedPosts([item.post]);
               saved++;
               debugReport.postDone(item.post.id, 'saved');
             } catch (err) {
