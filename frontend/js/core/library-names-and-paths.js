@@ -26,6 +26,10 @@ const INTERNAL_MUSIC_DIR_NAME = "__LOCAL_GALLERY_MUSIC__";
 // tree at `__LOCAL_GALLERY_STORAGE__/<Model>`, locked.
 const STORAGE_FOLDER_DIR_NAME = "__LOCAL_GALLERY_STORAGE__";
 const STORAGE_FOLDER_UI_LABEL = "Storage";
+// Storage is switched off (2026-12-13, Jo): no card, no Send to Storage, no
+// Remove from Storage, nowhere. Stored Models stay on disk as they are, out
+// of sight. Set to true to bring all of it back.
+const STORAGE_FOLDER_ENABLED = false;
 const TRASH_UI_LABEL = "Trash";
 const STORAGE_UI_LABEL = "Hidden";
 // Legacy thumbnail style switch. "aspect" mode remains in code for future reactivation,

@@ -226,7 +226,7 @@ function buildFolderActionMenuDom(
     return makeBtn("Filters", "appearance-preset-set");
   };
   if (state.isStoredModelItem || state.isStorageFolderPortal) {
-    if (state.isStoredModelItem)
+    if (state.isStoredModelItem && STORAGE_FOLDER_ENABLED)
       menuEl.appendChild(makeBtn("Remove from Storage", "remove-from-storage-folder"));
     return;
   }

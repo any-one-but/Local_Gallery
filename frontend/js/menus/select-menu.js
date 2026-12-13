@@ -145,7 +145,7 @@ function selectedItemQuarantineActions(target) {
   // has Remove from Storage and nothing else.
   const stored = selectedStoredModelPaths(target);
   if (stored) {
-    return stored.length
+    return stored.length && STORAGE_FOLDER_ENABLED
       ? [makeSelectedItemQuarantineAction("Remove from Storage", "storage-folder", target)]
       : [];
   }

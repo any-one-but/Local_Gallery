@@ -73,6 +73,7 @@ function storageFolderModelCount() {
 // something is in it.
 function shouldShowRootStorageFolderEntry(dirNode) {
   return !!(
+    STORAGE_FOLDER_ENABLED &&
     dirNode &&
     dirNode === WS.root &&
     showUtilityContainersEnabled() &&
@@ -193,7 +194,7 @@ function moveModelGroupInMemory(node, newParentNode) {
 }
 
 function canSendModelPathToStorage(path) {
-  return !!WS.meta?.fsRootHandle && !storageRefusalForModelPath(path);
+  return STORAGE_FOLDER_ENABLED && !!WS.meta?.fsRootHandle && !storageRefusalForModelPath(path);
 }
 
 // File records under a moved folder point at their new place on disk (or in
@@ -235,6 +236,7 @@ function storageMoveTrackDirtyDocs() {
 }
 
 async function sendModelPathsToStorage(paths) {
+  if (!STORAGE_FOLDER_ENABLED) return;
   // Undo cannot follow a change on disk (features/undo.js).
   if (typeof undoBarrier === "function") undoBarrier();
   const rootAbs = String(WS.meta?.fsRootHandle?._path || "");
@@ -293,6 +295,7 @@ async function sendModelPathsToStorage(paths) {
 }
 
 async function removeStoredModelPaths(paths) {
+  if (!STORAGE_FOLDER_ENABLED) return;
   if (typeof undoBarrier === "function") undoBarrier();
   const rootAbs = String(WS.meta?.fsRootHandle?._path || "");
   if (!rootAbs) {
