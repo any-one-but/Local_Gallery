@@ -237,29 +237,50 @@ function dirPathTextForNode(previewDir) {
   );
 }
 
+// Drops any node that sits inside another one in the list, so nothing is
+// counted twice. Each node is checked by walking up its own parents against
+// what has been kept (a few steps), not against every kept node: All Sets
+// hands this ~34,000 Sets, and comparing each with all the others took about
+// 9 seconds, three times over, every time All Sets was opened.
+const TITLE_METRIC_PATH_COLLATOR = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: "base",
+});
 function collectUniqueTitleMetricNodes(nodes) {
   const list = Array.isArray(nodes) ? nodes.filter(Boolean) : [];
-  const sorted = list
-    .slice()
-    .sort((a, b) => {
-      const pathA = String(a?.path || "");
-      const pathB = String(b?.path || "");
-      const depthA = pathA ? pathA.split("/").filter(Boolean).length : 0;
-      const depthB = pathB ? pathB.split("/").filter(Boolean).length : 0;
-      if (depthA !== depthB) return depthA - depthB;
-      return pathA.localeCompare(pathB, undefined, {
-        numeric: true,
-        sensitivity: "base",
-      });
-    });
+  const depthOf = new Map();
+  for (const node of list) {
+    const path = String(node?.path || "");
+    depthOf.set(node, path ? path.split("/").filter(Boolean).length : 0);
+  }
+  const sorted = list.slice().sort((a, b) => {
+    const depthA = depthOf.get(a);
+    const depthB = depthOf.get(b);
+    if (depthA !== depthB) return depthA - depthB;
+    return TITLE_METRIC_PATH_COLLATOR.compare(String(a?.path || ""), String(b?.path || ""));
+  });
   const out = [];
+  const keptNodes = new Set();
+  const keptPaths = new Set();
   for (let i = 0; i < sorted.length; i++) {
     const node = sorted[i];
-    if (
-      out.some((parentNode) => isDirWithin(parentNode, node))
-    )
-      continue;
+    let inside = false;
+    for (let cur = node; cur; cur = cur.parent) {
+      if (keptNodes.has(cur)) {
+        inside = true;
+        break;
+      }
+      const curPath = String(cur.path || "");
+      if (curPath && keptPaths.has(curPath)) {
+        inside = true;
+        break;
+      }
+    }
+    if (inside) continue;
     out.push(node);
+    keptNodes.add(node);
+    const path = String(node.path || "");
+    if (path) keptPaths.add(path);
   }
   return out;
 }
