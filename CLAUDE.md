@@ -893,6 +893,15 @@ thumbnail having been lost. Blank is stored as an explicit sentinel.
 
 ### Storage (Models kept as ZIPs)
 
+**Switched off** (2026-12-13, Jo: "the user can't see or interact with it at
+all"): `STORAGE_FOLDER_ENABLED = false` (`core/library-names-and-paths.js`)
+hides the Storage card (`shouldShowRootStorageFolderEntry`), drops Send to
+Storage and Remove from Storage from every menu and panel
+(`canSendModelPathToStorage`, the item and select menus) and makes
+`sendModelPathsToStorage` / `removeStoredModelPaths` do nothing. Archives
+already in the Storage folder stay on disk untouched, out of sight. Setting
+the flag back to true brings all of what follows back.
+
 Storage is a real folder, `<library>/__LOCAL_GALLERY_STORAGE__`
 (`STORAGE_FOLDER_DIR_NAME`), like the Trash, and holds **Models only, never
 Sets**. Each stored Model is one **uncompressed (store-only) ZIP**,
@@ -3508,6 +3517,18 @@ Linux dev harness:
   out every card just to answer and again once the columns were set. With the
   two fixes above, Jump to root shows in 1.6–2.0 s on the copy instead of
   3.1–3.6 s.
+- **All Sets on a big library** (2026-12-13; ~34,000 Sets, which crashed
+  the app). Three fixes, measured on a 1,300 x 26 x 6 copy: the top bar's
+  counts (`collectUniqueTitleMetricNodes`) compared every Set with every
+  other -- ~9 s, three times per open, now ~0.15 s; coming back out of a Set,
+  each Set counted scanned the whole list of the view's Sets
+  (`findMatchingVirtualPortalRootPath`, `contextualTagMediaFilterForDirPath`)
+  -- 4 s, now an index by ancestors (`firstListedAncestorPath`); and a grid of
+  more than `HARE_LAZY_GRID_MIN_CARDS` (2,000) cards draws only to three
+  screens past the bottom of the view, resuming as it is scrolled
+  (`resumeLazyHareGrid`), where it used to draw every card. Moving down with
+  the keys scrolls, which draws more. A return to a card far down still
+  draws everything up to it at once (`preferredImmediatePreviewFolderRenderCount`).
 - **Timings.** Every open records how long each part took
   (`LIBRARY_OPEN_TIMINGS.last`: prepare, scan, savedData, aspectAndAlts,
   counts, navigation, navigationSnapshot, render); the debug report has it
