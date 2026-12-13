@@ -38,6 +38,49 @@ function isSameOrDescendantPath(path, ancestorPath) {
   return pathNorm === ancestorNorm || pathNorm.startsWith(`${ancestorNorm}/`);
 }
 
+// The first path in `list`, in list order, that `path` is or sits inside
+// (isSameOrDescendantPath), or "". A long list (All Sets: ~34,000 Sets) is
+// looked up by `path`'s own few ancestors through an index of the list,
+// instead of testing every entry: asked once per Set while counting, the scan
+// cost about 4 seconds every time you came back out of a Set into All Sets.
+const ANCESTOR_PATH_LIST_INDEX = new WeakMap();
+function firstListedAncestorPath(path, list) {
+  const target = String(path || "");
+  const paths = Array.isArray(list) ? list : [];
+  if (paths.length < 64) {
+    for (let i = 0; i < paths.length; i++) {
+      const candidate = String(paths[i] || "");
+      if (isSameOrDescendantPath(target, candidate)) return candidate;
+    }
+    return "";
+  }
+  let cached = ANCESTOR_PATH_LIST_INDEX.get(paths);
+  if (!cached || cached.length !== paths.length) {
+    const index = new Map();
+    for (let i = 0; i < paths.length; i++) {
+      const candidate = String(paths[i] || "");
+      if (!index.has(candidate)) index.set(candidate, i);
+    }
+    cached = { length: paths.length, index };
+    ANCESTOR_PATH_LIST_INDEX.set(paths, cached);
+  }
+  const index = cached.index;
+  if (!target) return "";
+  let best = -1;
+  let bestPath = "";
+  let cut = target.length;
+  while (cut > 0) {
+    const ancestor = target.slice(0, cut);
+    const at = index.get(ancestor);
+    if (at !== undefined && (best < 0 || at < best)) {
+      best = at;
+      bestPath = ancestor;
+    }
+    cut = target.lastIndexOf("/", cut - 1);
+  }
+  return bestPath;
+}
+
 function clearTagNavigationStack() {
   WS.view.tagNavStack = [];
 }
@@ -56,12 +99,7 @@ function findMatchingVirtualPortalRootPath(frame, path) {
   if (selectedRoot && isSameOrDescendantPath(currentPath, selectedRoot))
     return selectedRoot;
   const ordered = Array.isArray(frame.orderedPaths) ? frame.orderedPaths : [];
-  for (let i = 0; i < ordered.length; i++) {
-    const candidate = String(ordered[i] || "");
-    if (!candidate) continue;
-    if (isSameOrDescendantPath(currentPath, candidate)) return candidate;
-  }
-  return "";
+  return firstListedAncestorPath(currentPath, ordered);
 }
 
 function isVirtualPortalViewFrame(frame) {

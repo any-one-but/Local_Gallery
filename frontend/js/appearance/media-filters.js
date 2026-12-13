@@ -309,6 +309,15 @@ function contextualTagMediaFilterForTagContext(mode, tag, originPath) {
   return [];
 }
 
+// Whether `path` is one of `roots` or inside one (see firstListedAncestorPath).
+function portalRootsHold(path, roots) {
+  const list = Array.isArray(roots) ? roots : [];
+  if (!path) return list.some((root) => isSameOrDescendantPath(path, root));
+  return list.length < 64
+    ? list.some((root) => isSameOrDescendantPath(path, root))
+    : !!firstListedAncestorPath(path, list);
+}
+
 function contextualTagMediaFilterForDirPath(dirPath) {
   const normalized = normalizeDirPathValue(dirPath);
   const collected = [nearestFolderMediaFilterForPath(normalized)];
@@ -324,8 +333,7 @@ function contextualTagMediaFilterForDirPath(dirPath) {
       activeTag,
       originPath,
     );
-    for (let i = 0; i < portalRoots.length; i++) {
-      if (!isSameOrDescendantPath(normalized, portalRoots[i])) continue;
+    if (portalRootsHold(normalized, portalRoots)) {
       collected.push(
         contextualTagMediaFilterForTagContext(
           activeMode,
@@ -333,7 +341,6 @@ function contextualTagMediaFilterForDirPath(dirPath) {
           originPath,
         ),
       );
-      break;
     }
   }
   const stack = Array.isArray(WS.view && WS.view.tagNavStack)

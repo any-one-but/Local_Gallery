@@ -12,6 +12,13 @@ const HARE_TAG_PREVIEW_TAG_CHUNK_SIZE = 16;
 const HARE_TAG_PREVIEW_INITIAL_DIR_CARDS = 40;
 const HARE_PLAIN_FOLDER_PREVIEW_MIN_CARDS = 160;
 const HARE_TAG_PREVIEW_DIR_CHUNK_SIZE = 80;
+// A grid with more cards than this (All Sets on a big library: ~34,000) is
+// drawn only as far as you look: batches stop three screens past the bottom
+// of the view and start again as you scroll or move down towards them.
+// Drawing every card of All Sets kept the page busy for minutes and grew it
+// past what the app could hold. Smaller grids are drawn whole, as before.
+const HARE_LAZY_GRID_MIN_CARDS = 2000;
+const HARE_LAZY_SCREENS_AHEAD = 3;
 
 function shouldChunkTagPreviewForHare(dirNode, folderEntries, fileIds) {
   if (tortoiseNavigationEnabled()) return false;
@@ -117,12 +124,32 @@ function watchHareGridScroll() {
       HARE_SCROLL_MEASURE_PENDING = true;
       requestAnimationFrame(() => {
         HARE_SCROLL_MEASURE_PENDING = false;
-        for (const grid of scroller.querySelectorAll(".gridFolders[data-hare-view]"))
+        for (const grid of scroller.querySelectorAll(".gridFolders[data-hare-view]")) {
           measureHareCardsNeeded(grid);
+          resumeLazyHareGrid(grid);
+        }
       });
     },
     { passive: true },
   );
+}
+
+// Whether a lazily drawn grid's last drawn card is near enough the bottom of
+// the view that the next batch should be drawn.
+function lazyHareGridWantsMore(grid) {
+  const scroller = previewBodyEl;
+  if (!grid || !scroller || !grid.isConnected) return false;
+  const viewBottom = scroller.getBoundingClientRect().bottom;
+  const drawnBottom = grid.getBoundingClientRect().bottom;
+  return drawnBottom - viewBottom < scroller.clientHeight * HARE_LAZY_SCREENS_AHEAD;
+}
+
+function resumeLazyHareGrid(grid) {
+  const resume = grid && grid.__hareResume;
+  if (typeof resume !== "function") return;
+  if (!lazyHareGridWantsMore(grid)) return;
+  grid.__hareResume = null;
+  resume();
 }
 
 function renderTagPreviewFolderEntriesInHareChunks(
@@ -231,8 +258,15 @@ function renderTagPreviewFolderEntriesInHareChunks(
   else applyPreviewGridTracks(gridF);
   container.appendChild(makeSpacer());
 
+  const lazy = entries.length > HARE_LAZY_GRID_MIN_CARDS;
   const appendNextChunk = () => {
     if (renderToken !== PREVIEW_FILES_RENDER_TOKEN) return;
+    if (lazy && index < entries.length && !lazyHareGridWantsMore(gridF)) {
+      // Parked until a scroll (watchHareGridScroll) or a move down
+      // (revealPreviewCard) brings the view near the last drawn card.
+      gridF.__hareResume = appendNextChunk;
+      return;
+    }
     if (index >= entries.length) {
       if (useFolderFitInsideJustified) applyFitInsideJustifiedLayout(gridF);
       else applyPreviewGridTracks(gridF);
