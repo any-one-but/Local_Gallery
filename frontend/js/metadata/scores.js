@@ -255,4 +255,24 @@ function metaBumpScoreBulk(paths, delta) {
 
   metaMarkDirty(META_DOC_IDS.scores, META_DOC_IDS.scoreHistory);
   applyScoreMutationRender(focusPath);
+  announceScoreChange(selectedPaths, d);
+}
+
+// "Name score raised to 4", or "N items score lowered by 1" for several. Sits
+// beside the Favorites messages (tags/tag-editing.js) and reads the same way.
+function announceScoreChange(paths, delta) {
+  const list = Array.isArray(paths) ? paths : [];
+  const d = delta | 0;
+  if (!list.length || !d) return;
+  const direction = d > 0 ? "raised" : "lowered";
+  if (list.length === 1) {
+    const path = String(list[0] || "");
+    const node = path ? WS.dirByPath.get(path) || null : WS.root || null;
+    const name = node ? dirDisplayName(node) : path.split("/").pop();
+    showStatusMessage(`${name} score ${direction} to ${metaGetScore(path)}`);
+    return;
+  }
+  showStatusMessage(
+    `${list.length} items score ${direction} by ${Math.abs(d)}`,
+  );
 }

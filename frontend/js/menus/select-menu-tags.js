@@ -511,12 +511,6 @@ function createFolderOptionsSubmenu(paths, disabled = false, extras = {}) {
     () => {
       if (!metaSetFavoriteBulk(list, !allFavorite)) return;
       metaScheduleSave();
-      if (allFavorite)
-        showStatusMessage(
-          list.length === 1
-            ? "Removed from Favorites."
-            : `${list.length} items removed from Favorites.`,
-        );
     },
     disabled,
   );

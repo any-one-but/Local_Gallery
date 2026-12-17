@@ -381,7 +381,8 @@ function metaToggleFavorite(path) {
   syncButtons();
   kickVideoThumbsForPreview();
   kickImageThumbsForPreview();
-  if (!has) announceFavoritesAdded([p]);
+  if (has) announceFavoritesRemoved([p]);
+  else announceFavoritesAdded([p]);
 }
 
 function metaAddUserTagsBulk(paths, tagsToAdd) {
@@ -519,7 +520,7 @@ function metaApplyBulkUserTagDiff(paths, removeTags, addTags) {
 // "Name added to Favorites in Parent", or "N items added to Favorites in
 // Parent" for several. Favorites is per folder, so the folder named is the one
 // whose Favorites the items now appear in.
-function announceFavoritesAdded(paths) {
+function announceFavoritesChange(paths, verb) {
   const list = (Array.isArray(paths) ? paths : [])
     .map((path) => String(path || ""))
     .filter(Boolean);
@@ -533,7 +534,16 @@ function announceFavoritesAdded(paths) {
         ? dirDisplayName(first)
         : list[0].split("/").pop()
       : `${list.length} items`;
-  showStatusMessage(`${subject} added to Favorites in ${parentName}`);
+  showStatusMessage(`${subject} ${verb} Favorites in ${parentName}`);
+}
+
+function announceFavoritesAdded(paths) {
+  announceFavoritesChange(paths, "added to");
+}
+
+// The mirror of announceFavoritesAdded: "Name removed from Favorites in Parent".
+function announceFavoritesRemoved(paths) {
+  announceFavoritesChange(paths, "removed from");
 }
 
 function metaSetFavoriteBulk(paths, enable) {
@@ -542,6 +552,7 @@ function metaSetFavoriteBulk(paths, enable) {
   const target = !!enable;
   let changed = false;
   const added = [];
+  const removed = [];
   for (let i = 0; i < list.length; i++) {
     const p = String(list[i] || "");
     if (!p) continue;
@@ -554,6 +565,7 @@ function metaSetFavoriteBulk(paths, enable) {
     WS.meta.dirTags.set(p, normalizeTagList(next));
     changed = true;
     if (target) added.push(p);
+    else removed.push(p);
   }
   if (!changed) return false;
   const layout = capturePreviewGridLayout();
@@ -570,6 +582,7 @@ function metaSetFavoriteBulk(paths, enable) {
   kickVideoThumbsForPreview();
   kickImageThumbsForPreview();
   announceFavoritesAdded(added);
+  announceFavoritesRemoved(removed);
   return true;
 }
 
