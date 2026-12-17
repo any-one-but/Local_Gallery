@@ -76,6 +76,25 @@ function galleryKeydown(e) {
 
   if (BANIC_ACTIVE) return;
 
+  /* ⌘[ and ⌘] are the top bar's back and forward buttons, as in Finder.
+     Fixed keys, like Tab: read from the physical key so they work on any
+     keyboard layout. Plain [ stays the hold-for-controls key. */
+  if (
+    (e.code === "BracketLeft" || e.code === "BracketRight") &&
+    e.metaKey &&
+    !e.ctrlKey &&
+    !e.altKey &&
+    !e.shiftKey &&
+    !isTextInputTarget(e.target)
+  ) {
+    e.preventDefault();
+    if (WS.root && !e.repeat) {
+      if (topPanelIsOpen()) closeTopPanel();
+      tbGoHistory(e.code === "BracketLeft" ? -1 : 1);
+    }
+    return;
+  }
+
   if (key === "Escape" || action === "back") {
     const handled = handleBackAction();
     if (handled) e.preventDefault();

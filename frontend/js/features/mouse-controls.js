@@ -80,8 +80,8 @@ function installTitleNavButtons() {
   const group = document.createElement("div");
   group.id = "titleNavBtns";
   [
-    ["back", "Back"],
-    ["forward", "Forward"],
+    ["back", "Back (\u2318[)"],
+    ["forward", "Forward (\u2318])"],
     ["up", "Up a level"],
   ].forEach(([key, label]) => {
     const btn = document.createElement("button");

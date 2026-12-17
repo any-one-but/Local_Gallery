@@ -1669,7 +1669,9 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   through files is not a hundred places; each entry a
   `captureViewerCloseRestoreState` snapshot put back with
   `restoreViewerCloseState`); up is the leave key (`tbGoUp`). Each is dimmed
-  when there is nowhere to go. **The path's crumbs are clickable**
+  when there is nowhere to go. **⌘[ and ⌘] press back and forward**
+  (fixed keys in `galleryKeydown`, read by `e.code` so any layout works;
+  plain `[` stays the hold-for-controls key), and the hold-`[` list shows them. **The path's crumbs are clickable**
   (`.titleCrumbLink`, every crumb but the last): one goes up a level at a time
   until the path is that long (`tbGoToCrumb`), so Tags and views are left the
   way the leave key leaves them.
