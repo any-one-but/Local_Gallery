@@ -186,7 +186,7 @@ function parseVideoTiming(stderr) {
 
 // --- thumbnails ------------------------------------------------------------
 
-const IMAGE_EXTS = new Set(["jpg", "jpeg", "png", "gif", "bmp", "tif", "tiff", "webp", "ico", "avif", "heic"]);
+const IMAGE_EXTS = new Set(["jpg", "jpeg", "png", "gif", "bmp", "tif", "tiff", "webp", "ico", "avif", "heic", "jxl"]);
 
 // Bounds concurrent thumbnail work so a big folder does not start one ffmpeg
 // per tile at once. Sized to the machine, clamped to [2, 6], as in lib.rs.

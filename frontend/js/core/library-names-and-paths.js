@@ -7,7 +7,7 @@
        Core model
        ========================================================= */
 
-const imgRE = /\.(jpe?g|png|gif|webp|tiff|bmp|avif)$/i;
+const imgRE = /\.(jpe?g|png|gif|webp|tiff|bmp|avif|jxl)$/i;
 const vidRE = /\.(mp4|m4v|mov|wmv|flv|avi|webm|mkv)$/i;
 const mdRE = /\.(md|markdown)$/i;
 const indexPrefixRE = /^(\d+)\s-\s/;

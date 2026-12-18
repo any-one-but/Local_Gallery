@@ -259,7 +259,7 @@ class Library:
             if is_dir or name.startswith("."):
                 continue
             low = name.lower()
-            if re.search(r"\.(jpe?g|png|gif|webp|tiff|bmp|avif)$", low):
+            if re.search(r"\.(jpe?g|png|gif|webp|tiff|bmp|avif|jxl)$", low):
                 counts["images"] += 1
             elif re.search(r"\.(mp4|m4v|mov|wmv|flv|avi|webm|mkv)$", low):
                 counts["videos"] += 1
@@ -2160,7 +2160,7 @@ INDEX_FILE = "index.json"
 GUIDE_STATUS_PREFIX = "> Kept by lg.py:"
 GUIDE_HISTORY_KEPT = 10
 
-IMAGE_EXT_RE = re.compile(r"\.(jpe?g|png|gif|webp|tiff?|bmp|avif|heic)$", re.I)
+IMAGE_EXT_RE = re.compile(r"\.(jpe?g|png|gif|webp|tiff?|bmp|avif|heic|jxl)$", re.I)
 VIDEO_EXT_RE = re.compile(r"\.(mp4|m4v|mov|wmv|flv|avi|webm|mkv)$", re.I)
 TEXT_EXT_RE = re.compile(r"\.(md|markdown)$", re.I)
 

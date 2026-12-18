@@ -20,6 +20,10 @@ const fsp = require("fs/promises");
 const path = require("path");
 const { Readable } = require("stream");
 
+const { execFile } = require("child_process");
+const crypto = require("crypto");
+const os = require("os");
+
 const { devMode } = require("./dev");
 const storedZip = require("./stored-zip");
 
@@ -176,6 +180,59 @@ function mediaHeaders(extra) {
   };
 }
 
+// JPEG XL. Chromium (as Electron ships it) cannot draw a JPEG XL, but macOS
+// can read one (ImageIO, through sips). So a .jxl is answered with a JPEG of
+// it at full size, made once and kept in a cache keyed by the file's path,
+// size and date (a changed file gets a new one). Everything in the page that
+// loads the file through lgmedia -- the viewer, the filters, aspect ratios --
+// sees an ordinary JPEG; thumbnails are made by sips straight from the .jxl
+// (commands.js). Quality 92 keeps a JPEG XL made from a JPEG looking like
+// that JPEG. The cache is in the system's temporary folder, which macOS
+// empties of old files by itself.
+const JXL_CACHE_DIR = path.join(os.tmpdir(), "local-gallery-jxl");
+const jxlInFlight = new Map();
+
+function runSips(args) {
+  return new Promise((resolve) => {
+    execFile("sips", args, { maxBuffer: 4 * 1024 * 1024 }, () => resolve());
+  });
+}
+
+async function jxlAsJpeg(src, st, source) {
+  const hash = crypto.createHash("sha1").update(src).digest("hex").slice(0, 16);
+  const out = path.join(JXL_CACHE_DIR, `x${hash}-${st.size}-${Math.floor(st.mtimeMs || 0)}.jpg`);
+  try {
+    if ((await fsp.stat(out)).size > 0) return out;
+  } catch {}
+  if (jxlInFlight.has(out)) return jxlInFlight.get(out);
+  const job = (async () => {
+    await fsp.mkdir(JXL_CACHE_DIR, { recursive: true });
+    const tmp = `${out}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp.jpg`;
+    let input = source.file;
+    let tmpDir = "";
+    try {
+      if (source.offset) {
+        // A stored Model's file: copied out of its archive first.
+        tmpDir = await fsp.mkdtemp(path.join(os.tmpdir(), "lg-jxl-"));
+        input = path.join(tmpDir, path.basename(src));
+        await storedZip.extractStoredFile(src, input);
+      }
+      await runSips(["-s", "format", "jpeg", "-s", "formatOptions", "92", input, "--out", tmp]);
+      if (!((await fsp.stat(tmp).catch(() => null))?.size > 0)) throw new Error("sips made nothing");
+      await fsp.rename(tmp, out);
+      return out;
+    } catch {
+      await fsp.rm(tmp, { force: true }).catch(() => {});
+      return "";
+    } finally {
+      if (tmpDir) await fsp.rm(tmpDir, { recursive: true, force: true }).catch(() => {});
+      jxlInFlight.delete(out);
+    }
+  })();
+  jxlInFlight.set(out, job);
+  return job;
+}
+
 async function serveMedia(request) {
   const url = new URL(request.url);
   const p = path.resolve(decodeURIComponent(url.pathname.replace(/^\/+/, "")));
@@ -199,8 +256,15 @@ async function serveMedia(request) {
     source = { file: range.zipAbs, offset: range.start };
   }
   if (!st.isFile()) return new Response(null, { status: 404, headers: mediaHeaders() });
+  let type = mimeFor(p);
+  if (path.extname(p).toLowerCase() === ".jxl") {
+    const jpg = await jxlAsJpeg(p, st, source);
+    if (!jpg) return new Response(null, { status: 415, headers: mediaHeaders() });
+    st = await fsp.stat(jpg);
+    source = { file: jpg, offset: 0 };
+    type = "image/jpeg";
+  }
   const size = st.size;
-  const type = mimeFor(p);
   const read = (start, end) =>
     fs.createReadStream(source.file, { start: source.offset + start, end: source.offset + end });
   const range = request.headers.get("range");

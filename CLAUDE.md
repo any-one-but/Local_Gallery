@@ -54,6 +54,12 @@ rejects with its error as a plain string.
   requests. **An open-ended range is answered to the end of the file**: capped
   at 4 MB (as the Tauri app's server did) Chromium failed every video larger than the cap.
   Videos use `lgmedia` too; there is no loopback server.
+  **JPEG XL** (`.jxl`, 2026-12-17): Chromium cannot draw one, so `lgmedia`
+  answers a `.jxl` with a full-size JPEG of it made by `sips` (macOS reads
+  JPEG XL), cached in the temporary folder (`local-gallery-jxl`) by path,
+  size and date (`jxlAsJpeg`); the page sees an ordinary JPEG. Thumbnails are
+  made by `sips` from the `.jxl` like any image (`IMAGE_EXTS`), and `imgRE`
+  lists it. clean.sh's step 17 makes them.
 - `commands.js` -- every command the page invokes. Names, arguments and
   result shapes date from the Tauri app's Rust ones (a command notes which it
   mirrors; the Rust is in git history before Checkpoint 0230). File contents

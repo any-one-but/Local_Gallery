@@ -39,7 +39,7 @@ const COLLAGE_LAYOUT = Object.freeze({
   font: '-apple-system, "SF Pro Text", "Helvetica Neue", sans-serif',
   jpegQuality: 0.85,
 });
-const COLLAGE_IMAGE_RE = /\.(jpe?g|png|gif|webp|tiff?|bmp|avif|heic)$/i;
+const COLLAGE_IMAGE_RE = /\.(jpe?g|png|gif|webp|tiff?|bmp|avif|heic|jxl)$/i;
 const COLLAGE_VIDEO_RE = /\.(mp4|m4v|mov|wmv|flv|avi|webm|mkv)$/i;
 // Collages are background work, never a race: a Model of 900 one-video Sets
 // once ran flat out (six ffmpeg at a time on every core, seven Sets a second)
