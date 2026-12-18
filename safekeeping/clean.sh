@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-SCRIPT_VERSION="1.19.3"
+SCRIPT_VERSION="1.20.0"
 # Fallback cap for the resize step if the connected display resolution cannot
 # be detected. Normal runs replace this with the highest-resolution active
 # monitor, measured by pixel count.
@@ -18,6 +18,9 @@ SIMILAR_ITEMS_BUCKET_NAME="_quarantined_media"
 # step's find has to prune it: it is full of images the run must not treat as
 # library media and re-process.
 VHS_TEST_FOLDER_NAME="_vhs_height_test"
+# Where step 17 keeps the originals of pictures it could not convert in a way
+# that can be undone exactly. Pruned by every step's find, like the above.
+JXL_ORIGINALS_FOLDER_NAME="_jpeg_xl_originals"
 # czkawka similarity tuning. The scans used to run at pure defaults, which
 # leaves accuracy on the table: the default Nearest resize filter produces
 # noisy perceptual hashes that both collide distinct images (false culls) and
@@ -115,7 +118,7 @@ COLOR_GRADE_ULTRA_IMAGE_JOBS=0
 COLOR_GRADE_ULTRA_VIDEO_JOBS=0
 COLOR_GRADE_ULTRA_MAX_JOBS=32
 COLOR_GRADE_JOB_THREADS=1
-STEP_ORDER=(1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16)
+STEP_ORDER=(1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17)
 # The core cleanup, as the queue's `0` / `core` expands it. It ends before
 # compression (step 9), which is run on its own when wanted.
 CORE_STEPS=(1 2 3 4 5 6 7 8)
@@ -665,6 +668,7 @@ step_description() {
     14) printf "Apply VHS look to images and videos" ;;
     15) printf "Color grade media" ;;
     16) printf "Resize oversized media" ;;
+    17) printf "Turn pictures into JPEG XL (or back into JPEG)" ;;
     *) printf "Unknown step" ;;
   esac
 }
@@ -687,6 +691,7 @@ step_function_name() {
     14) printf "step13_apply_vhs_effect" ;;
     15) printf "step_color_grade" ;;
     16) printf "step4_resize_media" ;;
+    17) printf "step_jpeg_xl_round_trip" ;;
     *) printf "" ;;
   esac
 }
@@ -796,6 +801,18 @@ ensure_step_requirements() {
       require_cmd sips
       require_cmd ffprobe
       require_cmd ffmpeg
+      ;;
+    17)
+      require_cmd find
+      require_cmd sips
+      require_cmd cmp
+      require_cmd cjxl
+      require_cmd djxl
+      require_cmd jxlinfo
+      find_magick_command >/dev/null 2>&1 || {
+        log_err "Required command not found: magick (ImageMagick)"
+        return 1
+      }
       ;;
     *)
       return 1
@@ -1501,7 +1518,7 @@ step4_resize_media() {
     images+=("$file")
   done < <(
     find . \( -path "./${EMPTY_ITEMS_BUCKET_NAME}" -o -path "./${SIMILAR_ITEMS_BUCKET_NAME}" \
-       -o -path "./${VHS_TEST_FOLDER_NAME}" \) -prune -o \
+       -o -path "./${VHS_TEST_FOLDER_NAME}" -o -path "./${JXL_ORIGINALS_FOLDER_NAME}" \) -prune -o \
       -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.gif" \
                       -o -iname "*.tif" -o -iname "*.tiff" -o -iname "*.heic" \) -print0
   )
@@ -1510,7 +1527,7 @@ step4_resize_media() {
     videos+=("$file")
   done < <(
     find . \( -path "./${EMPTY_ITEMS_BUCKET_NAME}" -o -path "./${SIMILAR_ITEMS_BUCKET_NAME}" \
-       -o -path "./${VHS_TEST_FOLDER_NAME}" \) -prune -o \
+       -o -path "./${VHS_TEST_FOLDER_NAME}" -o -path "./${JXL_ORIGINALS_FOLDER_NAME}" \) -prune -o \
       -type f \( -iname "*.mp4" -o -iname "*.mov" -o -iname "*.m4v" -o -iname "*.mkv" \
                       -o -iname "*.webm" -o -iname "*.avi" \) -print0
   )
@@ -1642,6 +1659,300 @@ step4_resize_media() {
   summary_item "Videos failed" "$vid_failed"
 }
 
+# ── Step 17: pictures to JPEG XL, or back to JPEG ────────────────────
+# One step, two directions, chosen by what the folder holds when the step
+# runs (not when the queue is typed: earlier steps in the same run can still
+# change it).
+#
+#   Forward (anything that is not JPEG XL yet):
+#     1. every picture that is not a JPEG (PNG, WebP, AVIF, HEIC, TIFF, BMP,
+#        still GIFs) becomes a JPEG at quality JXL_JPEG_QUALITY. This half is
+#        lossy and transparency is flattened onto white, so its originals are
+#        kept in JXL_ORIGINALS_FOLDER_NAME unless the options say otherwise;
+#     2. every JPEG becomes a JPEG XL by cjxl's lossless JPEG transcode. That
+#        keeps the JPEG's exact bytes inside the JPEG XL, so the JPEG is only
+#        deleted after djxl has rebuilt it and the rebuilt copy matched it
+#        byte for byte.
+#   Inverse (every picture already a JPEG XL): each becomes a regular JPEG.
+#     One made by the forward half comes back as the very JPEG it was. One
+#     made some other way has no JPEG inside it, so djxl encodes a new one at
+#     JXL_JPEG_QUALITY, and that original is kept like the forward half's.
+#
+# Animated GIFs and animated JPEG XLs are left alone and not counted: a JPEG
+# holds one frame. A name that would land on a file already there (a.png next
+# to a.jpg) is skipped and listed, never overwritten. Each new file takes the
+# original's modification date. Nothing is deleted until its replacement has
+# been written and read back.
+JXL_KEEP_ORIGINALS=1
+JXL_JPEG_QUALITY=95
+
+choose_jxl_keep_originals() {
+  local answer
+  ui_section "STEP ${CURRENT_STEP} OPTIONS  -  JPEG XL"
+  printf "   Turns every picture into a JPEG XL (non-JPEGs go through JPEG first).\n"
+  printf "   If every picture is already a JPEG XL, turns them back into JPEGs.\n"
+  printf "   JPEG <-> JPEG XL is exact and fully reversible. Anything else\n"
+  printf "   (PNG, WebP, HEIC... into JPEG) loses a little quality and transparency.\n"
+  read -r -p "$(ui_prompt "Keep those originals in ${JXL_ORIGINALS_FOLDER_NAME}? [Y/n]")" answer
+  case "$(printf "%s" "${answer:-y}" | tr '[:upper:]' '[:lower:]')" in
+    n|no) JXL_KEEP_ORIGINALS=0 ;;
+    *)    JXL_KEEP_ORIGINALS=1 ;;
+  esac
+  if [[ "$JXL_KEEP_ORIGINALS" -eq 1 ]]; then
+    log_info "Step ${CURRENT_STEP}: pictures that can't be converted back exactly keep their originals in ${JXL_ORIGINALS_FOLDER_NAME}."
+  else
+    log_warn "Step ${CURRENT_STEP}: pictures that can't be converted back exactly will have their originals deleted."
+  fi
+}
+
+# Every picture under the working folder, NUL-separated, with the quarantine
+# folders, the originals folder and the gallery's own data folder left out
+# (.local-gallery holds the app's thumbnail cache, which is not library media).
+jxl_find_pictures() {
+  find . \( -path "./${EMPTY_ITEMS_BUCKET_NAME}" -o -path "./${SIMILAR_ITEMS_BUCKET_NAME}" \
+     -o -path "./${VHS_TEST_FOLDER_NAME}" -o -path "./${JXL_ORIGINALS_FOLDER_NAME}" \
+     -o -name ".local-gallery" \) -prune -o \
+    -type f ! -name "*.lgjxl-tmp.*" \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.jxl" \
+      -o -iname "*.png" -o -iname "*.webp" -o -iname "*.avif" -o -iname "*.heic" -o -iname "*.heif" \
+      -o -iname "*.tif" -o -iname "*.tiff" -o -iname "*.bmp" -o -iname "*.gif" \) -print0
+}
+
+jxl_lower_ext() {
+  printf "%s" "${1##*.}" | tr '[:upper:]' '[:lower:]'
+}
+
+# True for a picture with more than one frame, which a JPEG cannot hold.
+jxl_is_animated() {
+  local file="$1" magick_cmd frames
+  case "$(jxl_lower_ext "$file")" in
+    gif)
+      magick_cmd="$(find_magick_command 2>/dev/null)" || return 1
+      frames="$("$magick_cmd" identify -format "%n\n" "$file" 2>/dev/null | head -n 1)"
+      is_int "$frames" && [[ "$frames" -gt 1 ]]
+      ;;
+    jxl)
+      jxlinfo "$file" 2>/dev/null | head -n 1 | grep -q "animation"
+      ;;
+    *) return 1 ;;
+  esac
+}
+
+# A file that must not be overwritten sits where the new one would go.
+jxl_target_taken() {
+  local base="$1" ext
+  shift
+  for ext in "$@"; do
+    [[ -e "${base}.${ext}" || -e "${base}.$(printf "%s" "$ext" | tr '[:lower:]' '[:upper:]')" ]] && return 0
+  done
+  return 1
+}
+
+# Puts an original aside (kept) or deletes it, after its replacement is in.
+jxl_dispose_original() {
+  local file="$1" dest n=2
+  if [[ "$JXL_KEEP_ORIGINALS" -eq 1 ]]; then
+    dest="./${JXL_ORIGINALS_FOLDER_NAME}/${file#./}"
+    while [[ -e "$dest" ]]; do
+      dest="./${JXL_ORIGINALS_FOLDER_NAME}/${file#./}"
+      dest="${dest%.*} (${n}).${dest##*.}"
+      n=$((n + 1))
+    done
+    mkdir -p "$(dirname "$dest")" && mv "$file" "$dest"
+  else
+    rm -f "$file"
+  fi
+}
+
+# A JPEG that opens. Prints nothing; the answer is the exit status.
+jxl_jpeg_reads() {
+  [[ -s "$1" ]] && sips -g pixelWidth "$1" 2>/dev/null | grep -q "pixelWidth: [0-9]"
+}
+
+# Non-JPEG picture -> JPEG. Prints one of: done, skipped, failed.
+jxl_picture_to_jpeg() {
+  local file="$1" base tmp magick_cmd
+  base="${file%.*}"
+  if jxl_target_taken "$base" jpg jpeg jxl; then
+    printf "skipped"; return 0
+  fi
+  tmp="${base}.lgjxl-tmp.$$.jpg"
+  rm -f "$tmp"
+  magick_cmd="$(find_magick_command 2>/dev/null)" || magick_cmd=""
+  if [[ -n "$magick_cmd" ]]; then
+    "$magick_cmd" "${file}[0]" -auto-orient -colorspace sRGB -background white \
+      -alpha remove -alpha off -quality "$JXL_JPEG_QUALITY" "$tmp" >/dev/null 2>&1 || rm -f "$tmp"
+  fi
+  # sips reads HEIC and a few others an ImageMagick build may lack.
+  if ! jxl_jpeg_reads "$tmp"; then
+    rm -f "$tmp"
+    sips -s format jpeg -s formatOptions "$JXL_JPEG_QUALITY" "$file" --out "$tmp" >/dev/null 2>&1 || rm -f "$tmp"
+  fi
+  if ! jxl_jpeg_reads "$tmp"; then
+    rm -f "$tmp"; printf "failed"; return 0
+  fi
+  touch -r "$file" "$tmp"
+  if jxl_dispose_original "$file" && mv "$tmp" "${base}.jpg"; then
+    printf "done"
+  else
+    rm -f "$tmp"; printf "failed"
+  fi
+}
+
+# JPEG -> JPEG XL, lossless and checked. Prints one of: done, skipped, failed.
+jxl_jpeg_to_jxl() {
+  local file="$1" base tmp check
+  base="${file%.*}"
+  if jxl_target_taken "$base" jxl; then
+    printf "skipped"; return 0
+  fi
+  tmp="${base}.lgjxl-tmp.$$.jxl"
+  check="${base}.lgjxl-tmp.$$.check.jpg"
+  rm -f "$tmp" "$check"
+  if cjxl "$file" "$tmp" --lossless_jpeg=1 --quiet >/dev/null 2>&1 \
+     && djxl "$tmp" "$check" --quiet >/dev/null 2>&1 \
+     && cmp -s "$file" "$check"; then
+    rm -f "$check"
+    touch -r "$file" "$tmp"
+    if mv "$tmp" "${base}.jxl"; then
+      rm -f "$file"
+      printf "done"; return 0
+    fi
+  fi
+  rm -f "$tmp" "$check"
+  printf "failed"
+}
+
+# JPEG XL -> JPEG. Prints one of: exact, new, skipped, failed.
+jxl_jxl_to_jpeg() {
+  local file="$1" base tmp exact=0
+  base="${file%.*}"
+  if jxl_target_taken "$base" jpg jpeg; then
+    printf "skipped"; return 0
+  fi
+  if jxlinfo "$file" 2>/dev/null | grep -q "JPEG bitstream reconstruction data available"; then
+    exact=1
+  fi
+  tmp="${base}.lgjxl-tmp.$$.jpg"
+  rm -f "$tmp"
+  if [[ "$exact" -eq 1 ]]; then
+    djxl "$file" "$tmp" --quiet >/dev/null 2>&1 || rm -f "$tmp"
+  else
+    djxl "$file" "$tmp" --jpeg_quality="$JXL_JPEG_QUALITY" --quiet >/dev/null 2>&1 || rm -f "$tmp"
+  fi
+  if ! jxl_jpeg_reads "$tmp"; then
+    rm -f "$tmp"; printf "failed"; return 0
+  fi
+  touch -r "$file" "$tmp"
+  mv "$tmp" "${base}.jpg" || { rm -f "$tmp"; printf "failed"; return 0; }
+  if [[ "$exact" -eq 1 ]]; then
+    rm -f "$file"; printf "exact"
+  else
+    jxl_dispose_original "$file"; printf "new"
+  fi
+}
+
+step_jpeg_xl_round_trip() {
+  local pictures=() others=() jpegs=() jxls=() skipped_names=() failed_names=()
+  local file ext result i total
+  local animated=0 to_jpeg=0 to_jxl=0 back_exact=0 back_new=0 skipped=0 failed=0
+
+  while IFS= read -r -d '' file; do
+    if jxl_is_animated "$file"; then
+      animated=$((animated + 1))
+      continue
+    fi
+    pictures+=("$file")
+    case "$(jxl_lower_ext "$file")" in
+      jxl) jxls+=("$file") ;;
+      jpg|jpeg) jpegs+=("$file") ;;
+      *) others+=("$file") ;;
+    esac
+  done < <(jxl_find_pictures)
+
+  if [[ "${#pictures[@]}" -eq 0 ]]; then
+    log_warn "No pictures found to convert."
+    return 0
+  fi
+
+  if [[ "${#jxls[@]}" -eq "${#pictures[@]}" ]]; then
+    # ── Inverse: everything is JPEG XL already ──
+    log_info "Every picture is already a JPEG XL, so they go back to JPEG (${#jxls[@]} file(s))."
+    total=${#jxls[@]}
+    for (( i=0; i<total; i++ )); do
+      file="${jxls[$i]}"
+      result="$(jxl_jxl_to_jpeg "$file")"
+      case "$result" in
+        exact) back_exact=$((back_exact + 1)) ;;
+        new) back_new=$((back_new + 1)) ;;
+        skipped) skipped=$((skipped + 1)); skipped_names+=("$file") ;;
+        *) failed=$((failed + 1)); failed_names+=("$file") ;;
+      esac
+      progress_draw "Step ${CURRENT_STEP} JPEG XL to JPEG" "$((i + 1))" "$total"
+    done
+  else
+    # ── Forward: non-JPEGs to JPEG, then every JPEG to JPEG XL ──
+    total=${#others[@]}
+    if [[ "$total" -gt 0 ]]; then
+      log_info "Turning ${total} non-JPEG picture(s) into JPEGs."
+      for (( i=0; i<total; i++ )); do
+        file="${others[$i]}"
+        result="$(jxl_picture_to_jpeg "$file")"
+        case "$result" in
+          done) to_jpeg=$((to_jpeg + 1)) ;;
+          skipped) skipped=$((skipped + 1)); skipped_names+=("$file") ;;
+          *) failed=$((failed + 1)); failed_names+=("$file") ;;
+        esac
+        progress_draw "Step ${CURRENT_STEP} To JPEG" "$((i + 1))" "$total"
+      done
+    fi
+
+    # Listed again: the first half made new JPEGs.
+    jpegs=()
+    while IFS= read -r -d '' file; do
+      case "$(jxl_lower_ext "$file")" in
+        jpg|jpeg) jpegs+=("$file") ;;
+      esac
+    done < <(jxl_find_pictures)
+
+    total=${#jpegs[@]}
+    if [[ "$total" -gt 0 ]]; then
+      log_info "Turning ${total} JPEG(s) into JPEG XL (lossless, checked byte for byte)."
+      for (( i=0; i<total; i++ )); do
+        file="${jpegs[$i]}"
+        result="$(jxl_jpeg_to_jxl "$file")"
+        case "$result" in
+          done) to_jxl=$((to_jxl + 1)) ;;
+          skipped) skipped=$((skipped + 1)); skipped_names+=("$file") ;;
+          *) failed=$((failed + 1)); failed_names+=("$file") ;;
+        esac
+        progress_draw "Step ${CURRENT_STEP} To JPEG XL" "$((i + 1))" "$total"
+      done
+    fi
+  fi
+
+  for file in "${skipped_names[@]+"${skipped_names[@]}"}"; do
+    log_warn "Skipped (a file with the new name is already there): $file"
+  done
+  for file in "${failed_names[@]+"${failed_names[@]}"}"; do
+    log_err "Could not convert, left as it was: $file"
+  done
+
+  log_info "Step ${CURRENT_STEP} JPEG XL summary:"
+  if [[ "$back_exact" -gt 0 || "$back_new" -gt 0 || ( "$to_jpeg" -eq 0 && "$to_jxl" -eq 0 && "${#jxls[@]}" -eq "${#pictures[@]}" ) ]]; then
+    summary_item "Back to JPEG, exact" "$back_exact"
+    summary_item "Back to JPEG, new" "$back_new"
+  else
+    summary_item "Made into JPEG" "$to_jpeg"
+    summary_item "Made into JPEG XL" "$to_jxl"
+  fi
+  summary_item "Skipped (name taken)" "$skipped"
+  summary_item "Animated, left alone" "$animated"
+  summary_item "Failed, left alone" "$failed"
+  if [[ "$JXL_KEEP_ORIGINALS" -eq 1 && -d "./${JXL_ORIGINALS_FOLDER_NAME}" ]]; then
+    summary_item "Originals kept in" "${JXL_ORIGINALS_FOLDER_NAME}"
+  fi
+}
+
 # Turbo's metadata pass. mat2 already spreads the files it is handed over a
 # process per core -- the one-at-a-time loop simply never gave it more than
 # one. So turbo hands it batches of four per core, one batch after another,
@@ -1694,7 +2005,7 @@ step4_remove_metadata() {
     files+=("$file")
   done < <(
     find . \( -path "./${EMPTY_ITEMS_BUCKET_NAME}" -o -path "./${SIMILAR_ITEMS_BUCKET_NAME}" \
-       -o -path "./${VHS_TEST_FOLDER_NAME}" \) -prune -o \
+       -o -path "./${VHS_TEST_FOLDER_NAME}" -o -path "./${JXL_ORIGINALS_FOLDER_NAME}" \) -prune -o \
       -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.tif" -o -iname "*.tiff" -o -iname "*.heic" \
                       -o -iname "*.mp4" -o -iname "*.mov" -o -iname "*.m4v" -o -iname "*.mkv" -o -iname "*.webm" -o -iname "*.avi" \) -print0
   )
@@ -1857,7 +2168,7 @@ step_optimage_compress() {
     files+=("${PWD}/${file#./}")
   done < <(
     find . \( -path "./${EMPTY_ITEMS_BUCKET_NAME}" -o -path "./${SIMILAR_ITEMS_BUCKET_NAME}" \
-       -o -path "./${VHS_TEST_FOLDER_NAME}" \) -prune -o \
+       -o -path "./${VHS_TEST_FOLDER_NAME}" -o -path "./${JXL_ORIGINALS_FOLDER_NAME}" \) -prune -o \
       -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.gif" -o -iname "*.webp" \
                   -o -iname "*.heic" -o -iname "*.heif" -o -iname "*.tif" -o -iname "*.tiff" -o -iname "*.bmp" \
                   -o -iname "*.tga" -o -iname "*.svg" -o -iname "*.pdf" -o -iname "*.ico" -o -iname "*.icns" \
@@ -2238,7 +2549,7 @@ step7_sanitize_names() {
   list="$(mktemp)"
   find . -depth -mindepth 1 \
     \( -path "./${EMPTY_ITEMS_BUCKET_NAME}" -o -path "./${SIMILAR_ITEMS_BUCKET_NAME}" \
-       -o -path "./${VHS_TEST_FOLDER_NAME}" \) -prune -o \
+       -o -path "./${VHS_TEST_FOLDER_NAME}" -o -path "./${JXL_ORIGINALS_FOLDER_NAME}" \) -prune -o \
     \( -type f -o -type d \) -print0 > "$list"
 
   if turbo_on; then
@@ -3816,7 +4127,7 @@ step11_recompress_images() {
     files+=("$file")
   done < <(
     find . \( -path "./${EMPTY_ITEMS_BUCKET_NAME}" -o -path "./${SIMILAR_ITEMS_BUCKET_NAME}" \
-       -o -path "./${VHS_TEST_FOLDER_NAME}" \) -prune -o \
+       -o -path "./${VHS_TEST_FOLDER_NAME}" -o -path "./${JXL_ORIGINALS_FOLDER_NAME}" \) -prune -o \
       -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" \
                       -o -iname "*.bmp" -o -iname "*.tif" -o -iname "*.tiff" \
                       -o -iname "*.webp" -o -iname "*.avif" \) -print0
@@ -4236,7 +4547,7 @@ step13_reencode_videos_av1() {
     files+=("$file")
   done < <(
     find . \( -path "./${EMPTY_ITEMS_BUCKET_NAME}" -o -path "./${SIMILAR_ITEMS_BUCKET_NAME}" \
-       -o -path "./${VHS_TEST_FOLDER_NAME}" \) -prune -o \
+       -o -path "./${VHS_TEST_FOLDER_NAME}" -o -path "./${JXL_ORIGINALS_FOLDER_NAME}" \) -prune -o \
       -type f \( -iname "*.mp4" -o -iname "*.m4v" -o -iname "*.mov" \
                       -o -iname "*.mkv" -o -iname "*.webm" -o -iname "*.avi" \) -print0
   )
@@ -4451,6 +4762,7 @@ step11_unpack_archives() {
         -not -path "./${EMPTY_ITEMS_BUCKET_NAME}/*" \
         -not -path "./${SIMILAR_ITEMS_BUCKET_NAME}/*" \
         -not -path "./${VHS_TEST_FOLDER_NAME}/*" \
+        -not -path "./${JXL_ORIGINALS_FOLDER_NAME}/*" \
         -not -path "*/.lg_unpack.*" \
         -print0
     )
@@ -5719,7 +6031,7 @@ step13_vhs_height_test() {
     if [[ "$n" -ge 3 ]]; then break; fi
   done < <(
     find . \( -path "./${EMPTY_ITEMS_BUCKET_NAME}" -o -path "./${SIMILAR_ITEMS_BUCKET_NAME}" \
-              -o -path "./${VHS_TEST_FOLDER_NAME}" \
+              -o -path "./${VHS_TEST_FOLDER_NAME}" -o -path "./${JXL_ORIGINALS_FOLDER_NAME}" \
               -o -path "./.local-gallery" -o -path "./.git" \) -prune -o \
       -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.avif" \) \
       ! -name "*_temp*" ! -name "*_scaled_temp*" ! -name "*_vhs_temp*" ! -name "*_final_temp*" \
@@ -5733,7 +6045,7 @@ step13_vhs_height_test() {
       if [[ "$n" -ge 3 ]]; then break; fi
     done < <(
       find . \( -path "./${EMPTY_ITEMS_BUCKET_NAME}" -o -path "./${SIMILAR_ITEMS_BUCKET_NAME}" \
-                -o -path "./${VHS_TEST_FOLDER_NAME}" \
+                -o -path "./${VHS_TEST_FOLDER_NAME}" -o -path "./${JXL_ORIGINALS_FOLDER_NAME}" \
                 -o -path "./.local-gallery" -o -path "./.git" \) -prune -o \
         -type f -iname "*.mp4" \
         ! -name "*_temp*" ! -name "*_scaled_temp*" ! -name "*_vhs_temp*" ! -name "*_final_temp*" \
@@ -5838,7 +6150,7 @@ step13_apply_vhs_effect() {
     images+=("$file")
   done < <(
     find . \( -path "./${EMPTY_ITEMS_BUCKET_NAME}" -o -path "./${SIMILAR_ITEMS_BUCKET_NAME}" \
-              -o -path "./${VHS_TEST_FOLDER_NAME}" \
+              -o -path "./${VHS_TEST_FOLDER_NAME}" -o -path "./${JXL_ORIGINALS_FOLDER_NAME}" \
               -o -path "./.local-gallery" -o -path "./.git" \) -prune -o \
       -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.avif" \) \
       ! -name "*_temp*" ! -name "*_scaled_temp*" ! -name "*_vhs_temp*" ! -name "*_final_temp*" \
@@ -5849,7 +6161,7 @@ step13_apply_vhs_effect() {
     videos+=("$file")
   done < <(
     find . \( -path "./${EMPTY_ITEMS_BUCKET_NAME}" -o -path "./${SIMILAR_ITEMS_BUCKET_NAME}" \
-              -o -path "./${VHS_TEST_FOLDER_NAME}" \
+              -o -path "./${VHS_TEST_FOLDER_NAME}" -o -path "./${JXL_ORIGINALS_FOLDER_NAME}" \
               -o -path "./.local-gallery" -o -path "./.git" \) -prune -o \
       -type f -iname "*.mp4" \
       ! -name "*_temp*" ! -name "*_scaled_temp*" ! -name "*_vhs_temp*" ! -name "*_final_temp*" \
@@ -6585,7 +6897,7 @@ step_color_grade() {
     images+=("$file")
   done < <(
     find . \( -path "./${EMPTY_ITEMS_BUCKET_NAME}" -o -path "./${SIMILAR_ITEMS_BUCKET_NAME}" \
-              -o -path "./${VHS_TEST_FOLDER_NAME}" \
+              -o -path "./${VHS_TEST_FOLDER_NAME}" -o -path "./${JXL_ORIGINALS_FOLDER_NAME}" \
               -o -path "./.local-gallery" -o -path "./.git" \) -prune -o \
       -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" \
                  -o -iname "*.webp" -o -iname "*.avif" \) \
@@ -6597,7 +6909,7 @@ step_color_grade() {
     videos+=("$file")
   done < <(
     find . \( -path "./${EMPTY_ITEMS_BUCKET_NAME}" -o -path "./${SIMILAR_ITEMS_BUCKET_NAME}" \
-              -o -path "./${VHS_TEST_FOLDER_NAME}" \
+              -o -path "./${VHS_TEST_FOLDER_NAME}" -o -path "./${JXL_ORIGINALS_FOLDER_NAME}" \
               -o -path "./.local-gallery" -o -path "./.git" \) -prune -o \
       -type f -iname "*.mp4" \
       ! -name "*_temp*" ! -name "*_scaled_temp*" ! -name "*_vhs_temp*" ! -name "*_final_temp*" \
@@ -6891,6 +7203,7 @@ step_option_vars() {
     11) printf "%s" "STEP9_TRIM_END_SECONDS" ;;
     14) printf "%s" "STEP13_VHS_HEIGHT" ;;
     15) printf "%s" "COLOR_GRADE_BRIGHTNESS COLOR_GRADE_CONTRAST COLOR_GRADE_SATURATION COLOR_GRADE_TEMPERATURE COLOR_GRADE_HUE" ;;
+    17) printf "%s" "JXL_KEEP_ORIGINALS" ;;
     *)  printf "" ;;
   esac
 }
@@ -6903,6 +7216,7 @@ step_choose_options() {
     11) choose_step9_trim_end_seconds ;;
     14) choose_step13_vhs_scale ;;
     15) choose_color_grade ;;
+    17) choose_jxl_keep_originals ;;
   esac
 }
 
