@@ -6,6 +6,8 @@
 //
 //   <library>/.local-gallery/AI-INSTRUCTIONS.md   the instructions (read first)
 //   <library>/.local-gallery/ai/lg.py             the tool that makes the changes
+//   <library>/.local-gallery/VARIATIONS-AI-INSTRUCTIONS.md, ai/vx.py
+//                                                 the same two for Variations
 //
 // A copy is rewritten only when it differs, so every library carries the
 // instructions and tool of the app that last opened it.
@@ -21,6 +23,9 @@ const SOURCE_DIR = path.join(__dirname, "..", "library-ai");
 const FILES = [
   { from: "AI-INSTRUCTIONS.md", to: [".local-gallery", "AI-INSTRUCTIONS.md"] },
   { from: "lg.py", to: [".local-gallery", "ai", "lg.py"], mode: 0o755 },
+  // Variations (the prompt composer): its own instructions and tool.
+  { from: "VARIATIONS-AI-INSTRUCTIONS.md", to: [".local-gallery", "VARIATIONS-AI-INSTRUCTIONS.md"] },
+  { from: "vx.py", to: [".local-gallery", "ai", "vx.py"], mode: 0o755 },
 ];
 
 // What v1.7.74 wrote instead, removed if they are still exactly the app's own

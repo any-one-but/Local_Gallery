@@ -21,6 +21,12 @@ Where things are, from the library folder (the folder that holds the hidden
 - `.local-gallery/ai/work/` -- your scratch space for one job (plans, drafts,
   scores, staging). One subfolder per job; delete it when the job is done.
 
+**Variations** -- the owner's prompt composer, kept in the same hidden folder
+-- has instructions and a tool of its own:
+`.local-gallery/VARIATIONS-AI-INSTRUCTIONS.md` and `.local-gallery/ai/vx.py`.
+For any job about prompts, blocks, variants, word banks or takes, read that
+file instead of this one.
+
 **Nothing for you lives outside `.local-gallery/`, and nothing you make may
 go there either**: no notes, guides, temp folders or bucket folders in the
 library root or inside a Model or Set. The app shows every folder there as a
@@ -706,7 +712,8 @@ You never need these, since `lg.py` reads them for you, but so you know:
 | `custom-thumbnails.log.json` | Picked thumbnails, crops, video frames. |
 | `appearance-*.log.json`, `preferences.*.log.json`, `keyboard-configuration.log.json` | The user's settings. |
 | `trash.log.json` | Where Trash items came from (for Put Back). |
-| `daily-journals.log.json`, `variations.json`, `lock.log.json` | The user's journal, prompt composer, app lock. |
+| `daily-journals.log.json`, `lock.log.json` | The user's journal, app lock. |
+| `variations.json` | The user's prompt composer (Variations). Changed only through `ai/vx.py`; see `VARIATIONS-AI-INSTRUCTIONS.md`. |
 | `thumbs/`, `catalog/` | Caches. |
 | `AI-INSTRUCTIONS.md` | This file. |
 | `ai/` | The shared desk between AI tools and the app: `lg.py`, `models/` (what is kept about each Model), `work/` (your scratch space), `journal.jsonl` (every change), `backups/` (the tags file before each change), `requests/`, `results/`, `app-status.json`. |
