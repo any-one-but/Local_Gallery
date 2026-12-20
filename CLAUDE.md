@@ -105,7 +105,8 @@ rejects with its error as a plain string.
   stops Chromium asking, so the gallery itself still has no menu.
 - `session.js` -- the unlock-survives-a-reload state and the watchdog.
 - `library-ai.js` -- `library_ai_install`: writes `library-ai/AI-INSTRUCTIONS.md`
-  and `library-ai/lg.py` into each library opened (`.local-gallery/` and
+  and `library-ai/lg.py` (and Variations' `VARIATIONS-AI-INSTRUCTIONS.md` and
+  `vx.py`) into each library opened (`.local-gallery/` and
   `.local-gallery/ai/`), only when they differ, and removes two old
   `CLAUDE.md`s an earlier version wrote; `markClosed` on quit. See "AI agents
   and the library". `collage_frame` / `collage_duration` (in `commands.js`,
@@ -1408,7 +1409,13 @@ embedded page wrote, so libraries keep their projects. It is read the first
 time Variations is opened, not at app start. If the bridge or the metadata
 folder cannot be had it falls back to localStorage (`variations.state.v1` /
 `variations.ui.v1`) and the top bar says so (`#vxHostNote`). A stored `dusk`
-flag is dropped on load. Export writes `YYMMDD-HHMMSS - Variations.json` to
+flag is dropped on load. Once loaded, the file is also watched for an AI
+agent's changes (vx.py; see "AI agents and the library"): every 1.5 s
+`outsideTick` (main.js) stats it, and a file holding a state other than the
+one the app last read or wrote (`FILE` in store.js) replaces the document in
+memory, redrawn in place if open -- after the user stops typing in a field,
+closes a dialog, ends a drag and the pending save is out; a user save that
+lands first wins. Nothing is shown about it. Export writes `YYMMDD-HHMMSS - Variations.json` to
 Downloads (`write_download_file`), the JSON carrying `exportedAt` /
 `exportedAtLocal` beside the document; Import is a file pick that merges
 (reads only `projects`).
@@ -3369,6 +3376,24 @@ The app's half (`features/outside-edits.js`, started from `boot.js`):
   so an agent asks the app instead of decoding media itself, which costs it far
   more usage. The pace is gentle on purpose (Checkpoint 0359: a library-wide
   run at full width once locked the Mac up).
+- **Variations** has its own pair, also from `library-ai/`:
+  `.local-gallery/VARIATIONS-AI-INSTRUCTIONS.md` and `.local-gallery/ai/vx.py`
+  (2026-12-20, Jo asked for AI tools that edit Variations).
+  `AI-INSTRUCTIONS.md` sends agents there for prompt work. vx.py reads and
+  writes `variations.json` through 45 checked ops (`vx.py ops`), singly or
+  from a JSON plan written all or nothing, with backups and `undo` in `ai/`
+  and entries in the shared `journal.jsonl` (`"tool": "vx.py"`). It
+  **mirrors store.js, prompt.js and actions.js** -- normalize, conditions,
+  banks, notes, arrangements, takes, assembly -- so `vx.py prompt` is what
+  Copy gives: change them together (it was checked by loading the real
+  store.js/prompt.js in node against 1,500 random projects: same prompt, and
+  the app's normalize leaves vx.py's output unchanged). The app's half is in
+  the Variations modules (`FILE`, `outsideChange`, `replaceState` in
+  store.js; `outsideTick` in main.js; see "Where the document lives") and
+  `variations` in `app-status.json` (`LGVariations.outsideStatus()`: loaded,
+  open, the file's SHA-256 as last read or written, `source`
+  read/wrote/outside, `waitingBecause`), which vx.py reads to say whether
+  its change was taken or saved over.
 - lg.py never draws pictures itself (its Pillow fallback is gone) and refuses
   anything under the Storage folder. Its Tag rules mirror the app's: change
   them together (Tag storage and Sources are `TAG_HOLDERS`).
