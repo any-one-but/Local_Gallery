@@ -23,7 +23,9 @@
 //   to ai/results. Picture requests run in the background.
 // - ai/app-status.json says the app is open, whether a library is loaded and
 //   which tags file it holds (a SHA-256), so the tool can wait for the app to
-//   confirm a change.
+//   confirm a change. It also says what Variations holds (loaded, on screen,
+//   the SHA-256 of variations.json as it last read or wrote it), for vx.py,
+//   the Variations tool; Variations watches its own file (variations/main.js).
 //
 // There is no guard against the user and an agent changing Tags in the same
 // moment (Jo's call: keep it simple); whichever writes last wins. Nothing runs
@@ -444,6 +446,11 @@ async function outsideEditsWriteStatus() {
     waitingBecause: ready ? outsideEditsWaitReason() : "the library is not open (locked or loading)",
     tagsDoc: { sha256: OUTSIDE_EDITS.sha256, loadedAt: OUTSIDE_EDITS.loadedAt },
     lastOutsideReload: OUTSIDE_EDITS.lastReload,
+    // What Variations holds (variations/main.js), for vx.py.
+    variations:
+      window.LGVariations && typeof window.LGVariations.outsideStatus === "function"
+        ? window.LGVariations.outsideStatus()
+        : { loaded: false, open: false },
     pictures:
       typeof COLLAGE_JOB !== "undefined" && COLLAGE_JOB
         ? { kind: COLLAGE_JOB.kind, model: COLLAGE_JOB.model, done: COLLAGE_JOB.done, total: COLLAGE_JOB.total }

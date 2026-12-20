@@ -224,6 +224,76 @@ export const HOST = {
 
 export const isApp = () => HOST.mode === "app";
 
+/* ---------- Edits from outside the app ----------
+   An AI agent edits this file with .local-gallery/ai/vx.py (library-ai/ in
+   the app's source; see "AI agents and the library" in CLAUDE.md). Once the
+   document is loaded the app holds it in memory and writes the whole of it on
+   every save, so without this an agent's change would be lost the next time
+   the user touched anything. FILE is what the app knows of the file: the
+   state it last read or wrote (as JSON.stringify writes it), its size:mtime
+   once seen, and its SHA-256, which app-status.json reports so vx.py can
+   tell its change has been taken. main.js polls (checkOutsideFile). Nothing
+   of it is ever shown (Jo, 2026-12-09: AI work stays off screen). */
+export const FILE = {
+  canon: null,      // JSON.stringify(state) as last read or written
+  sig: "",          // size:mtime of the file once seen to hold canon
+  badSig: "",       // a file that did not parse, left alone until it changes
+  sha256: "",
+  source: "",       // "read" | "wrote" | "outside"
+  at: 0,
+  waiting: "",      // why an outside change is being held back
+  writing: 0,       // a save on its way to disk, not yet noted
+};
+
+export async function sha256Hex(bytes) {
+  try {
+    const d = await crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(d)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  } catch (e) { return ""; }
+}
+
+async function noteFile(canon, bytes, source) {
+  FILE.canon = canon;
+  FILE.sig = "";
+  FILE.sha256 = bytes ? await sha256Hex(bytes) : "";
+  FILE.source = source;
+  FILE.at = now();
+}
+
+/* A document an outside tool wrote takes the place of the one in memory.
+   The view (ui) stays as it is; only the document changes. */
+export function replaceState(next, canon, bytes) {
+  clearTimeout(saveTimer);
+  saveTimer = null;
+  state = normalize(next);
+  invalidateDeps();
+  return noteFile(canon, bytes, "outside");
+}
+
+/* What the file holds now, if it is not what the app last read or wrote:
+   { doc, canon, bytes }. null when there is nothing new. */
+export async function outsideChange() {
+  if (!isApp() || !state || FILE.writing) return null;
+  let st = null;
+  try { st = await HOST.invoke("stat_path", { path: HOST.file }); } catch (e) { return null; }
+  const sig = st ? st.size + ":" + st.mtime_ms : "";
+  if (!sig || sig === FILE.sig || sig === FILE.badSig) return null;
+  let bytes, doc;
+  try {
+    const raw = await HOST.invoke("read_file_bytes", { path: HOST.file });
+    bytes = raw instanceof Uint8Array ? raw : new Uint8Array(raw || []);
+    doc = JSON.parse(new TextDecoder().decode(bytes));
+  } catch (e) { doc = null; }
+  if (!doc || !doc.state || !Array.isArray(doc.state.projects) || !doc.state.projects.length) {
+    FILE.badSig = sig;   // half-written or broken: keep the app's own copy
+    return null;
+  }
+  FILE.badSig = "";
+  const canon = JSON.stringify(doc.state);
+  if (canon === FILE.canon) { FILE.sig = sig; return null; }
+  return { doc, canon, bytes };
+}
+
 export async function hostInit() {
   const invoke = window.__lgIpc ? window.lgInvoke : null;
   if (typeof invoke !== "function") {
@@ -255,8 +325,10 @@ export async function hostRead() {
     return out;
   }
   try {
-    const bytes = await HOST.invoke("read_file_bytes", { path: HOST.file });
-    const doc = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes)));
+    const raw = await HOST.invoke("read_file_bytes", { path: HOST.file });
+    const bytes = raw instanceof Uint8Array ? raw : new Uint8Array(raw || []);
+    const doc = JSON.parse(new TextDecoder().decode(bytes));
+    if (doc && doc.state) await noteFile(JSON.stringify(doc.state), bytes, "read");
     return { state: doc && doc.state, ui: doc && doc.ui };
   } catch (e) {
     /* First run in this library: the file simply does not exist yet. */
@@ -273,9 +345,13 @@ export function hostWrite() {
     return Promise.resolve();
   }
   const json = JSON.stringify({ version: 1, savedAt: now(), state, ui }, null, 2);
-  const bytes = Array.from(new TextEncoder().encode(json));
-  return HOST.invoke("write_file_bytes", { path: HOST.file, bytes })
-    .catch((e) => { toast("Could not save: " + e); });
+  const encoded = new TextEncoder().encode(json);
+  const canon = JSON.stringify(state);
+  FILE.writing++;
+  return HOST.invoke("write_file_bytes", { path: HOST.file, bytes: Array.from(encoded) })
+    .then(() => noteFile(canon, encoded, "wrote"))
+    .catch((e) => { toast("Could not save: " + e); })
+    .finally(() => { FILE.writing--; });
 }
 
 /* Read once, the first time Variations is opened. */
@@ -614,6 +690,7 @@ export function pruneConditionSources(p) {
 }
 
 export let saveTimer = null;
+export const savePending = () => !!saveTimer;
 export function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => { saveTimer = null; hostWrite(); }, 180);

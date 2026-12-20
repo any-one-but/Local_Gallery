@@ -3,8 +3,8 @@
 
 // -- imports (generated) --
 import { copyText, exportJson, importJson, newProject, saveTake } from "./actions.js";
-import { $, ROOT, closeDialog } from "./dom.js";
-import { cancelChipDrag, cancelDrag } from "./drag.js";
+import { $, ROOT, closeDialog, dialogOpen } from "./dom.js";
+import { cancelChipDrag, cancelDrag, dragState } from "./drag.js";
 import { showHelp } from "./help.js";
 import { clearSearch, focusSearch, handleKey } from "./keys.js";
 import { closeLookMenu, toggleLookMenu } from "./look.js";
@@ -12,7 +12,7 @@ import { renderAll } from "./output.js";
 import { assemble } from "./prompt.js";
 import { newBank } from "./rail.js";
 import { growEditors, setSearchQuery } from "./stack.js";
-import { HOST, ensureState, flushSave, load, save, state, ui } from "./store.js";
+import { FILE, HOST, ensureState, flushSave, isApp, load, outsideChange, replaceState, save, savePending, state, ui } from "./store.js";
 // -- end imports --
 
 /* ============================================================
@@ -56,6 +56,7 @@ export async function openVariations() {
   }
   await loaded;
   ensureState();
+  startOutsideWatch();
   if (!open) return false;  // closed again while the file was being read
   applyHostChrome();
   $("#vxSearchInput").value = ui.searchQuery || "";
@@ -97,11 +98,81 @@ export function toggleVariations() {
   return true;
 }
 
+/* ============================================================
+   Edits from outside the app (vx.py; see store.js, FILE)
+   ------------------------------------------------------------
+   Once the document is loaded, the file is looked at every
+   1.5 s. A change written from outside is taken in place --
+   re-drawn where it stands if Variations is open -- unless the
+   user is in the middle of something here (typing in a field, a
+   dialog, a drag, an edit not yet saved); then it waits, and if
+   the user's next save lands first, the user's edit wins and
+   vx.py says so. Never anything on screen about it.
+   ============================================================ */
+
+export const OUTSIDE_POLL_MS = 1500;
+export let outsideTimer = null;
+export let outsideTicking = false;
+
+export function startOutsideWatch() {
+  if (outsideTimer || !isApp()) return;
+  outsideTimer = setInterval(outsideTick, OUTSIDE_POLL_MS);
+}
+
+export function outsideWaitReason() {
+  if (!open) return "";
+  if (dialogOpen()) return "a Variations dialog is open";
+  if (dragState || ROOT.classList.contains("dragging")) return "something is being dragged in Variations";
+  const a = document.activeElement;
+  if (a && ROOT.contains(a) && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable))
+    return "the user is typing in Variations";
+  if (savePending()) return "an edit in Variations is being saved";
+  return "";
+}
+
+export async function outsideTick() {
+  if (outsideTicking) return;
+  outsideTicking = true;
+  const before = FILE.sha256 + "|" + FILE.waiting;
+  try {
+    const change = await outsideChange();
+    if (change) {
+      FILE.waiting = outsideWaitReason();
+      if (!FILE.waiting) {
+        await replaceState(change.doc.state, change.canon, change.bytes);
+        if (open) renderAll();
+      }
+    } else {
+      FILE.waiting = "";
+    }
+  } catch (e) {
+    console.warn("Variations: could not check the file:", e);
+  } finally {
+    outsideTicking = false;
+  }
+  /* The status file is how vx.py hears that its change was taken (or lost). */
+  if (FILE.sha256 + "|" + FILE.waiting !== before && typeof outsideEditsWriteStatus === "function") {
+    outsideEditsWriteStatus();
+  }
+}
+
+export function outsideStatus() {
+  return {
+    loaded: !!loaded && !!state && isApp(),
+    open,
+    sha256: FILE.sha256,
+    source: FILE.source,
+    at: FILE.at,
+    waitingBecause: FILE.waiting,
+  };
+}
+
 window.LGVariations = Object.freeze({
   open: openVariations,
   close: closeVariations,
   toggle: toggleVariations,
   isOpen,
+  outsideStatus,
   /* For the console and test scripts. */
   get state() { return state; },
   get host() { return HOST; },
