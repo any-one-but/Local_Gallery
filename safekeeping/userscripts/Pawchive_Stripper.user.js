@@ -1,12 +1,11 @@
-
 // ==UserScript==
-// @name         PartyGuest
+// @name         Pawchive Stripper
 // @namespace    https://github.com/any-one-but/Local_Gallery
-// @version      01.13.23
+// @version      02.00.00
 // @description  A tool for downloading images and videos from Coomer/Kemono/Pawchive
 // @author       normal person
-// @updateURL    https://raw.githubusercontent.com/any-one-but/Local_Gallery/main/safekeeping/userscripts/PartyGuest.user.js
-// @downloadURL  https://raw.githubusercontent.com/any-one-but/Local_Gallery/main/safekeeping/userscripts/PartyGuest.user.js
+// @updateURL    https://raw.githubusercontent.com/any-one-but/Local_Gallery/main/safekeeping/userscripts/Pawchive_Stripper.user.js
+// @downloadURL  https://raw.githubusercontent.com/any-one-but/Local_Gallery/main/safekeeping/userscripts/Pawchive_Stripper.user.js
 // @match        *://coomer.st/*
 // @match        *://kemono.cr/*
 // @match        *://pawchive.pw/*
@@ -17,6 +16,9 @@
 // @grant        GM_xmlhttpRequest
 // @connect      *
 // ==/UserScript==
+// This is the script that used to be called PartyGuest. The settings, filters and
+// caches it keeps in the browser still go by their old names on purpose, so
+// nothing saved under PartyGuest is lost.
 // Gallery keybinds (right hand): ← / A = previous; → / D = next; 1 = -10 files; 3 = +10 files; Q = -10s; E = +10s; Space = play/pause; ` = close gallery.
 // Gallery keybinds (left hand): ← / J = previous; → / L = next; 8 = -10 files; 0 = +10 files; U = -10s; O = +10s; Space = play/pause; Backspace = close gallery.
 // Additional keybinds: G = toggle fullscreen; F = cycle filters (all/images/videos); R = toggle random order; P = toggle slideshow; T = toggle looping.
@@ -102,919 +104,479 @@ const PARTY_GUEST_CSS = `
   background: transparent !important;
 }
 
-/* HUD */
+/* ---- The panel --------------------------------------------------------------
+   Follows STRIPPER_UI_STYLE_GUIDE.md: one warm dark panel, one accent (the
+   colour of Pawchive's paw logo), used at fixed strengths. The colour variables
+   on :root above are the site's own names, so everything of ours carries its own
+   values here instead of repainting the site. */
 
-#partyHUD {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: 0px;
-  z-index: 9999;
-  background: var(--color1-primary);
-  color: var(--color0-primary);
-  padding: 8px 12px;
-  border-radius: 4px;
-  border: 1px solid var(--color1-tertiary);
-  font: 12px/1.4 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  box-shadow: 0 10px 30px var(--color1-primary-transparent);
-  width: max-content;
-  max-width: 98vw;
+#pgMenuOverlay,
+#pgGalleryOverlay,
+.post-number-badge,
+.pg-badge,
+.pg-btn {
+  --color0-primary: #f2ece1;
+  --color0-secondary: #bdb1a0;
+  --color0-tertirary: rgba(255, 255, 255, .14);
+  --color1-primary: #211d19;
+  --color1-secondary: #141210;
+  --color1-secondary-transparent: #3d322c;
+  --color1-tertiary: rgba(255, 255, 255, .14);
+  --anchor-internal-color2-primary: #cc9d97;
 }
 
-#partyHUD .full {
-  width: auto;
-}
-
-#pgToastStack {
-  position: absolute;
-  left: 50%;
-  bottom: 100%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  align-items: center;
-  pointer-events: none;
-  margin-bottom: 8px;
-  z-index: 2;
-}
-
-.pg-toast {
-  background: var(--color1-primary);
-  color: var(--color0-primary);
-  border: 1px solid var(--color1-tertiary);
-  border-radius: 3px;
-  padding: 6px 10px;
-  font-size: 11px;
-  box-shadow: 0 8px 20px var(--color1-primary-transparent);
-  max-width: min(520px, 86vw);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-#hudRow {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-  width: auto;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-
-#hudRow > button {
-  flex: 0 0 auto;
-}
-
-#partyHUD input[type="text"],
-#partyHUD input[type="number"] {
-  background: var(--color1-primary);
-  color: var(--color0-primary);
-  border: 1px solid var(--color1-tertiary);
-  border-radius: 2px;
-  padding: 6px 8px;
-  font-size: 12px;
-  outline: none;
-}
-
-#partyHUD button {
-  font-size: 12px;
-  padding: 6px 10px;
-  font-weight: 600;
-  color: var(--color0-primary);
-  background: var(--color1-secondary);
-  border: 1px solid var(--color1-tertiary);
-  border-radius: 2px;
-  cursor: pointer;
-  text-shadow: none;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, .45);
-  transition: background .15s ease, border-color .15s ease, transform .05s ease;
-  user-select: none;
-  white-space: nowrap;
-}
-
-#partyHUD button:hover:not(:disabled) {
-  background: var(--color1-secondary-transparent);
-  border-color: var(--color0-secondary);
-}
-
-#partyHUD button:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-#partyHUD .pg-icon-btn {
-  width: 30px;
-  padding: 6px;
-  font-size: 14px;
-}
-
-#pgMenuCard #partyHUD {
-  position: relative;
-  left: auto;
-  bottom: auto;
-  transform: none;
-  z-index: auto;
-  width: 100%;
-  max-width: none;
-  border: 0;
-  border-radius: 0;
-  padding: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-#pgMenuCard #hudRow {
-  flex-wrap: wrap;
-  overflow: visible;
-}
-
-#pgMenuCard #hudRow > button {
-  flex: 0 0 auto;
-}
-
-.pg-hud-section {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--color1-tertiary);
-}
-
-.pg-hud-section:last-child {
-  border-bottom: none;
-}
-
-.pg-hud-title {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: .08em;
-  color: var(--color0-secondary);
-}
-
-#hudFilters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-#hudFilters > button {
-  flex: 0 0 auto;
-}
-
-#hudFilters input[type="text"],
-#hudFilters input[type="number"] {
-  width: auto;
-  min-width: 90px;
-  flex: 1 1 120px;
-}
-
-/* Menu overlay */
-
-html.pg-menu-open,
-body.pg-menu-open {
-  overflow: auto !important;
-  overscroll-behavior: auto;
-}
-
-@media (min-width: 901px) {
-  body.pg-menu-open #main {
-    margin-right: min(360px, 38vw);
-  }
-}
+#pgGalleryOverlay { font: 700 12px/1.35 Arial, sans-serif; }
+#pgGalleryOverlay button { font-family: Arial, sans-serif; }
 
 #pgMenuOverlay {
   position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
+  top: 16px;
+  right: 16px;
+  z-index: 2147483646;
   display: none;
-  background: transparent;
-  z-index: 2147483000;
-  width: min(360px, 38vw);
-  min-width: 300px;
-  max-width: 100vw;
-  margin: 0;
-  pointer-events: auto;
-  isolation: isolate;
-}
-
-#pgMenuOverlay.active {
-  display: block;
-}
-
-#pgMenuCard {
-  position: relative;
-  z-index: 1;
-  pointer-events: auto;
-  resize: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 360px;
+  max-width: calc(100vw - 16px);
+  max-height: max(200px, calc(100vh - var(--pg-panel-top, 16px) - 16px));
   overflow: hidden;
-  width: 100%;
-  max-width: none;
-  height: 100vh;
-  max-height: 100vh;
-  min-width: 0;
-  min-height: 240px;
-  left: auto !important;
-  top: auto !important;
-  transform: none;
-  background: var(--color1-secondary);
-  color: var(--color0-primary);
-  border: 0;
-  border-left: 1px solid var(--color1-tertiary);
-  border-radius: 0;
-  display: flex;
-  flex-direction: column;
-  box-shadow: none;
-  overscroll-behavior: contain;
+  isolation: isolate;
+  border: 1px solid rgba(204, 157, 151, .4);
+  border-radius: 10px;
+  background: #141210;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, .6);
+  color: #f2ece1;
+  font: 700 12px/1.35 Arial, sans-serif;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  color-scheme: dark;
 }
 
-#pgMenuCard.pg-overlay-dragging {
-  cursor: grabbing;
-}
+#pgMenuOverlay.active { display: flex; }
 
-#pgMenuCard .pg-menu-resize-handle {
-  display: none;
-}
+/* The gallery fills the window, so the panel steps out of its way. */
+html.pg-gallery-open #pgMenuOverlay { display: none !important; }
 
-#pgMenuCard .pg-menu-resize-handle.pg-menu-resize-nw {
-  top: 0;
-  left: 0;
-  cursor: nwse-resize;
-}
+#pgMenuOverlay * { box-sizing: border-box; font-family: Arial, sans-serif; }
+#pgMenuOverlay [hidden] { display: none !important; }
 
-#pgMenuCard .pg-menu-resize-handle.pg-menu-resize-ne {
-  top: 0;
-  right: 0;
-  cursor: nesw-resize;
-}
-
-#pgMenuCard .pg-menu-resize-handle.pg-menu-resize-sw {
-  left: 0;
-  bottom: 0;
-  cursor: nesw-resize;
-}
-
-#pgMenuCard .pg-menu-resize-handle.pg-menu-resize-se {
-  right: 0;
-  bottom: 0;
-  cursor: nwse-resize;
-}
-
-#pgMenuHeader {
-  padding: 10px 10px 0;
-  border-bottom: 1px solid var(--color1-tertiary);
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 10px;
-  flex-wrap: wrap;
-  cursor: default;
-  user-select: none;
-}
-
-#pgMenuHeader .title {
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--color0-primary);
-  letter-spacing: .02em;
-  order: 1;
-}
-
-#pgMenuTabs {
-  display: flex;
-  gap: 2px;
-  align-items: center;
-  flex-wrap: wrap;
-  width: 100%;
-  order: 3;
-}
-
-#pgMenuTabs .pgMenuTabBtn {
-  white-space: nowrap;
-  border-radius: 4px 4px 0 0;
-  border-bottom-color: var(--color1-tertiary);
-  background: rgba(255, 255, 255, 0.06);
-  padding: 4px 10px;
-  font-size: 12px;
-  color: var(--color0-secondary);
-}
-
-#pgMenuTabs .pgMenuTabBtn.active {
-  background: var(--color1-secondary);
-  border-bottom-color: var(--color1-secondary);
-  position: relative;
-  top: 1px;
-  color: var(--color0-primary);
-}
-
-#pgMenuTabs .pgMenuTabBtn .pg-tab-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 16px;
-  height: 16px;
-  margin-left: 6px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background: var(--rain-red);
-  color: #ffffff;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-#pgMenuBody {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.pgMenuTabPanel {
-  display: none;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
-  width: 100%;
-}
-
+#pgMenuCard,
+#pgMenuBody,
 .pgMenuTabPanel.active {
   display: flex;
-}
-
-#pgMenuOptionsBody,
-#pgMenuInfoBody,
-#pgMenuGroupsBody,
-#pgMenuKeybindsBody,
-#pgMenuErrorBody,
-#pgMenuDownloadsBody {
-  padding: 10px 10px 12px;
-  overflow: auto;
-  min-height: 0;
-  flex: 1 1 auto;
-  font-size: 12px;
-  color: var(--color0-primary);
-  overscroll-behavior: contain;
-}
-
-#pgMenuDownloadsBody > .pg-hud-section {
-  padding: 10px 12px;
-}
-
-#pgMenuDownloadsBody #pgMenuGroupsBody {
-  padding: 0;
-  overflow: visible;
-  flex: 0 0 auto;
-  min-height: auto;
-}
-
-#pgMenuDownloadsBody .pg-queue-section {
-  border-top: 1px solid var(--color1-tertiary);
-}
-
-#pgMenuQueueBody {
-  display: flex;
   flex-direction: column;
-  gap: 8px;
+  flex: 0 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+.pgMenuTabPanel { display: none; }
+
+#pgMenuHeader {
+  flex: 0 0 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px 0 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, .1);
+  background: linear-gradient(90deg, #33261a, #1a1613);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+#pgMenuOverlay.pg-dragging #pgMenuHeader { cursor: grabbing; }
+#pgMenuHeader .title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #cc9d97;
+  font-size: 12px;
+  font-weight: 900;
+}
+#pgHeadCount { flex: 0 0 auto; color: #bdb1a0; font-size: 11px; }
+
+#pgMenuOverlay.pg-collapsed #pgMenuHeader { border-bottom: 0; }
+#pgMenuOverlay.pg-collapsed #pgMenuTabs,
+#pgMenuOverlay.pg-collapsed #pgMenuBody { display: none; }
+
+#pgMenuTabs {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 10px 10px 0;
 }
 
-@media (max-width: 900px) {
-  #pgMenuOverlay {
-    position: fixed;
-    top: 0;
-    left: auto;
-    right: 0;
-    bottom: 0;
-    width: min(360px, 100vw);
-    min-width: 0;
-    max-width: 100vw;
-    margin: 0;
-  }
-
-  #pgMenuCard {
-    height: 100vh;
-    max-height: 100vh;
-  }
-}
+/* Buttons */
 
 #pgMenuCard button {
-  font-size: 12px;
-  padding: 4px 10px;
-  font-weight: 600;
-  color: var(--color0-primary);
-  background: var(--color1-primary);
-  border: 1px solid var(--color1-tertiary);
-  border-radius: 2px;
+  appearance: none;
+  width: 100%;
+  min-height: 32px;
+  margin: 0;
+  padding: 0 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .08);
+  color: #f2ece1;
+  font: 700 12px/1 Arial, sans-serif;
+  text-align: center;
+  text-shadow: none;
+  text-transform: none;
+  letter-spacing: normal;
+  box-shadow: none;
   cursor: pointer;
   user-select: none;
-  white-space: nowrap;
-  text-shadow: none;
-  box-shadow: none;
-  transition: background .15s ease, border-color .15s ease, transform .05s ease;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+#pgMenuCard button:hover:not(:disabled) {
+  background: rgba(204, 157, 151, .2);
+  border-color: rgba(204, 157, 151, .55);
+}
+#pgMenuCard button:active:not(:disabled) { background: rgba(204, 157, 151, .28); }
+#pgMenuCard button:disabled { opacity: .42; cursor: default; }
+
+#pgMenuCard #pgCollapseBtn {
+  flex: 0 0 28px;
+  width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 7px;
+  font-size: 13px;
 }
 
-#pgMenuCard input,
-#pgMenuCard textarea,
+#pgMenuCard .pgMenuTabBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 4px;
+  border-radius: 7px;
+  color: #cfc2ae;
+}
+#pgMenuCard .pgMenuTabBtn.active {
+  background: rgba(204, 157, 151, .2);
+  border-color: rgba(204, 157, 151, .55);
+  color: #f2ece1;
+}
+#pgMenuTabs .pg-tab-badge {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(224, 138, 138, .22);
+  color: #f0c4c4;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+#pgMenuCard #dlBtn,
+#pgMenuCard #pgInfoDownloadBtn,
+#pgMenuCard #pgRetryFailedBtn {
+  border-color: rgba(204, 157, 151, .55);
+  background: #cc9d97;
+  color: #141210;
+  font-weight: 900;
+}
+#pgMenuCard #dlBtn:hover:not(:disabled),
+#pgMenuCard #pgInfoDownloadBtn:hover:not(:disabled),
+#pgMenuCard #pgRetryFailedBtn:hover:not(:disabled) { background: #dab3ad; }
+#pgMenuCard #dlBtn.stop,
+#pgMenuCard #dlBtn.stop:hover:not(:disabled) { background: #4a3323; color: #f2ece1; }
+
+#pgMenuCard #btnPageAll.active,
+#pgMenuCard #filterBtn.clear,
+#pgMenuCard #pauseBtn.play {
+  background: rgba(204, 157, 151, .2);
+  border-color: rgba(204, 157, 151, .55);
+}
+#pgMenuCard #clearFiltersBtn,
+#pgMenuCard #clearIndexCacheBtn { background: transparent; color: #bdb1a0; }
+#pgMenuCard #clearFiltersBtn:hover:not(:disabled),
+#pgMenuCard #clearIndexCacheBtn:hover:not(:disabled) {
+  background: rgba(204, 157, 151, .2);
+  color: #f2ece1;
+}
+#pgMenuCard #pg_opt_clearAllIndexCachesBtn {
+  background: rgba(224, 138, 138, .1);
+  border-color: rgba(224, 138, 138, .4);
+  color: #f0c4c4;
+}
+#pgMenuCard #pg_opt_clearAllIndexCachesBtn:hover:not(:disabled) { background: rgba(224, 138, 138, .24); }
+
+/* Panes */
+
+#pgMenuDownloadsBody,
+#pgMenuInfoBody,
+#pgMenuOptionsBody,
+#pgMenuKeybindsBody,
+#pgMenuErrorBody {
+  flex: 0 1 auto;
+  min-height: 0;
+  padding: 10px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+#pgMenuGroupsBody { padding: 0; }
+
+#partyHUD { display: flex; flex-direction: column; gap: 14px; }
+
+.pg-hud-section,
+#pgMenuBody .pg-opt-section { display: flex; flex-direction: column; gap: 8px; }
+#pgMenuBody .pg-opt-section + .pg-opt-section { margin-top: 14px; }
+#pgMenuDownloadsBody > .pg-hud-section { margin-top: 14px; }
+
+.pg-hud-title,
+#pgMenuBody .pg-opt-section-title,
+#pgMenuBody .pg-field-caption {
+  margin: 0;
+  color: #857a68;
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+}
+#pgMenuBody .pg-field-caption { letter-spacing: .06em; }
+
+.pg-filter-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 8px 12px;
+  align-items: center;
+}
+.pg-filter-rail {
+  color: #857a68;
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+.pg-filter-row-end { align-items: end; }
+.pg-filter-row-end .pg-filter-rail { line-height: 30px; }
+.pg-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pg-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; margin: 0; }
+
+#hudRow,
+#hudFilterActions { display: grid; gap: 8px; }
+#hudRow { grid-template-columns: 1.4fr .8fr; }
+#hudFilterActions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#pgMenuCard #hudFilterActions button { padding: 0 4px; }
+
+.pg-housekeeping {
+  padding-top: 14px;
+  border-top: 1px solid rgba(204, 157, 151, .14);
+}
+
+/* Fields */
+
+#pgMenuCard input[type="text"],
+#pgMenuCard input[type="number"],
 #pgMenuCard select {
+  width: 100%;
+  height: 30px;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 7px;
+  outline: none;
+  background: #211d19;
+  color: #f2ece1;
+  font: 700 12px/1 Arial, sans-serif;
+  box-shadow: none;
   pointer-events: auto;
   user-select: text;
   -webkit-user-select: text;
 }
-
-#pgMenuCard button:hover:not(:disabled) {
-  background: var(--color1-secondary-transparent);
-  border-color: var(--color0-secondary);
+#pgMenuCard input::placeholder { color: #8f806b; opacity: 1; }
+#pgMenuCard input[type="text"]:focus,
+#pgMenuCard input[type="number"]:focus,
+#pgMenuCard select:focus {
+  border-color: rgba(204, 157, 151, .7);
+  box-shadow: 0 0 0 2px rgba(204, 157, 151, .14);
 }
-
-#pgMenuCard button:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-#pgMenuBody .pg-options-note {
-  color: var(--color0-secondary);
-  font-size: 11px;
-  margin-bottom: 10px;
-}
-
-#pgMenuBody .pg-opt-section {
-  margin-bottom: 12px;
-}
-
-#pgMenuBody .pg-opt-danger-zone {
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--color1-tertiary);
-  display: flex;
-  justify-content: flex-end;
-}
-
-#pg_opt_clearAllIndexCachesBtn {
-  background: var(--rain-red);
-  color: #ffffff;
-  border-color: var(--rain-red);
-}
-
-#pg_opt_clearAllIndexCachesBtn:hover:not(:disabled) {
-  background: #d93028;
-  border-color: #d93028;
-}
-
-#pgMenuBody .pg-keybind-right {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-#pgMenuBody .pg-keybind-input {
-  width: 48px;
-  text-align: center;
-  text-transform: uppercase;
-  font-weight: 700;
-  letter-spacing: .05em;
-}
-
-#pgMenuBody .pg-keybind-clear-btn {
-  min-width: 56px;
-}
-
-#pgMenuBody .pg-keybind-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-#pgMenuBody .pg-opt-section-title {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: .08em;
-  color: var(--color0-secondary);
-  margin: 6px 0 4px;
-}
-
-#pgMenuBody .pg-opt-block {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 4px 0 8px;
-}
-
-#pgMenuBody .pg-opt-check {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--color0-primary);
-}
-
-#pgMenuBody .pg-opt-check input {
+#pgMenuCard input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+#pgMenuCard input[type="number"]::-webkit-inner-spin-button,
+#pgMenuCard input[type="number"]::-webkit-outer-spin-button { appearance: none; margin: 0; }
+#pgMenuCard input[type="checkbox"] {
+  flex: 0 0 15px;
+  width: 15px;
+  height: 15px;
   margin: 0;
+  accent-color: #cc9d97;
 }
 
-#pgMenuBody .pg-opt-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px;
-  align-items: center;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--color1-tertiary);
-}
+/* What came back */
 
-#pgMenuBody .pg-group-actions {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin: 2px 0 10px;
-}
-
-#pgMenuBody .pg-group-splitter {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-#pgMenuBody .pg-group-splitter input[type="number"] {
-  width: 112px;
-}
-
-#pgMenuBody .pg-group-row .pg-opt-right {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-#pgMenuBody .pg-group-page-section {
-  border-top: 1px solid var(--color1-tertiary);
-  margin-top: 10px;
-  padding-top: 10px;
-}
-
-#pgMenuBody .pg-group-page-section:first-of-type {
-  margin-top: 6px;
-}
-
-#pgMenuBody .pg-group-page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 4px;
-}
-
-#pgMenuBody .pg-group-page-actions {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-#pgMenuBody .pg-group-select {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  cursor: pointer;
-}
-
-#pgMenuBody .pg-group-select input {
-  margin-top: 2px;
-}
-
-#pgMenuBody .pg-group-select-text {
-  min-width: 0;
-}
-
-#pgMenuBody .pg-opt-section .pg-opt-row:last-child {
-  border-bottom: none;
-}
-
-#pgMenuBody .pg-opt-left {
-  min-width: 0;
-}
-
-#pgMenuBody .pg-opt-title {
-  font-weight: 600;
-  font-size: 12px;
-}
-
-#pgMenuBody .pg-opt-hint {
-  font-size: 11px;
-  color: var(--color0-secondary);
-  margin-top: 2px;
-}
-
-#pgMenuBody .pg-opt-right {
-  flex: 0 0 auto;
-  justify-self: end;
-}
-
-#pgMenuBody input[type="checkbox"],
-#pgMenuBody input[type="number"] {
-  background: var(--color1-primary);
-  color: var(--color0-primary);
-  border: 1px solid var(--color1-tertiary);
-  border-radius: 2px;
-  padding: 4px 6px;
-  font-size: 12px;
-  accent-color: var(--anchor-internal-color2-primary);
-  outline: none;
-}
-
-#pgMenuBody select {
-  background: var(--color1-primary);
-  color: var(--color0-primary);
-  border: 1px solid var(--color1-tertiary);
-  border-radius: 2px;
-  padding: 4px 6px;
-  font-size: 12px;
-  outline: none;
-}
-
-#pgMenuBody input[type="number"] {
-  width: 72px;
-  text-align: right;
-}
-
-#pgMenuFooter {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 12px;
-  padding: 10px;
-  border-top: 1px solid var(--color1-tertiary);
-  background: var(--color1-primary);
-}
-
-#pgMenuFooter .label {
-  font-size: 11px;
-  color: var(--color0-secondary);
-}
-
-.pg-keybinds-section {
-  margin-bottom: 12px;
-}
-
-.pg-keybinds-title {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: .08em;
-  color: var(--color0-secondary);
-}
-
-.pg-keybinds-list {
-  margin: 6px 0 0 16px;
-}
-
-.pg-keybinds-list li {
-  margin: 2px 0;
-}
-
-.pg-error-log {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.pg-error-item {
-  border: 1px solid var(--color1-tertiary);
-  border-radius: 3px;
-  padding: 6px 8px;
-  background: var(--color1-primary);
-}
-
-.pg-error-link {
-  color: var(--anchor-internal-color2-primary);
-  text-decoration: none;
-  word-break: break-all;
-}
-
-.pg-error-meta {
-  color: var(--color0-secondary);
-  font-size: 11px;
-  margin-top: 4px;
-}
-
+.pg-tray,
+#pgMenuErrorBody > .pg-options-note,
+#pgMenuErrorBody > .pg-error-log,
 .pg-info-preview {
-  margin: 0;
-  white-space: pre-wrap;
-  word-break: break-word;
-  background: var(--color1-primary);
-  border: 1px solid var(--color1-tertiary);
-  border-radius: 3px;
-  padding: 8px;
-  color: var(--color0-primary);
-  font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  padding: 12px;
+  border: 1px solid rgba(204, 157, 151, .14);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, .22);
 }
+.pg-tray { display: flex; flex-direction: column; gap: 8px; }
 
-.pg-queue-progress {
-  margin-top: 6px;
+#filterBox {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  color: #cfc2ae;
+  overflow-wrap: anywhere;
 }
+#filterBox span:empty { display: none; }
+#filterBox:not(:has(span:not(:empty))) { display: none !important; }
 
-.pg-queue-progress-track {
-  position: relative;
-  width: 100%;
-  height: 6px;
-  border: 1px solid var(--color1-tertiary);
-  border-radius: 2px;
-  background: var(--color1-secondary);
+#dlBox { display: none; flex-direction: column; gap: 8px; }
+#dlBox.pg-dl-visible { display: flex; }
+#dlSummary { display: flex; flex-direction: column; gap: 4px; }
+.pg-live-line {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+}
+.pg-live-line span {
+  color: #857a68;
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.pg-live-line strong {
+  min-width: 0;
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #f2ece1;
+  font-weight: 900;
 }
 
+#pgWrap { display: flex; align-items: center; gap: 8px; }
+#pgTrack,
+.pg-queue-progress-track {
+  flex: 1 1 auto;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .08);
+}
+#pgFill,
 .pg-queue-progress-fill {
+  width: 0;
   height: 100%;
-  width: 0%;
-  background: var(--anchor-internal-color2-primary);
-  transition: width .12s linear;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #cc9d97, #ecd2c2);
+  transition: width 120ms ease;
 }
-
+#pgBarLabel { flex: 0 0 auto; min-width: 32px; color: #bdb1a0; font-size: 11px; text-align: right; }
+.pg-queue-progress { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.pg-queue-progress-text { color: #bdb1a0; font-size: 11px; }
 .pg-queue-progress-fill.indeterminate {
   width: 35%;
   animation: pg-queue-indeterminate 1s linear infinite;
 }
-
-.pg-queue-progress-text {
-  font-size: 11px;
-  color: var(--color0-primary);
-}
-
 @keyframes pg-queue-indeterminate {
   from { transform: translateX(-120%); }
   to { transform: translateX(320%); }
 }
 
-/* Primary / special buttons */
+#pgMenuQueueBody,
+.pg-error-log { display: flex; flex-direction: column; gap: 8px; }
+.pg-error-item {
+  flex: 0 0 auto;
+  padding: 10px 12px;
+  border: 1px solid rgba(204, 157, 151, .14);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .05);
+}
+#pgMenuOverlay .pg-error-link {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #f2ece1;
+  font-weight: 900;
+  text-decoration: none;
+}
+#pgMenuOverlay a.pg-error-link { color: #cc9d97; }
+#pgMenuOverlay a.pg-error-link:hover { text-decoration: underline; }
+.pg-error-meta { margin-top: 4px; color: #bdb1a0; font-size: 11px; overflow-wrap: anywhere; }
+#pgMenuErrorBody { display: flex; flex-direction: column; gap: 8px; }
+#pgMenuErrorBody > * { flex: 0 0 auto; }
 
-#dlBtn {
-  background: var(--color1-secondary);
-  color: var(--color0-primary);
+#pgMenuInfoBody .pg-group-actions { margin-top: 14px; }
+.pg-info-preview {
+  margin: 0;
+  color: #cfc2ae;
+  font: 700 11px/1.5 Arial, sans-serif;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
-#dlBtn:hover:not(:disabled) {
-  background: var(--color1-secondary-transparent);
+/* Settings */
+
+#pgMenuBody .pg-options-note { color: #bdb1a0; font-size: 11px; line-height: 1.4; }
+#pgMenuOptionsBody > .pg-options-note { margin-bottom: 14px; }
+#pgMenuBody .pg-opt-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
-
-#dlBtn.stop {
-  background: var(--rain-red);
-  color: #ffffff;
-  border-color: var(--rain-red);
-}
-
-#pauseBtn.play {
-  background: var(--anchor-internal-color2-primary);
-  color: #ffffff;
-  border-color: var(--anchor-internal-color2-primary);
-}
-
-#filterBtn {
-  min-width: 90px;
-}
-
-#filterBtn.clear {
-  background: var(--rain-red) !important;
-  color: #ffffff;
-  border-color: var(--rain-red);
-}
-
-#btnMedia {
-  min-width: 90px;
-}
-
-#galleryBtn {
-  background: var(--color1-secondary) !important;
-  color: var(--color0-primary);
-}
-
-#galleryBtn.active {
-  background: var(--rain-red) !important;
-  color: #ffffff;
-  border-color: var(--rain-red);
-}
-
-/* Page button */
-
-#btnPageAll {
-  background: var(--color1-secondary) !important;
-  color: var(--color0-primary) !important;
-  border: 1px solid var(--color0-tertirary);
-  border-radius: 2px;
-  padding: 4px 8px;
-  font-size: 12px !important;
-  font-weight: 500 !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, .45) !important;
-  text-shadow: none !important;
+#pgMenuBody .pg-opt-left { flex: 1 1 auto; min-width: 0; }
+#pgMenuBody .pg-opt-right { flex: 0 0 156px; }
+#pgMenuBody .pg-opt-hint { margin-top: 2px; color: #857a68; font-size: 11px; }
+#pgMenuBody .pg-opt-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .03);
+  color: #f2ece1;
   cursor: pointer;
 }
-
-#btnPageAll:hover {
-  background: var(--color1-secondary-transparent);
-}
-
-#btnPageAll.active {
-  background: var(--anchor-internal-color2-primary) !important;
-  color: #ffffff;
-  border-color: var(--anchor-internal-color2-primary);
-}
-
-/* Filter / progress */
-
-#filterBox {
-  background: var(--color1-secondary);
-  border: 1px solid var(--color1-tertiary);
-  border-radius: 2px;
-  padding: 6px 8px;
-  min-height: 24px;
-  display: inline-flex;
-  align-items: center;
-  color: var(--color0-primary);
-  align-self: stretch;
-  width: 100%;
-  gap: 10px;
-  font-size: 12px;
-}
-
-#indexStatus {
-  color: var(--color0-primary);
-}
-
-#filterStatus {
-  flex: 1 1 auto;
-  min-width: 0;
-  color: var(--color0-primary);
-}
-
-#pgDrop {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  white-space: nowrap;
-  font-size: 12px;
-}
-
-#dlBox {
-  background: var(--color1-secondary);
-  border: 1px solid var(--color1-tertiary);
-  border-radius: 2px;
-  padding: 6px 8px;
-  color: var(--color0-primary);
-  display: none;
-  opacity: 0;
-  transition: opacity .25s ease;
-  font-size: 12px;
-}
-
-#dlBox.pg-dl-visible {
-  display: block;
-  opacity: 1;
-}
-
-#dlBox.pg-dl-hidden {
-  opacity: 0;
-}
-
-#dlSummaryLine {
-  margin-bottom: 4px;
-}
-
-#pgWrap {
-  width: calc(100% - 24px);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-#pgTrack {
-  position: relative;
-  flex: 1 1 auto;
-  height: 6px;
-  background: var(--color1-secondary-transparent);
-  border: 1px solid var(--color1-tertiary);
-  border-radius: 2px;
-  overflow: hidden;
-}
-
-#pgFill {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 0%;
-  background: var(--anchor-internal-color2-primary);
-  transition: width .25s ease;
-}
-
-#pgBarLabel {
-  font-weight: 600;
+#pgMenuBody .pg-opt-check:hover { border-color: rgba(204, 157, 151, .55); background: rgba(204, 157, 151, .1); }
+#pgMenuBody .pg-opt-danger-zone { margin-top: 8px; }
+#pgMenuFooter {
+  flex: 0 0 auto;
+  padding: 8px 10px;
+  border-top: 1px solid rgba(204, 157, 151, .14);
+  color: #857a68;
   font-size: 11px;
-  color: var(--color0-primary);
-  min-width: 32px;
-  text-align: right;
+}
+
+/* Groups and Keybinds: both are switched off at the moment. */
+
+#pgMenuBody .pg-group-actions,
+#pgMenuBody .pg-group-page-actions,
+#pgMenuBody .pg-group-splitter,
+#pgMenuBody .pg-group-row .pg-opt-right,
+#pgMenuBody .pg-keybind-right { display: flex; flex-wrap: wrap; gap: 6px; }
+#pgMenuBody .pg-group-actions button,
+#pgMenuBody .pg-group-page-actions button,
+#pgMenuBody .pg-group-row button,
+#pgMenuBody .pg-keybind-right button { flex: 1 1 auto; width: auto; }
+#pgMenuBody .pg-group-row { flex-wrap: wrap; }
+#pgMenuBody .pg-group-select { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+#pgMenuBody .pg-group-page-section { padding-top: 8px; border-top: 1px solid rgba(204, 157, 151, .14); }
+#pgMenuBody .pg-group-page-header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+#pgMenuCard .pg-keybind-input { width: 48px; text-align: center; text-transform: uppercase; }
+
+@media (max-width: 700px) {
+  #pgMenuOverlay { right: 8px; width: calc(100vw - 16px); }
 }
 
 /* Post number badges */
@@ -1047,12 +609,16 @@ body.pg-menu-open {
 
 .post-number-badge.active {
   background: var(--anchor-internal-color2-primary);
-  color: #ffffff;
+  color: #141210;
   border-color: var(--anchor-internal-color2-primary);
 }
 
 .post-number-badge:hover {
   background: var(--color1-secondary-transparent);
+}
+
+.post-number-badge.active:hover {
+  background: #dab3ad;
 }
 
 .pg-file-range-badge {
@@ -1657,15 +1223,13 @@ let MENU_LAST_TAB = 'downloads';
 let MENU_HAS_OPENED = false;
 const MENU_TAB_SCROLL = { downloads: 0, info: 0, options: 0, keybinds: 0, errors: 0 };
 const MENU_TAB_IDS = ['downloads', 'info', 'options', 'errors'];
-const MENU_WINDOW_STATE = { x: null, y: null, width: null, height: null };
-const MENU_EMBEDDED_MODE = true;
-const MENU_DEFAULT_WIDTH = 100;
-const MENU_DEFAULT_HEIGHT = 550;
-const MENU_DEFAULT_MARGIN = 8;
+// Where the panel was dragged to (null: its home in the top-right corner) and
+// whether it is folded down to its title bar. Both are remembered per site.
+const PANEL_STATE = { x: null, y: null, collapsed: false };
+const PANEL_MIN_VISIBLE_PX = 60;
 let MENU_TAB_BUTTONS = [];
 let MENU_TAB_PANELS = {};
 let MENU_SCROLL_TARGETS = {};
-let MENU_RESIZE_OBSERVER = null;
 let INFO_RENDER_TOKEN = 0;
 const ERROR_LOG = [];
 const FAILED_ITEMS = [];
@@ -1678,11 +1242,11 @@ function loadMenuState() {
   let parsed = null;
   try { parsed = JSON.parse(localStorage.getItem(PG_MENU_STATE_KEY) || 'null'); } catch {}
   if (!parsed || typeof parsed !== 'object') return;
-  const keys = ['x', 'y', 'width', 'height'];
-  keys.forEach(k => {
-    const v = parsed[k];
-    if (typeof v === 'number' && isFinite(v)) MENU_WINDOW_STATE[k] = v;
-  });
+  if (Number.isFinite(parsed.panelX) && Number.isFinite(parsed.panelY)) {
+    PANEL_STATE.x = parsed.panelX;
+    PANEL_STATE.y = parsed.panelY;
+  }
+  PANEL_STATE.collapsed = parsed.collapsed === true;
   if (typeof parsed.lastTab === 'string' && MENU_TAB_IDS.includes(parsed.lastTab)) {
     MENU_LAST_TAB = parsed.lastTab;
   }
@@ -1690,10 +1254,9 @@ function loadMenuState() {
 
 function saveMenuState() {
   const payload = {
-    x: MENU_WINDOW_STATE.x,
-    y: MENU_WINDOW_STATE.y,
-    width: MENU_WINDOW_STATE.width,
-    height: MENU_WINDOW_STATE.height,
+    panelX: PANEL_STATE.x,
+    panelY: PANEL_STATE.y,
+    collapsed: PANEL_STATE.collapsed,
     lastTab: MENU_LAST_TAB
   };
   try { localStorage.setItem(PG_MENU_STATE_KEY, JSON.stringify(payload)); } catch {}
@@ -1952,18 +1515,6 @@ function handleRetryFailedFiles() {
   return true;
 }
 
-function showErrorToast(text) {
-  const host = document.getElementById('pgToastStack');
-  if (!host) return;
-  const toast = document.createElement('div');
-  toast.className = 'pg-toast';
-  toast.textContent = text;
-  host.appendChild(toast);
-  setTimeout(() => {
-    toast.remove();
-  }, 2600);
-}
-
 function renderErrorLogUi() {
   const body = document.getElementById('pgMenuErrorBody');
   if (!body) return;
@@ -1977,7 +1528,7 @@ function renderErrorLogUi() {
     const retryBtn = document.createElement('button');
     retryBtn.type = 'button';
     retryBtn.id = 'pgRetryFailedBtn';
-    retryBtn.textContent = 'retry failed files';
+    retryBtn.textContent = 'Retry failed files';
     retryBtn.addEventListener('click', () => handleRetryFailedFiles());
     actions.appendChild(retryBtn);
     body.appendChild(actions);
@@ -1985,7 +1536,7 @@ function renderErrorLogUi() {
   if (!ERROR_LOG.length && !FAILED_ITEMS.length) {
     const empty = document.createElement('div');
     empty.className = 'pg-options-note';
-    empty.textContent = 'No errors yet.';
+    empty.textContent = 'Nothing has gone wrong.';
     body.appendChild(empty);
     return;
   }
@@ -1993,7 +1544,7 @@ function renderErrorLogUi() {
   if (FAILED_ITEMS.length) {
     const title = document.createElement('div');
     title.className = 'pg-opt-section-title';
-    title.textContent = 'Failed Items';
+    title.textContent = 'Failed';
     body.appendChild(title);
 
     const failedList = document.createElement('div');
@@ -2033,7 +1584,7 @@ function renderErrorLogUi() {
   if (ERROR_LOG.length) {
     const title = document.createElement('div');
     title.className = 'pg-opt-section-title';
-    title.textContent = 'Recent Errors';
+    title.textContent = 'Recent errors';
     body.appendChild(title);
 
     const list = document.createElement('div');
@@ -2089,15 +1640,15 @@ function updateErrorTabBadge() {
       btn.appendChild(badge);
     }
     badge.textContent = ERROR_TAB_UNREAD > 999 ? '999+' : String(ERROR_TAB_UNREAD);
-    btn.setAttribute('aria-label', `Error Log (${ERROR_TAB_UNREAD} unread)`);
+    btn.setAttribute('aria-label', `Errors (${ERROR_TAB_UNREAD} unread)`);
   } else {
     if (badge) badge.remove();
-    btn.setAttribute('aria-label', 'Error Log');
+    btn.setAttribute('aria-label', 'Errors');
   }
 }
 
 function markErrorTabUnread() {
-  if (MENU_OPEN && MENU_ACTIVE_TAB === 'errors') return;
+  if (MENU_OPEN && !PANEL_STATE.collapsed && MENU_ACTIVE_TAB === 'errors') return;
   ERROR_TAB_UNREAD++;
   updateErrorTabBadge();
 }
@@ -2203,7 +1754,9 @@ function renderQueueUi() {
   if (!activeItems.length && !queuedItems.length) {
     const empty = document.createElement('div');
     empty.className = 'pg-options-note';
-    empty.textContent = 'Queue is empty.';
+    empty.textContent = getProfileKeyFromLocation()
+      ? 'Nothing is downloading.'
+      : 'Open a creator to choose what to download.';
     body.appendChild(empty);
     return;
   }
@@ -3428,23 +2981,10 @@ function injectFileNumbers() {
   });
 }
 
-function syncFilterBoxWidth(){
-  const bar = document.getElementById('partyHUD');
-  const row = document.getElementById('hudRow');
-  if (!bar || !row) return;
-  const items = [...row.children].filter(el => el.offsetParent !== null);
-  const anchor = items.length ? items[items.length - 1] : null;
-  if (!anchor) return;
-  const b = bar.getBoundingClientRect();
-  const p = anchor.getBoundingClientRect();
-  const w = Math.max(0, Math.round(p.right - b.left));
-  bar.style.setProperty('--hud-row-width', w + 'px');
-}
-
 function syncFilterBoxVisibility(){
   const box = document.getElementById('filterBox');
   if (!box) return;
-  box.style.display = 'inline-flex';
+  box.style.display = 'flex';
 }
 
 function syncProgressBarVisibility(){
@@ -3467,6 +3007,8 @@ function setHudItemVisible(id, visible) {
   const el = document.getElementById(id);
   if (!el) return;
   el.style.display = visible ? '' : 'none';
+  const field = el.closest('.pg-field');
+  if (field) field.hidden = !visible;
   if ('disabled' in el) el.disabled = !visible;
   if (!visible && (id === 'fFiles' || id === 'fAttach')) el.value = '';
 }
@@ -3486,7 +3028,6 @@ function syncHudElementVisibility() {
   setHudItemVisible('fPosts', opt.showPostInput !== false);
   setHudItemVisible('fFiles', opt.showFileInput !== false);
   setHudItemVisible('fAttach', opt.showAttachmentInput !== false);
-  requestAnimationFrame(syncFilterBoxWidth);
 }
 
 function syncOptionsElementVisibility() {
@@ -3500,6 +3041,8 @@ function syncDurationInputVisibility() {
   if (!durInput) return;
   durInput.style.display = DURATION_FEATURE_ENABLED ? '' : 'none';
   durInput.disabled = !DURATION_FEATURE_ENABLED;
+  const field = durInput.closest('.pg-field');
+  if (field) field.hidden = !DURATION_FEATURE_ENABLED;
 }
 
 function getDownloadModeLabel(mode) {
@@ -3548,7 +3091,7 @@ function setDownloadMode(nextMode) {
 }
 
 function mediaModeLabel(mode) {
-  return mode === 'all' ? 'All' : mode === 'images' ? 'Images' : mode === 'gifs' ? 'GIFs' : 'Videos';
+  return mode === 'all' ? 'All files' : mode === 'images' ? 'Images' : mode === 'gifs' ? 'GIFs' : 'Videos';
 }
 
 function cycleMediaMode() {
@@ -3626,46 +3169,6 @@ function applyOptions() {
   }
 }
 
-function lockMediaButtonWidth(){
-  const btn = document.getElementById('btnMedia');
-  if (!btn) return;
-  const labels = ['All','Images','GIFs','Videos'];
-  const probe = btn.cloneNode(true);
-  probe.style.position = 'absolute';
-  probe.style.visibility = 'hidden';
-  probe.style.left = '-9999px';
-  probe.style.width = 'auto';
-  probe.style.whiteSpace = 'nowrap';
-  document.body.appendChild(probe);
-  let max = 0;
-  for (const t of labels){
-    probe.textContent = t;
-    max = Math.max(max, probe.offsetWidth);
-  }
-  document.body.removeChild(probe);
-  btn.style.width = max + 'px';
-}
-
-function lockPreviewButtonWidth(){
-  const btn = document.getElementById('filterBtn');
-  if (!btn) return;
-  const labels = ['Preview','Clear'];
-  const probe = btn.cloneNode(true);
-  probe.style.position = 'absolute';
-  probe.style.visibility = 'hidden';
-  probe.style.left = '-9999px';
-  probe.style.width = 'auto';
-  probe.style.whiteSpace = 'nowrap';
-  document.body.appendChild(probe);
-  let max = 0;
-  for (const t of labels){
-    probe.textContent = t;
-    max = Math.max(max, probe.offsetWidth);
-  }
-  document.body.removeChild(probe);
-  btn.style.width = max + 'px';
-}
-
 function setOptionsStatus(text) {
   const el = document.getElementById('pgOptionsStatusLabel');
   if (!el) return;
@@ -3704,17 +3207,11 @@ function renderOptionsUi() {
   };
 
   const makeCheckRow = (title, hint, id, checked) => {
-    const hintHtml = hint ? `<div class="pg-opt-hint">${hint}</div>` : '';
     return `
-      <div class="pg-opt-row">
-        <div class="pg-opt-left">
-          <div class="pg-opt-title">${title}</div>
-          ${hintHtml}
-        </div>
-        <div class="pg-opt-right">
-          <input id="${id}" type="checkbox"${checked ? ' checked' : ''}>
-        </div>
-      </div>
+      <label class="pg-opt-check" title="${hint || ''}">
+        <input id="${id}" type="checkbox"${checked ? ' checked' : ''}>
+        <span>${title}</span>
+      </label>
     `;
   };
 
@@ -3742,25 +3239,25 @@ function renderOptionsUi() {
   };
 
   body.innerHTML = `
-    <div class="pg-options-note">Options are saved locally in your browser for this site.</div>
+    <div class="pg-options-note">Saved in this browser, for this site.</div>
 
     <div class="pg-opt-section">
       <div class="pg-opt-section-title">Downloads</div>
-      ${makeSelectRow('Download Mode', 'Archive by post/queue or loose files by post/queue.', 'pg_opt_downloadMode', DOWNLOAD_MODE_VALUES, opt.downloadMode || DEFAULT_OPTIONS.downloadMode, DOWNLOAD_MODE_LABELS)}
-      ${makeNumberRow('Parallel download limit', 'Maximum simultaneous downloads.', 'pg_opt_parallelDownloadLimit', opt.parallelDownloadLimit, 1, 10)}
-      ${makeCheckRow('Retry on stall/timeout', 'When a download stalls or takes too long, abort and retry (default on).', 'pg_opt_timeoutRetries', opt.timeoutRetries !== false)}
-      ${makeCheckRow('Auto-hide posts with no attachments', 'Automatically hide posts that have zero indexed attachments.', 'pg_opt_hidePostsWithNoAttachments', !!opt.hidePostsWithNoAttachments)}
+      ${makeSelectRow('Save as', 'One archive, or loose files.', 'pg_opt_downloadMode', DOWNLOAD_MODE_VALUES, opt.downloadMode || DEFAULT_OPTIONS.downloadMode, DOWNLOAD_MODE_LABELS)}
+      ${makeNumberRow('At once', 'How many downloads run together.', 'pg_opt_parallelDownloadLimit', opt.parallelDownloadLimit, 1, 10)}
+      ${makeCheckRow('Retry downloads that stall', 'When a download stalls or takes too long, stop it and try again', 'pg_opt_timeoutRetries', opt.timeoutRetries !== false)}
+      ${makeCheckRow('Hide posts with nothing attached', 'Hide posts on the page that have no files to download', 'pg_opt_hidePostsWithNoAttachments', !!opt.hidePostsWithNoAttachments)}
     </div>
 
     <div class="pg-opt-section">
-      <div class="pg-opt-section-title">Maintenance</div>
+      <div class="pg-opt-section-title">Housekeeping</div>
       <div class="pg-opt-block">
-        ${makeCheckInline('Clear-all cache button', 'pg_opt_showClearAllIndexCachesBtn', opt.showClearAllIndexCachesBtn !== false)}
+        ${makeCheckInline('Show the button that clears every post list', 'pg_opt_showClearAllIndexCachesBtn', opt.showClearAllIndexCachesBtn !== false)}
       </div>
     </div>
 
     <div class="pg-opt-danger-zone" id="pgOptDangerZone">
-      <button id="pg_opt_clearAllIndexCachesBtn" type="button">Clear All Profile Index Caches</button>
+      <button id="pg_opt_clearAllIndexCachesBtn" type="button">Clear every saved post list</button>
     </div>
   `;
 
@@ -4435,9 +3932,9 @@ function removeOrphanPartyGuestControls() {
     'pgMenuTabOptions', 'pgMenuOptionsBody', 'pgMenuFooter',
     'pgOptionsStatusLabel', 'pgMenuTabKeybinds', 'pgMenuKeybindsBody',
     'pgMenuTabErrors', 'pgMenuErrorBody',
-    'pgToastStack', 'dlBox', 'dlSummaryLine', 'dlSummary', 'pgWrap',
+    'dlBox', 'dlSummary', 'pgWrap',
     'pgTrack', 'pgFill', 'pgBarLabel', 'filterBox', 'indexStatus',
-    'filterStatus', 'hudRow', 'dlBtn', 'addQueueBtn', 'pauseBtn',
+    'filterStatus', 'hudRow', 'hudFilterActions', 'pgHeadCount', 'pgCollapseBtn', 'dlBtn', 'addQueueBtn', 'pauseBtn',
     'downloadPostLinksBtn', 'galleryBtn', 'localGalleryBtn', 'filterBtn',
     'clearIndexCacheBtn', 'hudFilters', 'btnMedia', 'btnPageAll',
     'clearFiltersBtn', 'fPages', 'fPosts', 'fFiles', 'fAttach', 'fDur'
@@ -4503,24 +4000,13 @@ function renderDownloadsUi() {
   const body = document.getElementById('pgMenuDownloadsBody');
   if (!body) return;
   const hud = document.getElementById('partyHUD');
-  const existingQueueBody = document.getElementById('pgMenuQueueBody');
-  if (!SHOW_GROUPS_SECTION && hud && hud.parentElement === body && existingQueueBody && existingQueueBody.closest('#pgMenuDownloadsBody')) {
-    renderQueueUi();
-    return;
-  }
-  if (hud && hud.parentElement === body) hud.remove();
-  body.innerHTML = '';
-  if (hud) body.appendChild(hud);
-  const queueWrap = document.createElement('div');
-  queueWrap.className = 'pg-hud-section pg-queue-section';
-  queueWrap.innerHTML = `
-    <div class="pg-hud-title">Queue</div>
-    <div id="pgMenuQueueBody"></div>
-  `;
-  body.appendChild(queueWrap);
+  if (hud && hud.parentElement !== body) body.insertBefore(hud, body.firstChild);
   renderQueueUi();
+  const oldGroups = document.getElementById('pgMenuGroupsWrap');
+  if (oldGroups) oldGroups.remove();
   if (SHOW_GROUPS_SECTION) {
     const groupsWrap = document.createElement('div');
+    groupsWrap.id = 'pgMenuGroupsWrap';
     groupsWrap.className = 'pg-hud-section';
     groupsWrap.innerHTML = `
       <div class="pg-hud-title">Groups</div>
@@ -4543,7 +4029,7 @@ function ensureInfoUi() {
   const body = document.getElementById('pgMenuInfoBody');
   if (!body) return;
   const token = ++INFO_RENDER_TOKEN;
-  body.innerHTML = '<div class="pg-options-note">Loading profile info...</div>';
+  body.innerHTML = '<div class="pg-options-note">Reading this creator...</div>';
   restoreMenuTabScroll('info');
   buildProfileInfoSnapshot().then(snapshot => {
     if (token !== INFO_RENDER_TOKEN) return;
@@ -4556,11 +4042,11 @@ function ensureInfoUi() {
 
     body.innerHTML = `
       <div class="pg-opt-section">
-        <div class="pg-opt-section-title">Document Preview</div>
+        <div class="pg-opt-section-title">Creator info</div>
         <pre class="pg-info-preview" id="pgInfoPreview"></pre>
       </div>
       <div class="pg-group-actions">
-        <button type="button" id="pgInfoDownloadBtn">Download</button>
+        <button type="button" id="pgInfoDownloadBtn">Save as a text file</button>
       </div>
     `;
     const preview = document.getElementById('pgInfoPreview');
@@ -4622,222 +4108,79 @@ function setMenuTab(tabId) {
   ensureOptionsUi();
 }
 
-function clampMenuWindowPosition(desiredX, desiredY) {
-  if (MENU_EMBEDDED_MODE) return;
-  const card = document.getElementById('pgMenuCard');
-  if (!card) return;
-  const rect = card.getBoundingClientRect();
-  const width = rect.width || MENU_WINDOW_STATE.width || card.offsetWidth || 0;
-  const height = rect.height || MENU_WINDOW_STATE.height || card.offsetHeight || 0;
-  if (!width || !height) return;
-  const maxX = Math.max(MENU_DEFAULT_MARGIN, window.innerWidth - width - MENU_DEFAULT_MARGIN);
-  const maxY = Math.max(MENU_DEFAULT_MARGIN, window.innerHeight - height - MENU_DEFAULT_MARGIN);
-  let x;
-  if (typeof desiredX === 'number') x = desiredX;
-  else if (typeof MENU_WINDOW_STATE.x === 'number') x = MENU_WINDOW_STATE.x;
-  else x = window.innerWidth - width - MENU_DEFAULT_MARGIN;
-  let y;
-  if (typeof desiredY === 'number') y = desiredY;
-  else if (typeof MENU_WINDOW_STATE.y === 'number') y = MENU_WINDOW_STATE.y;
-  else y = MENU_DEFAULT_MARGIN;
-  x = Math.min(maxX, Math.max(MENU_DEFAULT_MARGIN, x));
-  y = Math.min(maxY, Math.max(MENU_DEFAULT_MARGIN, y));
-  card.style.left = `${x}px`;
-  card.style.top = `${y}px`;
-  MENU_WINDOW_STATE.x = x;
-  MENU_WINDOW_STATE.y = y;
-  MENU_WINDOW_STATE.width = width;
-  MENU_WINDOW_STATE.height = height;
+// Puts the panel where PANEL_STATE says, never letting its title bar leave the
+// window. Until it has been dragged, the stylesheet keeps it top-right.
+function applyPanelPosition() {
+  const panel = document.getElementById('pgMenuOverlay');
+  if (!panel || PANEL_STATE.x == null || PANEL_STATE.y == null) return;
+  const width = panel.offsetWidth || 360;
+  const maxX = Math.max(0, window.innerWidth - PANEL_MIN_VISIBLE_PX);
+  const maxY = Math.max(0, window.innerHeight - 38);
+  const x = Math.min(Math.max(PANEL_STATE.x, PANEL_MIN_VISIBLE_PX - width), maxX);
+  const y = Math.min(Math.max(PANEL_STATE.y, 0), maxY);
+  panel.style.left = `${x}px`;
+  panel.style.top = `${y}px`;
+  panel.style.right = 'auto';
+  panel.style.setProperty('--pg-panel-top', `${y}px`);
+}
+
+function applyPanelCollapsed() {
+  const panel = document.getElementById('pgMenuOverlay');
+  if (!panel) return;
+  panel.classList.toggle('pg-collapsed', PANEL_STATE.collapsed);
+  const btn = document.getElementById('pgCollapseBtn');
+  if (!btn) return;
+  btn.textContent = PANEL_STATE.collapsed ? '\u25BE' : '\u25B4';
+  btn.title = PANEL_STATE.collapsed ? 'Expand' : 'Collapse';
+  btn.setAttribute('aria-label', btn.title);
+  btn.setAttribute('aria-expanded', PANEL_STATE.collapsed ? 'false' : 'true');
+}
+
+function togglePanelCollapsed() {
+  if (!PANEL_STATE.collapsed && MENU_ACTIVE_TAB) saveMenuTabScroll(MENU_ACTIVE_TAB);
+  PANEL_STATE.collapsed = !PANEL_STATE.collapsed;
   saveMenuState();
+  applyPanelCollapsed();
+  if (!PANEL_STATE.collapsed) {
+    if (MENU_ACTIVE_TAB === 'errors') clearErrorTabUnread();
+    restoreMenuTabScroll(MENU_ACTIVE_TAB);
+  }
 }
 
-function applyMenuWindowState() {
-  const card = document.getElementById('pgMenuCard');
-  if (!card) return;
-  if (MENU_EMBEDDED_MODE) {
-    card.style.left = '';
-    card.style.top = '';
-    card.style.width = '';
-    card.style.height = '';
-    return;
-  }
-  if (MENU_WINDOW_STATE.width) card.style.width = `${MENU_WINDOW_STATE.width}px`;
-  else card.style.width = `${MENU_DEFAULT_WIDTH}px`;
-  if (MENU_WINDOW_STATE.height) card.style.height = `${MENU_WINDOW_STATE.height}px`;
-  else card.style.height = `${MENU_DEFAULT_HEIGHT}px`;
-  clampMenuWindowPosition();
-}
-
-function registerMenuWindow(card, header) {
-  if (!card || card.dataset.pgWindowReady) return;
-  card.dataset.pgWindowReady = '1';
-  if (MENU_EMBEDDED_MODE) return;
-
-  if (!MENU_RESIZE_OBSERVER && 'ResizeObserver' in window) {
-    MENU_RESIZE_OBSERVER = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const rect = entry.contentRect;
-        const width = rect.width || MENU_WINDOW_STATE.width || card.offsetWidth || 0;
-        const height = rect.height || MENU_WINDOW_STATE.height || card.offsetHeight || 0;
-        if (!width || !height) continue;
-        MENU_WINDOW_STATE.width = width;
-        MENU_WINDOW_STATE.height = height;
-        clampMenuWindowPosition(MENU_WINDOW_STATE.x, MENU_WINDOW_STATE.y);
-      }
-    });
-  }
-  if (MENU_RESIZE_OBSERVER) MENU_RESIZE_OBSERVER.observe(card);
-
-  let dragging = false;
-  let lastX = 0;
-  let lastY = 0;
-  let activePointerId = null;
-
-  const onPointerMove = (ev) => {
-    if (!dragging) return;
+function makePanelDraggable(panel, header) {
+  if (!panel || !header || header.dataset.pgDragReady) return;
+  header.dataset.pgDragReady = '1';
+  let grab = null;
+  header.addEventListener('pointerdown', (ev) => {
+    if (ev.button !== 0) return;
+    if (ev.target && ev.target.closest && ev.target.closest('button')) return;
+    const rect = panel.getBoundingClientRect();
+    grab = { dx: ev.clientX - rect.left, dy: ev.clientY - rect.top, moved: false };
+    try { header.setPointerCapture(ev.pointerId); } catch {}
+    panel.classList.add('pg-dragging');
     ev.preventDefault();
-    const rect = card.getBoundingClientRect();
-    const nextX = rect.left + (ev.clientX - lastX);
-    const nextY = rect.top + (ev.clientY - lastY);
-    lastX = ev.clientX;
-    lastY = ev.clientY;
-    clampMenuWindowPosition(nextX, nextY);
-  };
-
-  const stopDrag = () => {
-    if (!dragging) return;
-    dragging = false;
-    if (header && activePointerId !== null) {
-      try { header.releasePointerCapture(activePointerId); } catch {}
-    }
-    document.removeEventListener('pointermove', onPointerMove);
-    document.removeEventListener('pointerup', stopDrag);
-    document.removeEventListener('pointercancel', stopDrag);
-    card.classList.remove('pg-overlay-dragging');
-    activePointerId = null;
-  };
-
-  if (header) {
-    header.addEventListener('pointerdown', (ev) => {
-      if (ev.button !== 0) return;
-      if (ev.target && ev.target.closest && ev.target.closest('button')) return;
-      ev.preventDefault();
-      dragging = true;
-      lastX = ev.clientX;
-      lastY = ev.clientY;
-      activePointerId = ev.pointerId;
-      try { header.setPointerCapture(activePointerId); } catch {}
-      document.addEventListener('pointermove', onPointerMove);
-      document.addEventListener('pointerup', stopDrag);
-      document.addEventListener('pointercancel', stopDrag);
-      card.classList.add('pg-overlay-dragging');
-    });
-  }
-}
-
-function registerMenuResizeHandles(card) {
-  if (!card || card.dataset.pgResizeReady) return;
-  card.dataset.pgResizeReady = '1';
-  if (MENU_EMBEDDED_MODE) return;
-  const handles = [...card.querySelectorAll('.pg-menu-resize-handle[data-corner]')];
-  if (!handles.length) return;
-
-  let resizing = false;
-  let resizeCorner = 'se';
-  let resizePointerId = null;
-  let startX = 0;
-  let startY = 0;
-  let startLeft = 0;
-  let startTop = 0;
-  let startWidth = 0;
-  let startHeight = 0;
-
-  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-
-  const getSizeLimits = () => {
-    const cs = getComputedStyle(card);
-    const minWidth = Math.max(80, parseFloat(cs.minWidth) || 100);
-    const minHeight = Math.max(120, parseFloat(cs.minHeight) || 240);
-    const maxWidth = Math.max(minWidth, window.innerWidth - MENU_DEFAULT_MARGIN * 2);
-    const maxHeight = Math.max(minHeight, window.innerHeight - MENU_DEFAULT_MARGIN * 2);
-    return { minWidth, minHeight, maxWidth, maxHeight };
-  };
-
-  const onResizeMove = (ev) => {
-    if (!resizing) return;
-    ev.preventDefault();
-
-    const dx = ev.clientX - startX;
-    const dy = ev.clientY - startY;
-    const rightEdge = startLeft + startWidth;
-    const bottomEdge = startTop + startHeight;
-    const limits = getSizeLimits();
-
-    let width = startWidth;
-    let height = startHeight;
-    let left = startLeft;
-    let top = startTop;
-
-    if (resizeCorner.includes('e')) width = startWidth + dx;
-    if (resizeCorner.includes('w')) width = startWidth - dx;
-    width = clamp(width, limits.minWidth, limits.maxWidth);
-    left = resizeCorner.includes('w') ? (rightEdge - width) : startLeft;
-
-    if (resizeCorner.includes('s')) height = startHeight + dy;
-    if (resizeCorner.includes('n')) height = startHeight - dy;
-    height = clamp(height, limits.minHeight, limits.maxHeight);
-    top = resizeCorner.includes('n') ? (bottomEdge - height) : startTop;
-
-    const maxLeft = Math.max(MENU_DEFAULT_MARGIN, window.innerWidth - MENU_DEFAULT_MARGIN - width);
-    const maxTop = Math.max(MENU_DEFAULT_MARGIN, window.innerHeight - MENU_DEFAULT_MARGIN - height);
-    left = clamp(left, MENU_DEFAULT_MARGIN, maxLeft);
-    top = clamp(top, MENU_DEFAULT_MARGIN, maxTop);
-
-    card.style.width = `${width}px`;
-    card.style.height = `${height}px`;
-    card.style.left = `${left}px`;
-    card.style.top = `${top}px`;
-    MENU_WINDOW_STATE.width = width;
-    MENU_WINDOW_STATE.height = height;
-    MENU_WINDOW_STATE.x = left;
-    MENU_WINDOW_STATE.y = top;
-  };
-
-  const stopResize = () => {
-    if (!resizing) return;
-    resizing = false;
-    document.removeEventListener('pointermove', onResizeMove);
-    document.removeEventListener('pointerup', stopResize);
-    document.removeEventListener('pointercancel', stopResize);
-    const activeHandle = handles.find(h => String(h.dataset.corner || '') === resizeCorner);
-    if (activeHandle && resizePointerId !== null) {
-      try { activeHandle.releasePointerCapture(resizePointerId); } catch {}
-    }
-    resizePointerId = null;
+  });
+  header.addEventListener('pointermove', (ev) => {
+    if (!grab) return;
+    grab.moved = true;
+    PANEL_STATE.x = ev.clientX - grab.dx;
+    PANEL_STATE.y = ev.clientY - grab.dy;
+    applyPanelPosition();
+  });
+  const drop = (ev) => {
+    if (!grab) return;
+    const moved = grab.moved;
+    grab = null;
+    panel.classList.remove('pg-dragging');
+    try { header.releasePointerCapture(ev.pointerId); } catch {}
+    if (!moved) return;
+    const rect = panel.getBoundingClientRect();
+    PANEL_STATE.x = Math.round(rect.left);
+    PANEL_STATE.y = Math.round(rect.top);
     saveMenuState();
   };
-
-  handles.forEach(handle => {
-    handle.addEventListener('pointerdown', (ev) => {
-      if (ev.button !== 0) return;
-      ev.preventDefault();
-      ev.stopPropagation();
-      const rect = card.getBoundingClientRect();
-      resizing = true;
-      resizeCorner = String(handle.dataset.corner || 'se');
-      resizePointerId = ev.pointerId;
-      startX = ev.clientX;
-      startY = ev.clientY;
-      startLeft = rect.left;
-      startTop = rect.top;
-      startWidth = rect.width;
-      startHeight = rect.height;
-      try { handle.setPointerCapture(resizePointerId); } catch {}
-      document.addEventListener('pointermove', onResizeMove);
-      document.addEventListener('pointerup', stopResize);
-      document.addEventListener('pointercancel', stopResize);
-    });
-  });
+  header.addEventListener('pointerup', drop);
+  header.addEventListener('pointercancel', drop);
 }
 
 function initMenuTabs() {
@@ -5020,6 +4363,9 @@ function clickPartyGuestControlDirectly(target) {
     return true;
   }
   switch (btn.id) {
+    case 'pgCollapseBtn':
+      togglePanelCollapsed();
+      return true;
     case 'dlBtn':
       handleDlBtn();
       return true;
@@ -5116,8 +4462,7 @@ function bindExistingPartyGuestMenu() {
   const menuCard = document.getElementById('pgMenuCard');
   const menuHeader = document.getElementById('pgMenuHeader');
   registerMenuEventIsolation(menuCard);
-  registerMenuWindow(menuCard, menuHeader);
-  registerMenuResizeHandles(menuCard);
+  makePanelDraggable(document.getElementById('pgMenuOverlay'), menuHeader);
   initMenuTabs();
 }
 
@@ -5130,16 +4475,18 @@ function buildMenu() {
   const overlay = document.createElement('div');
   overlay.id = 'pgMenuOverlay';
   overlay.innerHTML = `
-    <aside id="pgMenuCard" aria-label="PartyGuest">
+    <aside id="pgMenuCard" aria-label="Pawchive Stripper">
       <div id="pgMenuHeader">
-        <div class="title">PartyGuest</div>
-        <div id="pgMenuTabs" role="tablist" aria-label="Menu tabs">
-          <button type="button" class="pgMenuTabBtn" data-tab="downloads" role="tab" aria-controls="pgMenuTabDownloads">Downloads</button>
-          <button type="button" class="pgMenuTabBtn" data-tab="info" role="tab" aria-controls="pgMenuTabInfo">Info</button>
-          <button type="button" class="pgMenuTabBtn" data-tab="options" role="tab" aria-controls="pgMenuTabOptions">Options</button>
-          <button type="button" class="pgMenuTabBtn" data-tab="keybinds" role="tab" aria-controls="pgMenuTabKeybinds" hidden>Keybinds</button>
-          <button type="button" class="pgMenuTabBtn" data-tab="errors" role="tab" aria-controls="pgMenuTabErrors">Error Log</button>
-        </div>
+        <div class="title">Pawchive Stripper</div>
+        <span id="pgHeadCount" hidden></span>
+        <button type="button" id="pgCollapseBtn">&#9652;</button>
+      </div>
+      <div id="pgMenuTabs" role="tablist" aria-label="Menu tabs">
+        <button type="button" class="pgMenuTabBtn" data-tab="downloads" role="tab" aria-controls="pgMenuTabDownloads">Downloads</button>
+        <button type="button" class="pgMenuTabBtn" data-tab="info" role="tab" aria-controls="pgMenuTabInfo">Info</button>
+        <button type="button" class="pgMenuTabBtn" data-tab="options" role="tab" aria-controls="pgMenuTabOptions">Options</button>
+        <button type="button" class="pgMenuTabBtn" data-tab="keybinds" role="tab" aria-controls="pgMenuTabKeybinds" hidden>Keybinds</button>
+        <button type="button" class="pgMenuTabBtn" data-tab="errors" role="tab" aria-controls="pgMenuTabErrors">Errors</button>
       </div>
       <div id="pgMenuBody">
         <section id="pgMenuTabDownloads" class="pgMenuTabPanel" data-tab="downloads" role="tabpanel">
@@ -5161,10 +4508,6 @@ function buildMenu() {
           <div id="pgMenuErrorBody"></div>
         </section>
       </div>
-      <div class="pg-menu-resize-handle pg-menu-resize-nw" data-corner="nw" aria-hidden="true"></div>
-      <div class="pg-menu-resize-handle pg-menu-resize-ne" data-corner="ne" aria-hidden="true"></div>
-      <div class="pg-menu-resize-handle pg-menu-resize-sw" data-corner="sw" aria-hidden="true"></div>
-      <div class="pg-menu-resize-handle pg-menu-resize-se" data-corner="se" aria-hidden="true"></div>
     </aside>
   `;
   document.body.appendChild(overlay);
@@ -5227,9 +4570,8 @@ function openMenu(tabId) {
   if (!overlay) return;
   MENU_OPEN = true;
   overlay.classList.add('active');
-  document.documentElement.classList.add('pg-menu-open');
-  document.body.classList.add('pg-menu-open');
-  requestAnimationFrame(() => applyMenuWindowState());
+  applyPanelCollapsed();
+  applyPanelPosition();
   const next = MENU_TAB_IDS.includes(tabId)
     ? tabId
     : (MENU_TAB_IDS.includes(MENU_LAST_TAB) ? MENU_LAST_TAB : 'downloads');
@@ -5241,12 +4583,10 @@ function closeMenu() {
   if (MENU_ACTIVE_TAB) saveMenuTabScroll(MENU_ACTIVE_TAB);
   const overlay = document.getElementById('pgMenuOverlay');
   if (overlay) overlay.classList.remove('active');
-  document.documentElement.classList.remove('pg-menu-open');
-  document.body.classList.remove('pg-menu-open');
   MENU_OPEN = false;
 }
 
-window.addEventListener('resize', () => applyMenuWindowState());
+window.addEventListener('resize', () => applyPanelPosition());
 
 function bindPartyGuestHudControls() {
   const dlBtn = $('#dlBtn');
@@ -5309,60 +4649,64 @@ function buildHUD() {
     ensurePartyGuestOverlayRoots();
     bindPartyGuestHudControls();
     applyOptions();
-    requestAnimationFrame(syncFilterBoxWidth);
     requestAnimationFrame(syncFilterBoxVisibility);
     requestAnimationFrame(syncProgressBarVisibility);
     requestAnimationFrame(updatePauseButtonState);
-    requestAnimationFrame(lockMediaButtonWidth);
-    requestAnimationFrame(lockPreviewButtonWidth);
     return;
   }
 
   const w = document.createElement('div');
   w.id = 'partyHUD';
   w.innerHTML = `
-    <div id="pgToastStack" aria-live="polite"></div>
     <div class="pg-hud-section">
-      <div class="pg-hud-title">Status</div>
-      <div id="dlBox" aria-live="polite">
-        <div id="dlSummaryLine">
-          <span id="dlSummary"></span>
+      <div class="pg-hud-title">Filters</div>
+      <div id="hudFilters" class="pg-hud-section">
+        <div class="pg-filter-row">
+          <span class="pg-filter-rail">Show</span>
+          <button type="button" id="btnMedia" title="Switch between all files, images, GIFs and videos">All files</button>
         </div>
-        <div id="pgWrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Download progress">
-          <div id="pgTrack"><div id="pgFill"></div></div>
-          <div id="pgBarLabel" aria-hidden="true">0%</div>
+        <div class="pg-filter-row pg-filter-row-end">
+          <span class="pg-filter-rail">Which</span>
+          <div class="pg-field-grid">
+            <label class="pg-field"><span class="pg-field-caption">Pages</span><input id="fPages" type="text" placeholder="1-3, 5" autocomplete="off"></label>
+            <label class="pg-field"><span class="pg-field-caption">Posts</span><input id="fPosts" type="text" placeholder="1-20, 34" autocomplete="off"></label>
+            <label class="pg-field"><span class="pg-field-caption">Files</span><input id="fFiles" type="text" autocomplete="off"></label>
+            <label class="pg-field"><span class="pg-field-caption">Attachments</span><input id="fAttach" type="text" autocomplete="off"></label>
+            <label class="pg-field"><span class="pg-field-caption">Duration</span><input id="fDur" type="text" autocomplete="off"></label>
+          </div>
         </div>
       </div>
+      <div id="hudFilterActions">
+        <button type="button" id="btnPageAll" title="Add every post on this page to the Posts filter, or take them out again">Pick page</button>
+        <button type="button" id="filterBtn" title="Hide the posts on this page that the filters leave out">Preview</button>
+        <button type="button" id="clearFiltersBtn">Clear filters</button>
+      </div>
+    </div>
+    <div id="hudRow">
+      <button type="button" id="dlBtn">Download</button>
+      <button type="button" id="galleryBtn">Gallery</button>
+      <button type="button" id="addQueueBtn">Add to queue</button>
+      <button type="button" id="pauseBtn">Pause</button>
+      <button type="button" id="downloadPostLinksBtn">Download post links</button>
+      <button type="button" id="localGalleryBtn">Local Gallery</button>
+    </div>
+    <div class="pg-tray">
       <div id="filterBox">
         <span id="indexStatus"></span>
         <span id="filterStatus"></span>
       </div>
-    </div>
-    <div class="pg-hud-section">
-      <div class="pg-hud-title">Controls</div>
-      <div id="hudRow" class="hud-row">
-        <button id="dlBtn" class="full">Download</button>
-        <button id="addQueueBtn" class="full">Add to Queue</button>
-        <button id="pauseBtn" class="full">Pause</button>
-        <button id="downloadPostLinksBtn" class="full">Download Post Links</button>
-        <button id="galleryBtn" class="full">Gallery</button>
-        <button id="localGalleryBtn" class="full">Local Gallery</button>
-        <button id="filterBtn" class="full">Preview</button>
-        <button id="clearIndexCacheBtn" class="full">Clear Index Cache</button>
+      <div id="dlBox" aria-live="polite">
+        <div id="pgWrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Download progress">
+          <div id="pgTrack"><div id="pgFill"></div></div>
+          <div id="pgBarLabel" aria-hidden="true">0%</div>
+        </div>
+        <div id="dlSummary"></div>
       </div>
+      <div id="pgMenuQueueBody"></div>
     </div>
-    <div class="pg-hud-section">
-      <div class="pg-hud-title">Filters</div>
-      <div id="hudFilters" class="hud-filters">
-        <button id="btnMedia" class="full">All</button>
-        <button id="btnPageAll">Page</button>
-        <button id="clearFiltersBtn">Clear Filters</button>
-        <input id="fPages" type="text" placeholder="Page">
-        <input id="fPosts" type="text" placeholder="Post">
-        <input id="fFiles" type="text" placeholder="File">
-        <input id="fAttach" type="text" placeholder="Attachments">
-        <input id="fDur" type="text" placeholder="Duration">
-      </div>
+    <div class="pg-hud-section pg-housekeeping">
+      <div class="pg-hud-title">Housekeeping</div>
+      <button type="button" id="clearIndexCacheBtn" title="Forget this creator's saved post list and read it again">Rebuild post list</button>
     </div>
   `;
   document.body.appendChild(w);
@@ -5378,16 +4722,9 @@ function buildHUD() {
   }
   bindPartyGuestHudControls();
 
-  const hudRow = document.getElementById('hudRow');
-  if (hudRow && 'ResizeObserver' in window) {
-    new ResizeObserver(() => { syncFilterBoxWidth(); }).observe(hudRow);
-  }
-  requestAnimationFrame(syncFilterBoxWidth);
   requestAnimationFrame(syncFilterBoxVisibility);
   requestAnimationFrame(syncProgressBarVisibility);
   requestAnimationFrame(updatePauseButtonState);
-  requestAnimationFrame(lockMediaButtonWidth);
-  requestAnimationFrame(lockPreviewButtonWidth);
   applyOptions();
   if (document.getElementById('pgMenuDownloadsBody')) {
     ensureDownloadsUi();
@@ -5645,7 +4982,7 @@ function getCounts() {
 
 function getDownloadSummaryUnit() {
   if (DOWNLOAD_MODE === 'post') return 'posts';
-  if (DOWNLOAD_MODE === 'queue_flat') return 'queues';
+  if (DOWNLOAD_MODE === 'queue_flat') return 'archives';
   return 'files';
 }
 
@@ -5676,10 +5013,23 @@ function updateHUD() {
   const dlSummaryEl = $('#dlSummary');
   if (dlSummaryEl) {
     const retries = lastDropNoteCount || 0;
-    const totalItems = total || 0;
     const unit = getDownloadSummaryUnit();
-    const pausedBit = QUEUE_PAUSED ? ' • Paused' : '';
-    dlSummaryEl.textContent = `${totalItems} ${unit} total • ${queued} Queued • ${downloading} Downloading • ${completed} Completed • ${failed} Failed • ${retries} Retries${pausedBit}`;
+    const trouble = [];
+    if (failed) trouble.push(`${failed} failed`);
+    if (retries) trouble.push(`${retries} retried`);
+    const lines = [
+      ['Done', `${completed} of ${total || 0} ${total === 1 ? unit.slice(0, -1) : unit}`],
+      ['Now', `${downloading} downloading, ${queued} waiting${QUEUE_PAUSED ? ', paused' : ''}`]
+    ];
+    if (trouble.length) lines.push(['Trouble', trouble.join(', ')]);
+    dlSummaryEl.innerHTML = lines
+      .map(([rail, text]) => `<div class="pg-live-line"><span>${rail}</span><strong>${text}</strong></div>`)
+      .join('');
+  }
+  const headCount = $('#pgHeadCount');
+  if (headCount) {
+    headCount.hidden = !(downloading + queued);
+    headCount.textContent = `${completed} / ${total}`;
   }
 
   updatePauseButtonState({ downloading, queued });
@@ -7641,7 +6991,7 @@ function handlePreviewToggle() {
   PREVIEW_MODE = !PREVIEW_MODE;
 
   if (PREVIEW_MODE) {
-    btn.textContent = 'Clear';
+    btn.textContent = 'Show all';
     btn.classList.add('clear');
   } else {
     btn.textContent = 'Preview';
@@ -8785,6 +8135,12 @@ function handleFullscreenChangeForGallery() {
   if (!GALLERY_MODE) return;
 }
 
+// While the gallery is up the panel is hidden entirely (html.pg-gallery-open).
+function setGalleryMode(on) {
+  GALLERY_MODE = on;
+  document.documentElement.classList.toggle('pg-gallery-open', on);
+}
+
 function showGalleryUI() {
   const overlay = $('#pgGalleryOverlay');
   if (!overlay) return;
@@ -9395,7 +8751,7 @@ async function openGallery() {
   if (hasGalleryItems() && gallerySessionKey && currentKey && gallerySessionKey === currentKey) {
     const overlayExisting = ensureGalleryOverlay();
     overlayExisting.style.display = 'flex';
-    GALLERY_MODE = true;
+    setGalleryMode(true);
     attachGalleryKeyHandler();
     resetGalleryUIHideTimer();
     renderGalleryItem(galleryIndex);
@@ -9464,7 +8820,7 @@ async function openGallery() {
   else setIndexStatus('Gallery ready. Opening...', 'success');
   const overlay = ensureGalleryOverlay();
   overlay.style.display = 'flex';
-  GALLERY_MODE = true;
+  setGalleryMode(true);
   attachGalleryKeyHandler();
   resetGalleryUIHideTimer();
   renderGalleryItem(0);
@@ -9493,7 +8849,8 @@ function closeGallery() {
   }
   const st = $('#pgGalleryStatus');
   if (st) st.classList.remove('visible');
-  GALLERY_MODE = false;
+  setGalleryMode(false);
+  setIndexStatus('');
   detachGalleryKeyHandler();
 }
 
@@ -9548,6 +8905,8 @@ function mutationNeedsOverlayRootGuard(muts) {
 
 function handlePartyGuestPageSettled(root) {
   ensurePartyGuestStyles();
+  // If the site swapped the gallery away, close it properly or the panel stays hidden.
+  if (GALLERY_MODE && !document.getElementById('pgGalleryOverlay')) closeGallery();
   remountPartyGuestUi();
   const target = root && root.nodeType === 1 ? root : document.body;
   pgOptimizeRoot(target);
@@ -9573,6 +8932,16 @@ function handlePartyGuestAfterSwap(ev) {
   });
 }
 
+// Pawchive's pages carry a pop-under ad that turns a click anywhere, the panel
+// included, into a redirect. The site skips it for an hour after `lastPopunder`
+// was stamped, so keep the stamp fresh.
+function holdOffPopunder() {
+  const stamp = () => { try { localStorage.setItem('lastPopunder', String(Date.now())); } catch {} };
+  stamp();
+  setInterval(stamp, 5 * 60 * 1000);
+}
+
+if (isPawchiveHost()) holdOffPopunder();
 buildMenu();
 buildHUD();
 attachDownloadTabKeyHandler();
@@ -9617,9 +8986,6 @@ optimizerObserver.observe(document.body, { childList: true, subtree: true });
 document.addEventListener('htmx:beforeSwap', handlePartyGuestBeforeSwap, true);
 document.addEventListener('htmx:afterSwap', handlePartyGuestAfterSwap, true);
 document.addEventListener('htmx:afterSettle', handlePartyGuestAfterSwap, true);
-window.addEventListener('resize', function(){
-  syncFilterBoxWidth();
-});
 document.addEventListener('fullscreenchange', handleFullscreenChangeForGallery);
 document.addEventListener('webkitfullscreenchange', handleFullscreenChangeForGallery);
 document.addEventListener('mozfullscreenchange', handleFullscreenChangeForGallery);
