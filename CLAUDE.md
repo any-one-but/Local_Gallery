@@ -2903,10 +2903,12 @@ lets their views see files an Exclusive Tag claimed. Like All tags they have no
 select menu (`VIEW_ONLY_TAG_NAMES`).
 
 **Certified fresh** (`CERTIFIED_FRESH_NAME`, a third library-shape view) holds
-every Model with at least one Set whose own score is above 0
-(`certifiedFreshModelPaths`); a Model's own score does not count. A hidden Set
-does not qualify its Model while hidden items are hidden, and a hidden Model is
-dropped by the usual visibility test. Scores do not rebuild the tag model, so
+the Models that make up half the score (Jo, 2027-01-01; before, any Model with a
+Set above 0): from the highest Model score down, as many as it takes to hold
+half of every score above 0 added up, ties with the last one included
+(`certifiedFreshModelPaths`, `CERTIFIED_FRESH_SCORE_SHARE`). While hidden items
+are hidden, a hidden Model counts for nothing and a hidden Set's score is taken
+out of its Model's. Scores do not rebuild the tag model, so
 its memo is keyed on `SCORE_FILTER_REVISION`, and `bumpScoreFilterRevision`
 drops the Tag-derived caches when a score change moves a Model in or out
 (`refreshCertifiedFreshAfterScoreChange`).

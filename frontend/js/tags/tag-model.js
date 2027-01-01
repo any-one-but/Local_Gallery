@@ -228,24 +228,39 @@ function modelMediaViewNamesForModel(modelNode) {
   return present.map((k) => modelMediaViewName(modelPath, k.type));
 }
 
-// The Models holding at least one Set whose own score is above 0. A hidden Set
-// does not count while hidden items are hidden (a hidden Model is dropped by
-// the ordinary visibility test, like everywhere else).
+// The Models that make up half the score: from the highest score down, as many
+// as it takes to hold half of every score above 0 added up. Models tied with
+// the last one in come in too, so a tie is never split by name. While hidden
+// items are hidden, a hidden Model counts for nothing and a hidden Set's score
+// is taken out of its Model's (which holds it).
+const CERTIFIED_FRESH_SCORE_SHARE = 0.5;
 function certifiedFreshModelPaths() {
   if (!WS.root) return [];
   const showHidden = hiddenContentVisibleInCurrentView();
-  const out = [];
+  const scored = [];
   for (const modelNode of childDirsOf(WS.root)) {
     if (!libraryShapeViewNodeIsUsable(modelNode)) continue;
-    const fresh = childDirsOf(modelNode).some(
-      (setNode) =>
-        libraryShapeViewNodeIsUsable(setNode) &&
-        metaGetScore(setNode.path || "") > 0 &&
-        (showHidden || !isDirHidden(setNode)),
-    );
-    if (fresh) out.push(String(modelNode.path || ""));
+    if (!showHidden && isDirHidden(modelNode)) continue;
+    let score = metaGetScore(modelNode.path || "");
+    if (!showHidden) {
+      for (const setNode of childDirsOf(modelNode))
+        if (isDirHidden(setNode)) score -= metaGetScore(setNode.path || "");
+    }
+    if (score > 0) scored.push({ path: String(modelNode.path || ""), score });
   }
-  return out.filter(Boolean);
+  const ranked = scored.map((m) => m.score).sort((a, b) => b - a);
+  const goal = ranked.reduce((sum, n) => sum + n, 0) * CERTIFIED_FRESH_SCORE_SHARE;
+  let held = 0;
+  let lowest = Infinity;
+  for (const score of ranked) {
+    if (held >= goal) break;
+    held += score;
+    lowest = score;
+  }
+  return scored
+    .filter((m) => m.score >= lowest)
+    .map((m) => m.path)
+    .filter(Boolean);
 }
 
 // Scores do not rebuild the tag model, so a score change that moves a Model in

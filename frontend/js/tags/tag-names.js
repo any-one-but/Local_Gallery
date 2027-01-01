@@ -17,8 +17,8 @@ const ALL_TAGS_NAME = "__all_tags__";
 // libraryShapeViewMemberPaths.
 const ALL_MODELS_NAME = "__all_models__";
 const ALL_SETS_NAME = "__all_sets__";
-// "Certified fresh" (a utility container) is the same kind of view: every Model
-// holding at least one Set scored above 0. See certifiedFreshModelPaths.
+// "Certified fresh" (a utility container) is the same kind of view: the Models
+// with the highest scores, down to half of the score. See certifiedFreshModelPaths.
 const CERTIFIED_FRESH_NAME = "__certified_fresh__";
 const LIBRARY_SHAPE_VIEW_NAMES = new Set([ALL_MODELS_NAME, ALL_SETS_NAME, CERTIFIED_FRESH_NAME]);
 // "Tag storage" (a utility container) is a real Tag under an internal name, with
