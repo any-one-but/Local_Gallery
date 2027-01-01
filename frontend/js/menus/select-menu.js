@@ -951,6 +951,7 @@ const APP_MENU_NESTED_ICON_KEYS = Object.freeze({
   }),
   History: Object.freeze({
     Stats: "luChartColumn",
+    "Score chart": "luChartPie",
     Calendar: "luCalendarDays",
     Journal: "luNotebookPen",
   }),

@@ -1,5 +1,5 @@
 /* Score chart
-   Calendar -> Score chart: the pie and its list, in both kinds of menu. */
+   History -> Score chart: the pie and its list, in both kinds of menu. */
 
 /* Eight hues in a fixed order, checked for colour-blind separation between
    neighbours on each theme's surface; the rest of the slices are greys. */
@@ -89,38 +89,7 @@
 #appActionMenu button.scoreChartRow {
   flex: 0 0 auto;
 }
-#appActionMenu .appMenuCalendarChartLink {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 2px 4px 4px;
-  padding: 7px 9px;
-  border-radius: var(--radius-md);
-  color: var(--color0-primary);
-}
-#appActionMenu .appMenuCalendarChartLink svg {
-  width: 15px;
-  height: 15px;
-}
-#appActionMenu .appMenuCalendarChartLink.on,
-#appActionMenu .appMenuCalendarChartLink:hover {
-  background: var(--accent-soft);
-}
-/* One cursor at a time: the day keeps its place but not its outline. */
-#appActionMenu .appMenuCalendarCursorAway .scoreHistoryCalendarDay.appMenuCalendarDaySelected {
-  outline: none;
-}
-
 /* The mouse panel: the pie on the left, every folder on the right. */
-#lgTopPanel .tpCalendarTabs {
-  align-self: center;
-  width: fit-content;
-  margin: 0 auto 10px;
-}
-#lgTopPanel .tpCalendarTabs .tpSegBtn {
-  height: 24px;
-  padding: 0 14px;
-}
 #lgTopPanel .scoreChartSplit {
   display: flex;
   align-items: flex-start;

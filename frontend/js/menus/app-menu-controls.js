@@ -312,16 +312,6 @@ function handleAppMenuCalendarKey(menu, action, e) {
   const panel = appMenuActiveCalendarPanel(menu);
   if (!panel) return false;
   ensureAppMenuCalendarSelection(panel);
-  // On "Score chart", under the grid: up goes back to the days.
-  if (APP_MENU_CALENDAR_CHART_FOCUS && action !== "leaveDir") {
-    if (action === "selectUp" || action === "selectLeft") {
-      setAppMenuScoreChartFocus(panel, false);
-      applyAppMenuCalendarSelectionIndex(panel, ensureAppMenuCalendarSelection(panel), true);
-    } else if (/^(enterDir|openAppMenu|selectRight)$/.test(action) && !e.repeat) {
-      openAppMenuScoreChart();
-    }
-    return true;
-  }
   switch (action) {
     case "selectLeft":
       moveAppMenuCalendarSelection(panel, -1);
@@ -333,12 +323,7 @@ function handleAppMenuCalendarKey(menu, action, e) {
       moveAppMenuCalendarSelection(panel, -7);
       return true;
     case "selectDown":
-      if (
-        ensureAppMenuCalendarSelection(panel) + 7 >=
-        appMenuCalendarDayCells(panel).length
-      )
-        setAppMenuScoreChartFocus(panel, true);
-      else moveAppMenuCalendarSelection(panel, 7);
+      moveAppMenuCalendarSelection(panel, 7);
       return true;
     case "enterDir":
     case "openAppMenu": {
@@ -360,7 +345,6 @@ function handleAppMenuCalendarKey(menu, action, e) {
     case "leaveDir": {
       // Step back out of the calendar to the History submenu (the calendar has
       // no button options, so the option walker alone would skip it).
-      setAppMenuScoreChartFocus(panel, false);
       const sub = panel.closest(".dropdownMenuSubmenu");
       const trigger = sub?.querySelector(":scope > .dropdownMenuSubmenuTrigger");
       if (sub) setDropdownSubmenuOpen(sub, false);
@@ -435,12 +419,6 @@ function handleAppMenuHistoryDayKey(menu, action, e) {
   APP_MENU_CALENDAR_DAY_VIEW = "";
   APP_MENU_HISTORY_DAY_DELETE_CONFIRM = "";
   APP_MENU_HISTORY_DELETE_FOCUS_ROOT = "";
-  returnToAppMenuCalendarGrid();
-  return true;
-}
-
-// Back to the months from a page that stood in for them (a day, the chart).
-function returnToAppMenuCalendarGrid() {
   refreshAppMenuAfterHistoryEdit();
   requestAnimationFrame(() => animateAppMenuLevel(appActionMenuEl, "out"));
   // The rebuilt grid has no options for the cursor to land on, so put the day
@@ -456,5 +434,6 @@ function returnToAppMenuCalendarGrid() {
         ?.scrollIntoView({ block: "nearest" });
     } catch {}
   });
+  return true;
 }
 

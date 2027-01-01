@@ -344,7 +344,6 @@ function buildAppMenuCalendarDaySubmenu(dayKey) {
 function buildAppMenuCalendarSubmenu() {
   if (APP_MENU_CALENDAR_DAY_VIEW)
     return buildAppMenuCalendarDaySubmenu(APP_MENU_CALENDAR_DAY_VIEW);
-  if (APP_MENU_CALENDAR_CHART_VIEW) return buildAppMenuScoreChartSubmenu();
   const cal = document.createElement("div");
   cal.className = "appMenuCalendar";
   cal.innerHTML = buildHistoryCalendarMonthsHtml();
@@ -357,13 +356,13 @@ function buildAppMenuCalendarSubmenu() {
     cells[idx].classList.add("appMenuCalendarDaySelected");
     APP_MENU_CALENDAR_SELECTED_DAY = keys[idx];
   }
-  cal.classList.toggle("appMenuCalendarCursorAway", APP_MENU_CALENDAR_CHART_FOCUS);
-  return createDropdownMenuSubmenu("Calendar", [cal, buildAppMenuScoreChartLink()]);
+  return createDropdownMenuSubmenu("Calendar", [cal]);
 }
 
 function buildAppMenuHistorySubmenu() {
   return createDropdownMenuSubmenu("History", [
     buildAppMenuStatsSubmenu(),
+    buildAppMenuScoreChartSubmenu(),
     buildAppMenuCalendarSubmenu(),
     buildAppMenuJournalSubmenu(),
   ]);

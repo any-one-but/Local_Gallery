@@ -117,7 +117,6 @@ function tpResetState() {
   TP_JUMP_STACK = null;
   TP_JUMP_QUERY = "";
   APP_MENU_CALENDAR_DAY_VIEW = "";
-  resetAppMenuScoreChartState();
   APP_MENU_HISTORY_DAY_DELETE_CONFIRM = "";
   resetAddToTagCreateDraft();
   tpClosePopup();
@@ -1150,7 +1149,8 @@ function tpTagsSection(entry) {
   return wrap;
 }
 
-/* ----- History: Stats, the calendar, the journal, side by side as tabs ----- */
+/* ----- History: Stats, the score chart, the calendar, the journal, side by
+   side as tabs ----- */
 
 function renderHistoryPanel(body) {
   const entries = tpEntries(tpBuildNodes("History"));
@@ -1164,7 +1164,6 @@ function renderHistoryPanel(body) {
       e.stopPropagation();
       TP_HISTORY_TAB = t.name;
       APP_MENU_CALENDAR_DAY_VIEW = "";
-      resetAppMenuScoreChartState();
       renderTopPanel();
     });
     seg.appendChild(b);
@@ -1176,6 +1175,7 @@ function renderHistoryPanel(body) {
     return;
   }
   if (tab.name === "Calendar") return renderCalendarTab(body, tab);
+  if (tab.name === "Score chart") return renderScoreChartInto(body);
   const card = tpCard("tpScroll tpLong");
   tab.entries.forEach((e) => {
     if (e.kind === "static") card.appendChild(tpStatic(e.el));
@@ -1186,25 +1186,7 @@ function renderHistoryPanel(body) {
 
 function renderCalendarTab(body, tab) {
   const day = APP_MENU_CALENDAR_DAY_VIEW;
-  // The Calendar's own two tabs: the months, and the root's score as a pie.
   if (!day) {
-    const seg = tpEl("div", "tpSeg tpCalendarTabs");
-    [
-      ["Days", false],
-      ["Score chart", true],
-    ].forEach(([label, chart]) => {
-      const on = APP_MENU_CALENDAR_CHART_VIEW === chart;
-      const b = tpEl("button", "tpSegBtn" + (on ? " on" : ""), label);
-      b.type = "button";
-      b.addEventListener("click", (e) => {
-        e.stopPropagation();
-        APP_MENU_CALENDAR_CHART_VIEW = chart;
-        renderTopPanel();
-      });
-      seg.appendChild(b);
-    });
-    body.appendChild(seg);
-    if (APP_MENU_CALENDAR_CHART_VIEW) return renderScoreChartInto(body);
     const cal = tab.entries.find((e) => e.kind === "calendar");
     if (!cal) return;
     const clone = cal.el.cloneNode(true);

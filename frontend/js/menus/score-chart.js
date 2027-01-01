@@ -1,20 +1,10 @@
 /* Score chart
-   The Calendar's second page: a pie of the root's score, one slice for every
+   History -> Score chart: a pie of the root's score, one slice for every
    Model whose score is above 0. Drawn for both kinds of menu. */
 
 // Only the root's own folders are slices. A Model's score already holds the
 // scores of the Sets inside it, so a Set's slice would count it twice.
 const SCORE_CHART_COLORED_SLICES = 8;
-
-// Whether the Calendar submenu is showing the chart instead of the months.
-let APP_MENU_CALENDAR_CHART_VIEW = false;
-// Whether the cursor is on "Score chart", under the last week of the grid.
-let APP_MENU_CALENDAR_CHART_FOCUS = false;
-
-function resetAppMenuScoreChartState() {
-  APP_MENU_CALENDAR_CHART_VIEW = false;
-  APP_MENU_CALENDAR_CHART_FOCUS = false;
-}
 
 function scoreChartData() {
   const all = getVisibleRootFolderScoreRows().filter(
@@ -110,33 +100,6 @@ function lightScoreChartSlice(host, index) {
 
 /* ----- The keyboard menu ----- */
 
-// "Score chart", under the months. Not a button: the grid's own key handler
-// drives it, and a button would hand the panel to the option walker.
-function buildAppMenuScoreChartLink() {
-  const el = document.createElement("div");
-  el.className = "appMenuCalendarChartLink";
-  el.setAttribute("role", "button");
-  el.classList.toggle("on", APP_MENU_CALENDAR_CHART_FOCUS);
-  el.innerHTML = `${APP_ICON_SVGS.luChartPie}<span>Score chart</span>`;
-  return el;
-}
-
-function setAppMenuScoreChartFocus(panel, on) {
-  APP_MENU_CALENDAR_CHART_FOCUS = !!on;
-  const link = panel.querySelector(":scope > .appMenuCalendarChartLink");
-  link?.classList.toggle("on", !!on);
-  panel
-    .querySelector(":scope > .appMenuCalendar")
-    ?.classList.toggle("appMenuCalendarCursorAway", !!on);
-  if (on) link?.scrollIntoView({ block: "nearest" });
-}
-
-function openAppMenuScoreChart() {
-  APP_MENU_CALENDAR_CHART_VIEW = true;
-  refreshAppMenuAfterHistoryEdit();
-  requestAnimationFrame(() => animateAppMenuLevel(appActionMenuEl, "in"));
-}
-
 function buildAppMenuScoreChartSubmenu() {
   const data = scoreChartData();
   const items = [];
@@ -163,7 +126,7 @@ function buildAppMenuScoreChartSubmenu() {
     });
     items.push(btn);
   });
-  const submenu = createDropdownMenuSubmenu("Calendar", items);
+  const submenu = createDropdownMenuSubmenu("Score chart", items);
   submenu
     ?.querySelector?.(":scope > .dropdownMenuSubmenuPanel")
     ?.classList?.add("appMenuScoreChartPanel", "appMenuLongListPanel");
@@ -178,17 +141,6 @@ function syncAppMenuScoreChartCursor(btn) {
   const index = Number(btn.dataset.scoreChartIndex);
   lightScoreChartSlice(panel, index);
   if (index === 0) panel.querySelector(".scoreChartPie")?.scrollIntoView({ block: "nearest" });
-}
-
-// The key that steps back from the chart to the months.
-function handleAppMenuScoreChartKey(menu, action, e) {
-  if (!APP_MENU_CALENDAR_CHART_VIEW) return false;
-  if (!menu?.querySelector?.(".submenuOpen > .appMenuScoreChartPanel")) return false;
-  if (action !== "selectLeft" && action !== "leaveDir") return false;
-  if (e && e.repeat) return true;
-  APP_MENU_CALENDAR_CHART_VIEW = false;
-  returnToAppMenuCalendarGrid();
-  return true;
 }
 
 /* ----- The mouse panel ----- */

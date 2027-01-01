@@ -733,11 +733,6 @@ document.addEventListener(
       return;
     }
 
-    // So is the score chart; only the step back is its own.
-    if (menu.id === "appActionMenu" && handleAppMenuScoreChartKey(menu, action, e)) {
-      return;
-    }
-
     // When the History -> Calendar panel is open, the movement keys walk its day
     // grid and the enter key opens that day's page instead of the normal
     // option walker.

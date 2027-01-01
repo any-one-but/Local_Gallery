@@ -369,7 +369,6 @@ function openAppMenu(anchor, mode = "app") {
   resetAppMenuJumpState();
   resetAddToTagCreateDraft();
   APP_MENU_CALENDAR_DAY_VIEW = "";
-  resetAppMenuScoreChartState();
   APP_MENU_HISTORY_DAY_DELETE_CONFIRM = "";
   APP_MENU_HISTORY_DELETE_FOCUS_ROOT = "";
   const menu = appActionMenuEl;
