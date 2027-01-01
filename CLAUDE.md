@@ -1790,7 +1790,8 @@ these calls what a key already calls; nothing is reachable by mouse alone.
   in place under their heading, nothing to step into. Laid out by hand:
   **Jump to...** (a search over every Model and Set, or browse with
   breadcrumbs: a name goes there, its chevron looks inside), **History**
-  (Stats / Calendar / Journal as tabs; a day's page with Delete per folder),
+  (Stats / Calendar / Journal as tabs; Days / Score chart inside Calendar; a
+  day's page with Delete per folder),
   **Controls** (a search, a key chip to click and then press, a clear button)
   and **Music** (the player, volume slider, songs). **The same rows, always**:
   every panel is read off the rows the keyboard menu's own builders make
@@ -2001,6 +2002,19 @@ the screen and days have room.
   cursor. `setAppMenuHistoryDeleteFocus` deliberately does *not* rebuild: moving
   between the name and Delete changes nothing the menu is made of.
 
+- **Score chart** (`menus/score-chart.js`, `styles/score-chart.css`, 2027-01-01):
+  the Calendar's second page, a pie of the root's score with one slice per
+  Model whose score is above 0, and a list of all of them (score and share).
+  Only the root's own folders are slices, since a Model's score already holds
+  its Sets'; the rows are Stats' own (`getVisibleRootFolderScoreRows`, no
+  Trash, hidden folders as Stats counts them). Shares are of the scores above
+  0 added up; what is below 0 has no slice and is said in the summary line.
+  The eight largest have a colour each, the rest alternate two greys. Mouse: a
+  Days / Score chart switch at the top of the Calendar tab
+  (`renderScoreChartInto`). Keys: "Score chart" under the last week, reached
+  by going down off the grid (`APP_MENU_CALENDAR_CHART_FOCUS`); it replaces
+  the grid in the same submenu (`APP_MENU_CALENDAR_CHART_VIEW`), as a day's
+  page does, and the cursor's row lights its slice.
 - **Journal** (`buildAppMenuJournalSubmenu`, below Calendar): every day with a
   journal entry (`metaGetDailyJournalDateKeys`, any non-blank markdown), newest
   first. Each row is the date (`scoreHistoryDateLabel`, "· Today" for today)

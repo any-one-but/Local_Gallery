@@ -1,0 +1,172 @@
+/* Score chart
+   Calendar -> Score chart: the pie and its list, in both kinds of menu. */
+
+/* Eight hues in a fixed order, checked for colour-blind separation between
+   neighbours on each theme's surface; the rest of the slices are greys. */
+:root {
+  --score-chart-1: #338ced;
+  --score-chart-2: #e76624;
+  --score-chart-3: #00a888;
+  --score-chart-4: #d28e05;
+  --score-chart-5: #e24d8b;
+  --score-chart-6: #0aac23;
+  --score-chart-7: #9887ef;
+  --score-chart-8: #eb6263;
+  --score-chart-rest-1: color-mix(in srgb, var(--color0-primary) 48%, var(--color1-secondary));
+  --score-chart-rest-2: color-mix(in srgb, var(--color0-primary) 32%, var(--color1-secondary));
+}
+:root[data-theme="graphite-light"] {
+  --score-chart-1: #257de0;
+  --score-chart-2: #f47230;
+  --score-chart-3: #00b894;
+  --score-chart-4: #f2a600;
+  --score-chart-5: #ee7fac;
+  --score-chart-6: #008a17;
+  --score-chart-7: #6a4ce2;
+  --score-chart-8: #ec4647;
+}
+
+.scoreChartPie svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.scoreChartSlice {
+  stroke: var(--color1-secondary);
+  stroke-linejoin: round;
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+.scoreChartPicked .scoreChartSlice:not(.on) {
+  opacity: 0.3;
+}
+.scoreChartPicked .scoreChartSlice.on {
+  transform: scale(1.04);
+}
+
+.scoreChartRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.scoreChartSwatch {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+.scoreChartName {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.scoreChartScore,
+.scoreChartShare {
+  flex: none;
+  text-align: right;
+}
+.scoreChartShare {
+  min-width: 5ch;
+  color: var(--color0-secondary);
+}
+
+/* The keyboard menu: the pie over an ordinary list of rows. */
+#appActionMenu .appMenuScoreChartPanel .scoreChartPie {
+  flex: none;
+  width: min(220px, 80%);
+  margin: 8px auto 4px;
+}
+#appActionMenu .scoreChartSummary {
+  flex: none;
+  padding: 6px 10px;
+  color: var(--color0-secondary);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+#appActionMenu button.scoreChartRow {
+  flex: 0 0 auto;
+}
+#appActionMenu .appMenuCalendarChartLink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 4px 4px;
+  padding: 7px 9px;
+  border-radius: var(--radius-md);
+  color: var(--color0-primary);
+}
+#appActionMenu .appMenuCalendarChartLink svg {
+  width: 15px;
+  height: 15px;
+}
+#appActionMenu .appMenuCalendarChartLink.on,
+#appActionMenu .appMenuCalendarChartLink:hover {
+  background: var(--accent-soft);
+}
+/* One cursor at a time: the day keeps its place but not its outline. */
+#appActionMenu .appMenuCalendarCursorAway .scoreHistoryCalendarDay.appMenuCalendarDaySelected {
+  outline: none;
+}
+
+/* The mouse panel: the pie on the left, every folder on the right. */
+#lgTopPanel .tpCalendarTabs {
+  align-self: center;
+  width: fit-content;
+  margin: 0 auto 10px;
+}
+#lgTopPanel .tpCalendarTabs .tpSegBtn {
+  height: 24px;
+  padding: 0 14px;
+}
+#lgTopPanel .scoreChartSplit {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  margin-bottom: 8px;
+}
+#lgTopPanel .scoreChartLeft {
+  flex: 0 0 220px;
+}
+#lgTopPanel .scoreChartReadout {
+  margin-top: 10px;
+  text-align: center;
+}
+#lgTopPanel .scoreChartReadoutName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color0-secondary);
+}
+#lgTopPanel .scoreChartReadoutValue {
+  font-size: 22px;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+#lgTopPanel .scoreChartList {
+  flex: 1 1 0;
+  min-width: 0;
+  max-height: min(52vh, 440px);
+  margin: 0;
+}
+#lgTopPanel .scoreChartList .scoreChartRow {
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+}
+#lgTopPanel .scoreChartList .scoreChartRow.on {
+  background: color-mix(in srgb, var(--color0-primary) 9%, transparent);
+}
+@media (max-width: 640px) {
+  #lgTopPanel .scoreChartSplit {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  #lgTopPanel .scoreChartLeft {
+    flex: none;
+    width: 200px;
+    margin: 0 auto;
+  }
+}

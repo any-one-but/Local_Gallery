@@ -595,6 +595,7 @@ const MOUSE_FAKE_KEY_EVENT = Object.freeze({ repeat: false, key: "" });
 function mouseMenuBack(menu) {
   if (handleAppMenuJumpKey(menu, "selectLeft", MOUSE_FAKE_KEY_EVENT)) return;
   if (handleAppMenuHistoryDayKey(menu, "leaveDir", MOUSE_FAKE_KEY_EVENT)) return;
+  if (handleAppMenuScoreChartKey(menu, "leaveDir", MOUSE_FAKE_KEY_EVENT)) return;
   if (handleAppMenuCalendarKey(menu, "leaveDir", MOUSE_FAKE_KEY_EVENT)) return;
   if (!menu.querySelector(".dropdownMenuSubmenu.submenuOpen")) return;
   collapseOrCloseNumberedMenu(menu);
@@ -649,6 +650,10 @@ function mouseClickInAppMenu(menu, e) {
   const day = target.closest(".appMenuCalendar [data-score-history-day]");
   if (day) {
     mouseClickCalendarDay(menu, day);
+    return true;
+  }
+  if (target.closest(".appMenuCalendarChartLink")) {
+    openAppMenuScoreChart();
     return true;
   }
   const btn = target.closest("button");

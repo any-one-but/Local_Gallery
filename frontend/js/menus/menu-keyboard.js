@@ -339,6 +339,7 @@ function setMenuHighlight(menu, btn) {
       }
     }
     btn.scrollIntoView({ block: "nearest" });
+    syncAppMenuScoreChartCursor(btn);
   } catch {}
 }
 
@@ -729,6 +730,11 @@ document.addEventListener(
     // The day page is walked by the ordinary option walker; the Delete cells and
     // the step back to the month grid are what have to be intercepted.
     if (menu.id === "appActionMenu" && handleAppMenuHistoryDayKey(menu, action, e)) {
+      return;
+    }
+
+    // So is the score chart; only the step back is its own.
+    if (menu.id === "appActionMenu" && handleAppMenuScoreChartKey(menu, action, e)) {
       return;
     }
 
