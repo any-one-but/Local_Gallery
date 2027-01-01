@@ -484,7 +484,7 @@ const KEYBIND_ACTIONS = [
   {
     id: "toggleUtilityContainers",
     label: "Utility containers",
-    hint: "Show or hide the utility containers all at once: Trash, Hidden (while hidden items are revealed), All tags, All Models, All Sets, Certified fresh, Tag storage, Sources and each Model's media views. Untagged has its own key.",
+    hint: "Show or hide the utility containers all at once: Trash, Hidden (while hidden items are revealed), All tags, All Models, All Sets, Tag storage, Sources and each Model's media views. Untagged has its own key.",
     section: "visibility",
   },
   {

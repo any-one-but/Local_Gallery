@@ -393,7 +393,6 @@ function updateMetaPathsForRename(oldPrefix, newPrefix) {
     newPrefix,
   );
   WS.meta.dirTags = remapPathMapKeys(WS.meta.dirTags, oldPrefix, newPrefix);
-  bumpScoreRevision();
   WS.meta.pendingTagsByPath = remapPathMapKeys(
     WS.meta.pendingTagsByPath,
     oldPrefix,

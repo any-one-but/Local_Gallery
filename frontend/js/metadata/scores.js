@@ -245,8 +245,6 @@ function metaBumpScoreBulk(paths, delta) {
     });
   }
 
-  bumpScoreRevision();
-
   addScoreHistoryEntry({
     at: Date.now(),
     selectedPaths,

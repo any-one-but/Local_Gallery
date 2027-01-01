@@ -394,7 +394,7 @@ which list to build.
   `APP_MENU_REBUILD_GENERATION`), which is what keeps every ●/○ toggle live.
 
 **Utility containers** -- Trash, Storage (once it holds a Model), Hidden (only while hidden items are revealed too), Untagged, All tags, All Models,
-All Sets, Certified fresh, Tag storage, Sources and each Model's media views -- are shown and hidden together by one switch: `showUtilityContainers`
+All Sets, Tag storage, Sources and each Model's media views -- are shown and hidden together by one switch: `showUtilityContainers`
 (on by default), the `Utility containers` toggle in Basics and the one bindable
 `toggleUtilityContainers` action (`u` by default). The six per-container
 accessors (`showTrashFolderEnabled` and friends) all read it, and the old
@@ -2742,9 +2742,7 @@ descendant selector, so it holds at any depth.
 ### Scores never hide anything
 
 There is no score filter: scores rank, sort and show, but no setting hides a
-folder or file for its score. `SCORE_REVISION` (`bumpScoreRevision`, in
-`library/filters.js`) counts score changes for the memos that read scores,
-Certified fresh among them. Older settings files may still hold
+folder or file for its score. Older settings files may still hold
 `minSetScoreFilter`, `minModelScoreFilter` or `scoreFilterOverrides`; they are
 ignored.
 
@@ -2902,16 +2900,8 @@ Tag took out of its Model is still listed, and `recordIsHeldByExclusiveFileTag`
 lets their views see files an Exclusive Tag claimed. Like All tags they have no
 select menu (`VIEW_ONLY_TAG_NAMES`).
 
-**Certified fresh** (`CERTIFIED_FRESH_NAME`, a third library-shape view) holds
-the Models that make up half the score (Jo, 2027-01-01; before, any Model with a
-Set above 0): from the highest Model score down, as many as it takes to hold
-half of every score above 0 added up, ties with the last one included
-(`certifiedFreshModelPaths`, `CERTIFIED_FRESH_SCORE_SHARE`). While hidden items
-are hidden, a hidden Model counts for nothing and a hidden Set's score is taken
-out of its Model's. Scores do not rebuild the tag model, so
-its memo is keyed on `SCORE_FILTER_REVISION`, and `bumpScoreFilterRevision`
-drops the Tag-derived caches when a score change moves a Model in or out
-(`refreshCertifiedFreshAfterScoreChange`).
+There was a third such card, Certified fresh, filled by score; removed
+2027-01-01 at Jo's request. Do not bring it back without asking.
 
 **A Model's media views** -- "<Model>'s Images", "<Model>'s Videos",
 "<Model>'s Text" -- are the one utility container inside each Model rather

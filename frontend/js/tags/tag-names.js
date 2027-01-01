@@ -1,6 +1,6 @@
 /* Tag names
-   Reserved and internal Tag names: All tags, All Models/Sets, Certified fresh,
-   Tag storage, Sources, model media views. */
+   Reserved and internal Tag names: All tags, All Models/Sets, Tag storage,
+   Sources, model media views. */
 
 const TAGS_SCHEMA_VERSION = 3;
 // The utility containers that are Tag-shaped are keyed by an internal name in
@@ -17,10 +17,7 @@ const ALL_TAGS_NAME = "__all_tags__";
 // libraryShapeViewMemberPaths.
 const ALL_MODELS_NAME = "__all_models__";
 const ALL_SETS_NAME = "__all_sets__";
-// "Certified fresh" (a utility container) is the same kind of view: the Models
-// with the highest scores, down to half of the score. See certifiedFreshModelPaths.
-const CERTIFIED_FRESH_NAME = "__certified_fresh__";
-const LIBRARY_SHAPE_VIEW_NAMES = new Set([ALL_MODELS_NAME, ALL_SETS_NAME, CERTIFIED_FRESH_NAME]);
+const LIBRARY_SHAPE_VIEW_NAMES = new Set([ALL_MODELS_NAME, ALL_SETS_NAME]);
 // "Tag storage" (a utility container) is a real Tag under an internal name, with
 // two differences: it holds only Tags (no folder can be put in it, and getTagModel
 // ignores any that are), and it is always Exclusive, so the Tags in it leave the
@@ -49,10 +46,10 @@ function isTagHolderName(name) {
   return TAG_HOLDER_NAMES.has(name);
 }
 // The Tag-shaped views that are not Tags: nothing to rename, tag or delete.
-const VIEW_ONLY_TAG_NAMES = new Set([ALL_TAGS_NAME, ALL_MODELS_NAME, ALL_SETS_NAME, CERTIFIED_FRESH_NAME, TAG_STORAGE_NAME, SOURCES_NAME]);
+const VIEW_ONLY_TAG_NAMES = new Set([ALL_TAGS_NAME, ALL_MODELS_NAME, ALL_SETS_NAME, TAG_STORAGE_NAME, SOURCES_NAME]);
 // The only names a Tag cannot take: the internal keys above. Anything else is
 // free as long as no other Tag has it.
-const INTERNAL_TAG_NAMES = new Set([ALL_TAGS_NAME, ALL_MODELS_NAME, ALL_SETS_NAME, CERTIFIED_FRESH_NAME, TAG_STORAGE_NAME, SOURCES_NAME]);
+const INTERNAL_TAG_NAMES = new Set([ALL_TAGS_NAME, ALL_MODELS_NAME, ALL_SETS_NAME, TAG_STORAGE_NAME, SOURCES_NAME]);
 
 // "<Model>'s Images", "<Model>'s Videos" and "<Model>'s Text" (utility
 // containers) are the one kind that lives inside each Model rather than the
@@ -138,7 +135,6 @@ function tagDisplayName(name) {
   if (tag === ALL_TAGS_NAME) return "All tags";
   if (tag === ALL_MODELS_NAME) return "All Models";
   if (tag === ALL_SETS_NAME) return "All Sets";
-  if (tag === CERTIFIED_FRESH_NAME) return "Certified fresh";
   if (isModelMediaViewName(tag)) return modelMediaViewLabel(tag);
   return String(name || "");
 }

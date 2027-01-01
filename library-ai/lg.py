@@ -65,7 +65,6 @@ INTERNAL_TAGS = {
     "__all_tags__",
     "__all_models__",
     "__all_sets__",
-    "__certified_fresh__",
     TAG_STORAGE,
     SOURCES,
 }

@@ -175,10 +175,6 @@ function showAllSetsFolderEnabled() {
   return showUtilityContainersEnabled();
 }
 
-function showCertifiedFreshFolderEnabled() {
-  return showUtilityContainersEnabled();
-}
-
 function showTagStorageFolderEnabled() {
   return showUtilityContainersEnabled();
 }

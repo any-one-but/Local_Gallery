@@ -83,14 +83,6 @@ function sortDirCollectionForDisplay(dirs, key = "collection") {
   return sortDirsByMode(out, normalizeDirSortMode(WS.meta.dirSortMode));
 }
 
-// Scores changed: anything keyed on them (Certified fresh) looks again.
-// `var`: read from functions that can run before this line.
-var SCORE_REVISION = 0;
-function bumpScoreRevision() {
-  SCORE_REVISION++;
-  refreshCertifiedFreshAfterScoreChange();
-}
-
 function passesFilter(rec, allowTags = null) {
   if (!rec) return false;
   if (fileRecordIsInactiveAltSource(rec)) return false;

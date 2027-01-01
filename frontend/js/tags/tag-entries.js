@@ -113,13 +113,10 @@ function getTagFolderEntriesForDir(dirNode, opts = null) {
     const views = [
       [ALL_MODELS_NAME, "All Models", showAllModelsFolderEnabled()],
       [ALL_SETS_NAME, "All Sets", showAllSetsFolderEnabled()],
-      [CERTIFIED_FRESH_NAME, "Certified fresh", showCertifiedFreshFolderEnabled()],
     ];
     for (const [tag, label, on] of views) {
       if (!on) continue;
       const entry = { kind: "tag", tag, label, originPath };
-      if (tag === CERTIFIED_FRESH_NAME)
-        CERTIFIED_FRESH_LAST_PATHS = certifiedFreshModelPaths().join("\n");
       const count = filterTagEntryDirsByVisibleRecords(
         tagMemberDirNodes(tag),
         entry,
@@ -449,7 +446,6 @@ function getTagEntryIconKey(entry) {
   const tag = normalizeTag(entry.tag || "");
   if (tag === ALL_MODELS_NAME) return "allModels";
   if (tag === ALL_SETS_NAME) return "allSets";
-  if (tag === CERTIFIED_FRESH_NAME) return "certifiedFresh";
   if (tag === TAG_STORAGE_NAME) return "tagStorage";
   if (tag === SOURCES_NAME) return "sources";
   const modelView = parseModelMediaViewName(tag);

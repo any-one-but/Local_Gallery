@@ -147,7 +147,6 @@ function metaApplyTagsDocLog(log) {
     }
     if (moved) metaTrackDirtyDocIds([META_DOC_IDS.tags]);
   }
-  bumpScoreRevision();
   invalidateDirMetricsCaches();
 }
 

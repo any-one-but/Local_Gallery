@@ -854,7 +854,6 @@ function tagFolderEntryOptionContextKey() {
     showAllTagsFolderEnabled() ? "alltags:1" : "alltags:0",
     showAllModelsFolderEnabled() ? "allmodels:1" : "allmodels:0",
     showAllSetsFolderEnabled() ? "allsets:1" : "allsets:0",
-    showCertifiedFreshFolderEnabled() ? "certifiedfresh:1" : "certifiedfresh:0",
     showTagStorageFolderEnabled() ? "tagstorage:1" : "tagstorage:0",
     showModelMediaFoldersEnabled() ? "modelmedia:1" : "modelmedia:0",
   ].join("|");

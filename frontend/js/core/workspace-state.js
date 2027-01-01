@@ -218,7 +218,6 @@ function resetWorkspace() {
   // Undo cannot follow a change on disk (features/undo.js).
   if (typeof undoBarrier === "function") undoBarrier();
   LIBRARY_SETTINGS_LOADED = false;
-  CERTIFIED_FRESH_LAST_PATHS = null;
   resetMediaZoom();
   revokeAllObjectURLs();
   resetStorageStubThumbs();

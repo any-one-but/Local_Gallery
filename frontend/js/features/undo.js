@@ -191,9 +191,6 @@ function undoApplyText(text) {
   UNDO.label = "";
   UNDO.baseline = undoSnapshotText();
   try {
-    bumpScoreRevision();
-  } catch {}
-  try {
     invalidateHiddenVisibilityState();
   } catch {}
   try {

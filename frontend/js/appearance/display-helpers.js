@@ -20,8 +20,8 @@ function showSpecialContainerSpacerRowEnabled() {
 }
 
 // A folder listing is three layers, always in this order: the utility
-// containers (the Trash, Storage, Untagged and the All tags / Models / Sets /
-// Certified fresh views), then Favorites with the Tags, then the folders. Float utility
+// containers (the Trash, Storage, Untagged and the All tags / Models / Sets
+// views), then Favorites with the Tags, then the folders. Float utility
 // containers puts a blank row under the first layer and Float tags one under
 // the second. With Float utility containers off the first layer joins the
 // Tags' layer, so Float tags alone still separates both from the folders.

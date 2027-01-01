@@ -189,7 +189,7 @@ Marks on folders that are not Tags but are kept in the same place:
 - **Trash** (`trash PATH`) -- moved into the app's Trash, from which the user
   can put it back. Done by the app.
 
-The cards **All tags, All Models, All Sets, Certified fresh, Favorites,
+The cards **All tags, All Models, All Sets, Favorites,
 Untagged** and each Model's **Images / Videos / Text** are views the app builds
 by itself. They are not Tags and cannot be changed.
 
